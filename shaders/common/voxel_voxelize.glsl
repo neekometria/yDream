@@ -30,20 +30,34 @@ in vec4 at_midBlock;
 const uint YD_VOXEL_OPAQUE = 2u;
 const uint YD_VOXEL_EMITTER_BASE = 32u;
 
-float ydreamSourceLevel(float fallbackLevel) {
-    float sourceLevel = fallbackLevel;
+// Nível de emissão por família de cor (tintIndex). O nível real do bloco,
+// quando o Iris informa, só pode REDUZIR: vela (3..12) fica fraca, glowstone
+// (15) não muda, e nenhuma família colorida ganha alcance de graça.
+float ydreamFamilyLevel(uint tintIndex) {
+    if (tintIndex == 0u) { return 14.0; } // warm
+    if (tintIndex == 1u) { return 13.0; } // soul
+    if (tintIndex == 2u) { return 11.0; } // redstone
+    return 15.0;                         // sea/ochre/verdant/pearl/void
+}
+
+float ydreamSourceLevel(float familyLevel, float fallbackLevel) {
+    float sourceLevel = min(familyLevel, fallbackLevel);
     #ifdef IRIS_FEATURE_BLOCK_EMISSION_ATTRIBUTE
         float irisLevel = floor(at_midBlock.w + 0.5);
         if (irisLevel >= 1.0) {
-            sourceLevel = irisLevel;
+            sourceLevel = min(sourceLevel, irisLevel);
         }
     #endif
     return clamp(sourceLevel, 1.0, 15.0);
 }
 
-uint ydreamEmitterCode(uint tintIndex, float fallbackLevel) {
-    uint sourceLevel = uint(floor(ydreamSourceLevel(fallbackLevel) + 0.5));
+uint ydreamEmitterCodeAt(uint tintIndex, float fallbackLevel) {
+    uint sourceLevel = uint(floor(ydreamSourceLevel(ydreamFamilyLevel(tintIndex), fallbackLevel) + 0.5));
     return YD_VOXEL_EMITTER_BASE + tintIndex * 15u + sourceLevel - 1u;
+}
+
+uint ydreamEmitterCode(uint tintIndex) {
+    return ydreamEmitterCodeAt(tintIndex, 15.0);
 }
 
 void ydreamVoxelize(vec4 vertexPosition, vec4 midBlock, uint code) {

@@ -58,21 +58,21 @@ void main() {
             uint ydCode = YD_VOXEL_OPAQUE;
 
             if (mc_Entity.x == ENTITY_EMMISIVE || mc_Entity.x == ENTITY_S_EMMISIVE || mc_Entity.x == ENTITY_NO_SHADOW_FIRE) {
-                ydCode = ydreamEmitterCode(0u, 14.0);
+                ydCode = ydreamEmitterCode(0u);
             } else if (mc_Entity.x == ENTITY_E_SOUL || mc_Entity.x == ENTITY_F_EMMISIVE) {
-                ydCode = ydreamEmitterCode(1u, 13.0);
+                ydCode = ydreamEmitterCode(1u);
             } else if (mc_Entity.x == ENTITY_E_REDSTONE) {
-                ydCode = ydreamEmitterCode(2u, 11.0);
+                ydCode = ydreamEmitterCode(2u);
             } else if (mc_Entity.x == ENTITY_E_SEA) {
-                ydCode = ydreamEmitterCode(3u, 15.0);
+                ydCode = ydreamEmitterCode(3u);
             } else if (mc_Entity.x == ENTITY_E_OCHRE) {
-                ydCode = ydreamEmitterCode(4u, 15.0);
+                ydCode = ydreamEmitterCode(4u);
             } else if (mc_Entity.x == ENTITY_E_VERDANT) {
-                ydCode = ydreamEmitterCode(5u, 15.0);
+                ydCode = ydreamEmitterCode(5u);
             } else if (mc_Entity.x == ENTITY_E_PEARL) {
-                ydCode = ydreamEmitterCode(6u, 15.0);
+                ydCode = ydreamEmitterCode(6u);
             } else if (mc_Entity.x == ENTITY_E_VOID) {
-                ydCode = ydreamEmitterCode(7u, 15.0);
+                ydCode = ydreamEmitterCode(7u);
             } else if (mc_Entity.x == ENTITY_WATER || mc_Entity.x == ENTITY_STAINED ||
                        mc_Entity.x == ENTITY_LEAVES || mc_Entity.x == ENTITY_VINES ||
                        mc_Entity.x == ENTITY_SMALLGRASS || mc_Entity.x == ENTITY_LOWERGRASS ||
@@ -87,7 +87,7 @@ void main() {
                 #ifdef IRIS_FEATURE_BLOCK_EMISSION_ATTRIBUTE
                     float sourceLevel = floor(at_midBlock.w + 0.5);
                     if (sourceLevel >= 1.0) {
-                        ydCode = ydreamEmitterCode(0u, sourceLevel);
+                        ydCode = ydreamEmitterCodeAt(0u, sourceLevel);
                     }
                 #endif
             }
