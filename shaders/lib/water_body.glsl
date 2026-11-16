@@ -35,7 +35,7 @@ vec3 water_body(vec3 surfaceColor, vec3 refractedColor, float waterThickness) {
 
     vec3 transmit = ydr_water_body_transmittance(thickness);
 
-    vec3 shallowScatter = mix(WATER_COLOR, surfaceColor * vec3(0.88, 1.18, 1.06), 0.45);
+    vec3 shallowScatter = mix(WATER_COLOR, surfaceColor * vec3(0.86, 1.02, 1.24), 0.45);
     float depthMix = clamp((1.0 - exp(-thickness * 0.45)) *
         clamp(YDREAM_WATER_DEPTH_TINT, 0.0, 1.5), 0.0, 1.0);
     vec3 scatter = mix(shallowScatter, WATER_COLOR * 0.68, depthMix);
@@ -90,8 +90,8 @@ vec3 ydr_bed_underwater_fog(vec3 bedColor, float surfaceDepth, vec2 refractUV,
     return mix(
         waterPathFog,
         ydr_water_column_fog_radiance(lightColor, visibleSky, cameraPosition.y),
-        smoothstep(YDR_WATER_SURFACE_HIDE_DEPTH - 2.0,
-            YDR_WATER_SURFACE_HIDE_DEPTH, waterPath)
+        max(smoothstep(YDR_WATER_SURFACE_HIDE_DEPTH - 2.0,
+            YDR_WATER_SURFACE_HIDE_DEPTH, waterPath), YDR_WATER_SHALLOW_VEIL)
     );
 }
 

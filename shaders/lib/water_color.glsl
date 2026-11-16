@@ -3,6 +3,10 @@
 #ifndef YDREAM_WATER_COLOR_INCLUDED
 #define YDREAM_WATER_COLOR_INCLUDED
 
+// Preenchidos em shaders.properties a partir de rainStrength / temperature.
+uniform float ydrWaterRain;
+uniform float ydrWaterTemp;
+
 vec3 underwaterFogColor(vec3 lightColor, float skyBrightness) {
     float lightLuma = dot(lightColor, vec3(0.2126, 0.7152, 0.0722));
     float dayFactor = clamp(lightLuma * 1.18, 0.0, 1.0);
@@ -14,7 +18,19 @@ vec3 underwaterFogColor(vec3 lightColor, float skyBrightness) {
     // nao a cor do volume: sem dessaturar, a superficie vista de baixo saia
     // azul-marinho chapada em vez do ciano luminoso de agua rasa.
     float tintLuma = dot(tint, vec3(0.2126, 0.7152, 0.0722));
-    return mix(tint, (tint + vec3(tintLuma)) * 1.6 + vec3(0.02, 0.06, 0.07), 0.75);
+    vec3 fog = mix(tint, (tint + vec3(tintLuma)) * 1.6 + vec3(0.02, 0.06, 0.07), 0.75);
+
+    // Chuva: o ambiente escurece e a névoa ficava clara demais, destoando.
+    fog *= mix(1.0, 0.55, clamp(ydrWaterRain, 0.0, 1.0));
+
+    // Bioma: frio puxa para o azul, quente para o verde-água. Só a cor da
+    // névoa muda; opacidade/alcance continuam iguais.
+    float coldMix = clamp((0.2 - ydrWaterTemp) * 1.5, 0.0, 1.0);
+    float warmMix = clamp((ydrWaterTemp - 1.0) * 1.2, 0.0, 1.0);
+    fog *= mix(vec3(1.0), vec3(0.94, 0.98, 1.18), coldMix)
+        * mix(vec3(1.0), vec3(1.04, 1.10, 0.92), warmMix);
+
+    return fog;
 }
 
 // Legacy tint used by simplified/fallback underwater paths.
@@ -26,9 +42,10 @@ vec3 underwaterTransmission(float absorbAmount) {
 // darkening (vertical depth / view distance) is applied by the caller.
 vec3 ydr_water_underwater_fog_radiance(vec3 lightColor, float skyBrightness, float cameraPosY) {
     vec3 fog = underwaterFogColor(lightColor, skyBrightness);
-    // Shallow water picks up a brighter greenish tint; deep/constrained water
-    // returns toward the base fog color.
-    fog = mix(fog * vec3(0.85, 1.35, 1.20), fog, clamp((63.0 - cameraPosY) * 0.07, 0.0, 1.0));
+    // Água rasa puxava um verde forte (G 1.35 > B 1.20), que é o verde
+    // estranho visto de fora da água perto da superfície. Azul e mais fraco:
+    // água rasa = véu leve, não uma placa esverdeada.
+    fog = mix(fog * vec3(0.90, 1.02, 1.26) * 0.88, fog, clamp((63.0 - cameraPosY) * 0.07, 0.0, 1.0));
     return fog;
 }
 

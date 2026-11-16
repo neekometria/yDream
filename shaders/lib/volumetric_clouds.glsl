@@ -290,14 +290,34 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
         // material denso de perto cai para ~1.05.
         float topBoost = mix(1.0, mix(1.4, 1.05, clamp(cloud_value, 0.0, 1.0)), smoothstep(-0.1, -0.8, eyeDirection.y));
         
-        cloudColor = (shadedCloud + cloudColor * (rimGlow * (1.8 + 1.6 * sunSide) * STYLE_CLOUD_GLOW_MULT * edgeBoostMask)) * CLOUD_BRIGHTNESS * topBoost;
+        // O rim glow multiplicava a cor já quente do pôr do sol por até ~4.7x.
+        // Somado ao teto, isso achatava tudo num laranja sem gradiente. Boost
+        // saturante: no máximo 1x a cor da nuvem, então o silver lining
+        // continua visível e o sombreamento sobrevive dentro do teto.
+        float rimBoost = rimGlow * (1.8 + 1.6 * sunSide) * STYLE_CLOUD_GLOW_MULT * edgeBoostMask;
+        rimBoost = rimBoost / (1.0 + rimBoost);
+
+        cloudColor = (shadedCloud + cloudColor * rimBoost) * CLOUD_BRIGHTNESS * topBoost;
         
         float silverLining = thinEdge * thinEdge * thinEdge * sunSide * (1.0 - getAltitudeRain());
         
         cloudColor += cloudColor * (silverLining * 1.1 * STYLE_CLOUD_GLOW_MULT * edgeBoostMask
                                   + sunSide * 0.10 * lightAmount * edgeBoostMask);
 
-        cloudColor = min(cloudColor, vec3(1.8));
+        // Corte por canal em 1.8 achatava tudo que passava do teto: a nuvem
+        // perdia o sombreamento e o matiz virava um laranja chapado no
+        // entardecer. Compressão logarítmica acima do joelho, com derivada
+        // contínua em 1 no joelho: diferente de um teto exponencial, ela nunca
+        // zera o gradiente, então não existe a borda dura onde a cor "para".
+        // YDR_CLOUD_SOFT controla o quanto comprime; menor = mais dura.
+        const float YDR_CLOUD_KNEE = 0.9;
+        const float YDR_CLOUD_SOFT = 0.6;
+        float cloudPeak = max(max(cloudColor.r, cloudColor.g), cloudColor.b);
+        if (cloudPeak > YDR_CLOUD_KNEE) {
+            float cloudCompressed = YDR_CLOUD_KNEE + YDR_CLOUD_SOFT
+                * log(1.0 + (cloudPeak - YDR_CLOUD_KNEE) / YDR_CLOUD_SOFT);
+            cloudColor *= cloudCompressed / cloudPeak;
+        }
 
         float horizonBleed = (1.0 - smoothstep(0.03, 0.32, eyeDirection.y)) * 0.55 * belowLayer;
         cloudColor = mix(cloudColor, blockColor * 1.15 + cloudColor * 0.15, horizonBleed);

@@ -122,6 +122,11 @@ float ydr_water_surface_distance(vec3 fragposView) {
 // desenha o contorno do chão.
 const float YDR_WATER_SURFACE_HIDE_DEPTH = 5.0;
 
+// Vêu mínimo de água rasa. Sem isso a névoa some quando o jogador chega perto
+// de água de 1-3 blocos, porque o caminho atravessado é curto e a coluna
+// inteira é ignorada. 0.22 = leito continua legível, mas o véu nunca some.
+const float YDR_WATER_SHALLOW_VEIL = 0.22;
+
 float ydr_water_surface_thickness(float bedViewDist, float surfaceViewDist) {
     const float noBed = 1e8;
     if (bedViewDist >= noBed) return YDR_WATER_SURFACE_HIDE_DEPTH;
