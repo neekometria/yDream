@@ -174,9 +174,15 @@
 #define ORE_GLOW_STRENGTH 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 
 #define FOG_ACTIVE
-#define NETHER_FOG_DISTANCE 1 // [0 1]
+#define NETHER_FOG_DISTANCE 0 // [0 1]
 #define NETHER_EMBERS 1 // [0 1]
 #define NETHER_EMBERS_AMOUNT 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
+// Nether fechado: sem ceu (estrelas/brasas/brilho) e sem nuvens volumetricas.
+// Tudo e cortado em tempo de compilacao, entao o custo cai de verdade.
+#define NETHER_CLOSED 0 // [0 1]
+#if defined NETHER && NETHER_CLOSED == 1
+    #define NETHER_CLOSED_ACTIVE
+#endif
 #define ACERCADE 0 // [0]
 #define WAVING 1 // [0 1]
 #define REFRACTION 1 // [0 1]
@@ -531,7 +537,8 @@
 // 0 = off, 1 = history valid (green) / invalid (red), 2 = history age,
 // 3 = motion size, 4 = left half raw frame, right half after TAA.
 #define YDREAM_TAA_DEBUG 0 // [0 1 2 3 4]
-#define COLOR_SCHEME 0 // [0 1 2 3 4 5 6 7 8 9 10]
+// Escondido da interface: nao funcionava. Paletas mantidas para o update 0.7.
+#define COLOR_SCHEME 0
 
 #if COLOR_SCHEME == 1
     #define GLINT_SCHEME_LOW vec3(1.0, 0.72, 0.22)
@@ -932,7 +939,7 @@
 // Passe que compõe as nuvens. AGORA É O COMPOSITE: a água (gbuffers_water e
 // dh_water) renderiza DEPOIS do deferred segundo o Iris, então nuvens
 // compostas no deferred eram apagadas pela água/terreno translúcido por cima.
-#if V_CLOUDS != 0 && !defined UNKNOWN_DIM && !defined NO_CLOUDY_SKY
+#if V_CLOUDS != 0 && !defined UNKNOWN_DIM && !defined NO_CLOUDY_SKY && !defined NETHER_CLOSED_ACTIVE
     #define YDREAM_CLOUD_PASS
 #endif
 

@@ -390,7 +390,7 @@ void main() {
 
     #if defined GBUFFER_ENTITIES
     if (isPlayerEntity) {
-        #if defined COLORED_SHADOW
+        #if defined COLORED_SHADOW && defined SHADOW_CASTING && !defined NETHER
         shadowValue = max(shadowValue, vec3(PLAYER_SHADOW_FLOOR));
         #else
         shadowValue = max(shadowValue, PLAYER_SHADOW_FLOOR);

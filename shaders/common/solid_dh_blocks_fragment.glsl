@@ -47,6 +47,7 @@ uniform float darknessLightFactor;
 
 #ifdef NETHER
 uniform vec3 fogColor;
+#include "/lib/nether_fog.glsl"
 #endif
 
 varying vec2 texcoord;

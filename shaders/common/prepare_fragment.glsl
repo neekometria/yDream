@@ -94,6 +94,11 @@ void main() {
     #elif defined NETHER
         vec3 worldDir = normalize((gbufferModelViewInverse * vec4(nfragpos, 0.0)).xyz);
 
+    #ifdef NETHER_CLOSED_ACTIVE
+        // Nether fechado: ceu e nevoa na mesma cor, sem brasas, haze nem estrelas.
+        vec3 blockColor = xyzToRgb(horizonSkyColor);
+        fogSky = blockColor;
+    #else
         vec3 blockColor = xyzToRgb(mix(horizonSkyColor, zenithSkyColor, clamp(skyElevation * 0.5 + 0.5, 0.0, 1.0)));
 
         float netherPixelAngle = 2.0 * pixelSizeY * gbufferProjectionInverse[1].y;
@@ -118,6 +123,7 @@ void main() {
             // always visible in the Nether. Clouds are added later in deferred.
             blockColor += nightSkyLayer(worldDir, netherPixelAngle, frameTimeCounter, 0.0) * NETHER_STAR_BRIGHTNESS;
         #endif
+    #endif
         fullSky = blockColor;
     #elif defined NORTHSTAR_MOON || defined NORTHSTAR_MARS || defined NORTHSTAR_MERCURY || defined NORTHSTAR_VENUS || defined NORTHSTAR_ORBIT
         vec3 worldDir = normalize((gbufferModelViewInverse * vec4(nfragpos, 0.0)).xyz);

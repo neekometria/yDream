@@ -25,9 +25,9 @@
     float fogLightCos = clamp(dot(fogViewVec, fogLightVec), 0.0, 1.0);
     fogSunScatter = fogLightCos * fogLightCos * (0.35 + 0.65 * fogLightCos * fogLightCos);
 #else
-    // Nether and End use the same distance curve as the vanilla path (which
-    // switches to the DH render distance when Distant Horizons is active), so
-    // the fog ramp does not jump at the DH seam.
+    // Nether and End share the vanilla path's sight (see src/fog_sight.glsl),
+    // so the fog ramp does not jump at the DH seam.
     fogSunScatter = 0.0;
-    frogAdjust = pow(clamp(gl_FogFragCoord / dhRenderDistance, 0.0, 1.0), 1.6);
+    #include "/src/fog_sight.glsl"
+    frogAdjust = pow(clamp(gl_FogFragCoord / sight, 0.0, 1.0), 1.6);
 #endif

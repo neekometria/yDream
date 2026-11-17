@@ -8,10 +8,7 @@ uniform float nightMixer;
 
 uniform vec3 fogColor;
 
-vec3 netherHue(vec3 rawFog) {
-    float rawLuma = max(dot(rawFog, vec3(0.2126, 0.7152, 0.0722)), 0.004);
-    return clamp(rawFog / rawLuma, vec3(0.20), vec3(4.0));
-}
+#include "/lib/nether_fog.glsl"
 
 vec3 netherLightHue(vec3 rawFog) {
     return mix(vec3(1.0), netherHue(rawFog), 0.46);
@@ -25,24 +22,17 @@ vec3 netherAmbientHue(vec3 rawFog) {
     #define OMNI_TINT 0.45
     #define NETHER_LIGHT_LUMA 0.130
     #define NETHER_AMBIENT_LUMA 0.100
-    #define NETHER_FOG_LUMA 0.075
 #elif YDREAM_COLOR_STYLE == 2 || YDREAM_COLOR_STYLE == 3
     #define OMNI_TINT 0.42
     #define NETHER_LIGHT_LUMA 0.150
     #define NETHER_AMBIENT_LUMA 0.120
-    #define NETHER_FOG_LUMA 0.080
 #else
     #define OMNI_TINT 0.52
     #define NETHER_LIGHT_LUMA 0.205
     #define NETHER_AMBIENT_LUMA 0.175
-    #define NETHER_FOG_LUMA 0.105
 #endif
 
 #define NETHER_FILL 0.09
-
-vec3 netherFog(vec3 rawFog) {
-    return mix(vec3(1.0), netherHue(rawFog), 0.80) * NETHER_FOG_LUMA;
-}
 
 #define LIGHT_SUNSET_COLOR (netherLightHue(fogColor) * NETHER_LIGHT_LUMA)
 #define LIGHT_DAY_COLOR (netherLightHue(fogColor) * NETHER_LIGHT_LUMA)

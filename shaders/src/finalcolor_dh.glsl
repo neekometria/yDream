@@ -3,13 +3,11 @@
         blockColor.rgb = mix(blockColor.rgb, ZENITH_DAY_COLOR, frogAdjust);
     }
 #elif defined NETHER
-    if(isEyeInWater == 0 && FOG_ADJUST < 15.0) {
-        #if NETHER_FOG_DISTANCE == 1
-            blockColor.rgb = mix(fogColor * 0.1, vec3(1.0), 0.04);
-        #else
-            blockColor.rgb = mix(blockColor.rgb, mix(fogColor * 0.1, vec3(1.0), 0.04), frogAdjust);
-        #endif
-    }
+    #ifdef FOG_ACTIVE
+        if(isEyeInWater == 0 && FOG_ADJUST < 15.0) {
+            blockColor.rgb = mix(blockColor.rgb, netherFog(fogColor), frogAdjust);
+        }
+    #endif
 #else
     #ifdef FOG_ACTIVE
         #if MC_VERSION >= 11900

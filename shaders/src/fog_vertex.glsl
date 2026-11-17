@@ -46,27 +46,7 @@
 
 #else
     fogSunScatter = 0.0;
-    #if defined NETHER
-        #if NETHER_FOG_DISTANCE == 1
-            float sight = NETHER_SIGHT;
-        #else
-        #if defined DISTANT_HORIZONS
-            float sight = dhRenderDistance;
-        #elif defined VOXY
-            float sight = (vxRenderDistance * 16);
-        #else
-            float sight = NETHER_SIGHT;
-        #endif
-        #endif
-    #else
-        #if defined DISTANT_HORIZONS
-            float sight = dhRenderDistance;
-        #elif defined VOXY
-            float sight = (vxRenderDistance * 16);
-        #else
-            float sight = far;
-        #endif
-    #endif
+    #include "/src/fog_sight.glsl"
     float netherDistance = clamp(gl_FogFragCoord / sight, 0.0, 1.0);
     frogAdjust = pow(netherDistance, 1.6);
 
