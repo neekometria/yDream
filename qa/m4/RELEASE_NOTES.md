@@ -2,7 +2,8 @@
 
 Texto curado para colar no release do GitHub e no Modrinth (o workflow gera sozinho um changelog de
 commits; estas notas substituem esse texto). Versão assumida: a que o workflow criar no push para
-`main` (`v0.6.1` é o último tag, então sai `v0.6.2`).
+`main` (`v0.6.1` é o último tag, então sai `v0.6.2`). Rascunho montado a partir de `v0.6.1..HEAD`:
+confira as duas primeiras linhas de Nether/End (elas vêm só das mensagens de commit) antes de publicar.
 
 ---
 
