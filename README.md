@@ -137,6 +137,16 @@ The catalog covers the **500 brightest stars** (down to magnitude ~4) with accur
 
 > Nerdy stuff ahead.
 > 
+### Iris Additions (optional)
+
+yDream is complete without [Iris Additions](https://github.com/SpacEagle17/IrisAdditions). With the mod installed you also get:
+
+- **Live sliders.** `shaders/realtime.properties` lists 29 options across water, sky, Nether and End that apply while the world keeps rendering, with no pack reload. Anything that turns a layer on or off stays out of that list, so a realtime change never swaps a program.
+- **Settings that travel.** The pack's settings are saved silently inside the screenshots you take; dropping such a screenshot, or a settings file, onto the shader pack screen imports them again.
+- **Shorter tooltip delay** on option descriptions.
+
+Without the mod the file is ignored: same pack, same defaults, same image.
+
 ### Distant Horizons
 
 Distant Horizons is fully integrated across shadows, fog and temporal effects.
