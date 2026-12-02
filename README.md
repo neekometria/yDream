@@ -85,12 +85,12 @@ Built upon the fast rendering core of [MakeUp UltraFast](https://github.com/javi
 ### Shipped
 - ✅ **v0.4 — Clouds Overhaul & Distant Horizons Compatibility**
 - ✅ **v0.5 — Screen Space Reflections (SSR) Overhaul**
+- ✅ **v0.6 — Water & Sky Overhaul** (underwater rework, colored voxel lighting, optional Iris Additions layer)
 
 ### In progress
-- 🚧 **v0.6 — Water & Sky Overhaul** (underwater rework, colored voxel lighting)
+- 🚧 **v0.7 — End & Nether Overhaul** (mythic atmosphere foundation, Nether moods 0–3, End moods 0–2)
 
 ### Planned
-- **v0.7 — End & Nether Overhaul**
 - **v0.8 — Fog Overhaul**
 - **v0.9 — Colors**
 - **v1.0 Release - Listed Mods Integrations**
