@@ -27,6 +27,8 @@
 #define ENTITY_FABRIC         10440.0
 #define ENTITY_ORE            10420.0
 #define ENTITY_ORE_BRIGHT     10421.0
+// No Nether o id 10090 e lava/magma (ver block.properties).
+#define ENTITY_LAVA           ENTITY_S_EMMISIVE
 
 #define YDREAM_COLOR_STYLE 3 // [0 2 3 99]
 #define YDREAM_QUALITY 3 // [0 1 2 3 4 5]
@@ -177,6 +179,16 @@
 #define NETHER_FOG_DISTANCE 0 // [0 1]
 #define NETHER_EMBERS 1 // [0 1]
 #define NETHER_EMBERS_AMOUNT 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
+// Nevoa de calor: fraca e amarelada, some de perto e aparece com a distancia.
+// A mesma formula roda no chunk vanilla e no LOD, entao nao ha emenda no DH.
+#define NETHER_HEAT_FOG 0.55 // [0.0 0.25 0.5 0.75 1.0]
+// Lava: 1.0 = como vem da textura. Menor escurece, maior estoura.
+#define NETHER_LAVA_BRIGHTNESS 0.60 // [0.35 0.45 0.60 0.75 0.90 1.0]
+// Quanto a lava puxa para o amarelo em vez do vermelho puro.
+#define NETHER_LAVA_YELLOW 0.60 // [0.0 0.25 0.45 0.60 0.75 0.90]
+// Forca da luz que a lava joga (luz de bloco + luz colorida). 1.4 era o padrao
+// antigo do Nether; abaixo disso a cena para de virar um mar vermelho.
+#define NETHER_LAVA_LIGHT 0.75 // [0.35 0.50 0.60 0.75 0.90 1.00]
 // Nether fechado: sem ceu (estrelas/brasas/brilho) e sem nuvens volumetricas.
 // Tudo e cortado em tempo de compilacao, entao o custo cai de verdade.
 #define NETHER_CLOSED 0 // [0 1]

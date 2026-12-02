@@ -37,7 +37,8 @@ candleColor = CANDLE_BASELIGHT * blockLightShift * blockLightCurve;
 #endif
 
 #ifdef NETHER
-    candleColor *= 1.4;
+    // Lava domina o Nether: luz de bloco mais fraca e amarelada.
+    candleColor *= NETHER_LAVA_LIGHT * vec3(1.0, 1.55, 0.75);
 #endif
 
 candleColor = clamp(candleColor, vec3(0.0), vec3(4.0));

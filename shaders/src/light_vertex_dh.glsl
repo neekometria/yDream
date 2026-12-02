@@ -21,7 +21,7 @@ candleColor = CANDLE_BASELIGHT * (candle_luma + sixthPow(illumination.x * 1.17))
 #ifdef NETHER
     // Mesmo reforco de luz de bloco do terreno vanilla: sem ele o LOD fica
     // visivelmente mais escuro que os chunks ao lado.
-    candleColor *= 1.4;
+    candleColor *= NETHER_LAVA_LIGHT * vec3(1.0, 1.55, 0.75);
 #endif
 candleColor = clamp(candleColor, vec3(0.0), vec3(4.0));
 

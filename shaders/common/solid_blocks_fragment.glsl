@@ -180,6 +180,10 @@ varying vec3 playerSunDir;
 varying vec2 playerLmcoord;
 #endif
 
+#if defined GBUFFER_TERRAIN
+varying float isLava;
+#endif
+
 void main() {
     vec3 realLight = vec3(0.0);
 
@@ -247,6 +251,16 @@ void main() {
     if (isFoliage > 0.2) {
         float foliageLuma = luma(blockColor.rgb);
         blockColor.rgb = mix(vec3(foliageLuma), blockColor.rgb, FOLIAGE_SATURATION) * FOLIAGE_BRIGHTNESS;
+    }
+    #endif
+
+    #if defined NETHER && defined GBUFFER_TERRAIN
+    // Lava do Nether: puxa para o amarelo e baixa o brilho. block_luma e a
+    // emissao saem daqui, entao a luz que a lava joga tambem cai junto.
+    if (isLava > 0.5) {
+        float lavaLuma = luma(blockColor.rgb);
+        blockColor.rgb = mix(blockColor.rgb, vec3(lavaLuma) * vec3(1.30, 0.95, 0.28), NETHER_LAVA_YELLOW);
+        blockColor.rgb *= NETHER_LAVA_BRIGHTNESS;
     }
     #endif
 

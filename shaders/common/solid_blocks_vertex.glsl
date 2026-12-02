@@ -87,6 +87,9 @@ varying float terrainWorldY;
 
 #if defined GBUFFER_TERRAIN || defined GBUFFER_HAND || defined GBUFFER_ENTITIES
     varying float isEmissiveEntity;
+    #if defined GBUFFER_TERRAIN
+        varying float isLava;
+    #endif
     #if defined GBUFFER_TERRAIN && YDREAM_VOXEL_LIGHT > 0
         varying vec3 emitterTint;
     #endif
@@ -228,12 +231,20 @@ void main() {
         if(mc_Entity.x == ENTITY_NO_SHADOW_FIRE || mc_Entity.x == ENTITY_EMMISIVE || mc_Entity.x == ENTITY_S_EMMISIVE || (mc_Entity.x >= ENTITY_E_SOUL && mc_Entity.x <= ENTITY_E_VOID)) {
             isEmissiveEntity = 1.0;
         }
+        #if defined GBUFFER_TERRAIN
+            isLava = (mc_Entity.x == ENTITY_LAVA) ? 1.0 : 0.0;
+        #endif
     #endif
 
     #if defined GBUFFER_TERRAIN && YDREAM_VOXEL_LIGHT > 0
         emitterTint = vec3(0.0);
         if (mc_Entity.x == ENTITY_EMMISIVE || mc_Entity.x == ENTITY_S_EMMISIVE || mc_Entity.x == ENTITY_NO_SHADOW_FIRE) {
+            #ifdef NETHER
+            // Lava domina o Nether: matiz amarelado em vez de laranja-vermelho.
+            emitterTint = vec3(1.0, 0.80, 0.30);
+            #else
             emitterTint = vec3(1.0, 0.60, 0.26);
+            #endif
         } else if (mc_Entity.x == ENTITY_E_SOUL || mc_Entity.x == ENTITY_F_EMMISIVE) {
             emitterTint = vec3(0.22, 0.70, 1.0);
         } else if (mc_Entity.x == ENTITY_E_REDSTONE) {

@@ -155,7 +155,8 @@ vec3 vlfApplyBlockLight(vec3 vanillaBlockLight, vec3 worldRel, vec3 worldNormal)
 
     vec3 blockLightBase = CANDLE_BASELIGHT * blockLightShift;
     #ifdef NETHER
-        blockLightBase *= 1.4;
+        // Mesma cor/forca da luz de bloco do terreno vanilla no Nether.
+        blockLightBase *= NETHER_LAVA_LIGHT * vec3(1.0, 1.55, 0.75);
     #endif
 
     vec3 coloredLight = sourceTint * blockLightBase * vlfBlockLightCurve(lightLevel);

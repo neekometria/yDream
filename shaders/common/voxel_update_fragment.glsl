@@ -112,6 +112,12 @@ void main() {
             if (peak > 0.02) {
                 seedStrength = 1.0;
                 seedHue = tint / peak;
+                #ifdef NETHER
+                // Lava/glowstone (matiz quente, vermelho e verde altos) semeiam
+                // menos: com forca 1.0 a lava pintava a cena inteira de vermelho.
+                float warmSource = step(0.6, tint.r) * step(0.5, tint.g);
+                seedStrength *= mix(1.0, NETHER_LAVA_LIGHT, warmSource);
+                #endif
             }
         }
 

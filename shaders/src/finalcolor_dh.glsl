@@ -6,6 +6,7 @@
     #ifdef FOG_ACTIVE
         if(isEyeInWater == 0 && FOG_ADJUST < 15.0) {
             blockColor.rgb = mix(blockColor.rgb, netherFog(fogColor), frogAdjust);
+            blockColor.rgb = netherHeatFog(blockColor.rgb, gl_FogFragCoord, fogColor);
         }
     #endif
 #else

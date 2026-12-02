@@ -20,19 +20,19 @@ vec3 netherAmbientHue(vec3 rawFog) {
 
 #if YDREAM_COLOR_STYLE == 0
     #define OMNI_TINT 0.45
-    #define NETHER_LIGHT_LUMA 0.130
-    #define NETHER_AMBIENT_LUMA 0.100
+    #define NETHER_LIGHT_LUMA 0.092
+    #define NETHER_AMBIENT_LUMA 0.072
 #elif YDREAM_COLOR_STYLE == 2 || YDREAM_COLOR_STYLE == 3
     #define OMNI_TINT 0.42
-    #define NETHER_LIGHT_LUMA 0.150
-    #define NETHER_AMBIENT_LUMA 0.120
+    #define NETHER_LIGHT_LUMA 0.105
+    #define NETHER_AMBIENT_LUMA 0.085
 #else
     #define OMNI_TINT 0.52
-    #define NETHER_LIGHT_LUMA 0.205
-    #define NETHER_AMBIENT_LUMA 0.175
+    #define NETHER_LIGHT_LUMA 0.145
+    #define NETHER_AMBIENT_LUMA 0.124
 #endif
 
-#define NETHER_FILL 0.09
+#define NETHER_FILL 0.055
 
 #define LIGHT_SUNSET_COLOR (netherLightHue(fogColor) * NETHER_LIGHT_LUMA)
 #define LIGHT_DAY_COLOR (netherLightHue(fogColor) * NETHER_LIGHT_LUMA)
