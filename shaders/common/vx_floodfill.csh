@@ -136,7 +136,15 @@ vec3 ydPropagate(sampler3D field, ivec3 previousPos, ivec3 currentPos, float att
 }
 
 void main() {
-    ivec3 pos = ivec3(gl_GlobalInvocationID);
+     ivec3 pos = ivec3(gl_GlobalInvocationID);
+
+ // Cadencia: com a camera no mesmo voxel o campo ja esta no fixpoint. O par
+ // impar entao replica o outro buffer (mantem o ping-pong valido, que o
+ // material le alternado) em vez de rodar o kernel de 12 taps.
+ if ((frameCounter & 1) == 1 && all(equal(ivec3(floor(ydCameraPrev)), ivec3(floor(ydCameraPosition))))) {
+ imageStore(ydField, pos, texelFetch(ydFieldCopySampler, pos, 0));
+ return;
+ }
     ivec3 previousPos = pos
         - ivec3(floor(ydCameraPrev))
         + ivec3(floor(ydCameraPosition));

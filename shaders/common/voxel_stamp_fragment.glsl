@@ -31,7 +31,8 @@ void main() {
     vec3 idx = vec3(mod(pixel.x, 96.0), slice, mod(pixel.y, 96.0));
 
     vec3 best = vec3(0.0);
-    float solidity = vsHistory(idx).a;
+    vec4 history = vsHistory(idx);
+ float solidity = history.a;
 
     if (slice < 48.0 && tileX < 7.0 && tileY < 7.0) {
         vec3 rel = (idx - vec3(48.0, 48.0, 48.0)) + 0.5 - fract(cameraPosition);
@@ -55,7 +56,7 @@ void main() {
             }
         }
 
-        best = vsHistory(idx).rgb;
+        best = history.rgb;
 
         if (dot(rel, rel) < 576.0) {
             vec4 viewPos = gbufferModelView * vec4(rel, 1.0);
