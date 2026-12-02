@@ -1,6 +1,6 @@
 #if defined THE_END
     if(isEyeInWater == 0 && FOG_ADJUST < 15.0) {
-        blockColor.rgb = mix(blockColor.rgb, ZENITH_DAY_COLOR, frogAdjust);
+        blockColor.rgb = mix(blockColor.rgb, END_SKY_ZENITH, frogAdjust); // = ZENITH_DAY_COLOR em color_utils_end, que este TU nao inclui
     }
 #elif defined NETHER
     #ifdef FOG_ACTIVE
