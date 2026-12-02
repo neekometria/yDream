@@ -46,14 +46,25 @@ Escolhidas 29, todas marcadas `ok` nessa varredura:
 - **Sem o mod nada muda:** `realtime.properties` é lido só pelo Additions; o pack não referencia o
   arquivo em lugar nenhum e o helper tem fallback constante.
 
+## Verificado no jogo (com o mod)
+
+Com `doDebugLogging = true` em `config/irisAdditionsSettings.toml` e o pack aberto num mundo:
+
+- `[RealtimeSettings] Realtime options of this pack: [...]` listou **29 opções**, exatamente as do
+  arquivo — logo o `shaders/realtime.properties` é lido e todas passaram na validação do mod.
+- Uma linha falsa de propósito (`YD_BOGUS_SHADERS_DIR=float`) gerou
+  `Treating ... as a normal option instead of a realtime option: it is not a #define option with a list
+  of allowed values`. Uma cópia do arquivo na raiz do pack (ao lado de `shaders/`) foi ignorada — o
+  caminho certo é `shaders/realtime.properties`.
+- Com o debug desligado (default) o mod fica silencioso: "nenhum `Treating` no log" sozinho não prova
+  nada. A evidência é a lista acima.
+
 ## Sua verificação
 
-1. Com Additions: abrir o pack e conferir no `latest.log` que **não** aparece `Treating ` em
-   `<opção>` `as a normal option`; se aparecer, a linha do log diz o motivo.
-2. Arrastar um slider de água e outro do Nether com o mundo aberto: deve aplicar na hora, sem
+1. Arrastar um slider de água e outro do Nether com o mundo aberto: deve aplicar na hora, sem
    "Reloading shader pack".
-3. Arrastar `WATER_CAUSTICS` (ou qualquer opção fora da lista): deve recarregar como hoje.
-4. Remover o Additions e abrir o mundo: mesmo visual, nenhum warning novo no log.
+2. Arrastar `WATER_CAUSTICS` (ou qualquer opção fora da lista): deve recarregar como hoje.
+3. Remover o Additions e abrir o mundo: mesmo visual, nenhum erro novo no log.
 
-Não rodei o jogo para isso: a auditoria é estática e replica as regras do mod, mas quem confirma o
-ponto 1 é o log da sua sessão.
+A imagem sem o mod eu não comparei em A/B — o helper tem fallback constante e nada mais no pack cita
+o arquivo, mas o A/B visual é seu.
