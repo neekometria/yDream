@@ -39,6 +39,7 @@ jobs:
               -type f -iname '*.png' \
               -o -name '.idea' \
               -o -name '.openidea' \
+              -o -name 'qa' \
             \) -exec rm -rf -- {} +
 
           # Find previous 0.6.x tag (alpha cycle)
