@@ -187,7 +187,7 @@ void main() {
 #endif
 
 #if AA_TYPE > 0
-    bool previousValid = frameCounter >= 2
+    bool previousValid = frameCounter >= 2 && distance(cameraPosition, previousCameraPosition) < 16.0 // teleporte (B-06): historico reprojetado de outra cena vira fantasma
         && previousUV.x >= 0.0 && previousUV.y >= 0.0
         && previousUV.x <= 1.0 && previousUV.y <= 1.0;
 
