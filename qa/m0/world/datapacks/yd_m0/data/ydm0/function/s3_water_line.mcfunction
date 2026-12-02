@@ -1,3 +1,3 @@
-# A.2 água — olho na linha d'água (ajustar Y)
-execute in minecraft:overworld run tp @s 0 62 0
+# A.2 agua — olho na linha d'agua (Y 63, nivel do mar) em oceano (32, -408)
+execute in minecraft:overworld run tp @s 32 63 -408 0 0
 time set 6000

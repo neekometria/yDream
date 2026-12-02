@@ -1,2 +1,2 @@
-# A.4 End — ilha central / olho
-execute in minecraft:the_end run tp @s 0 80 0
+# A.4 End — ilha central / olho, Y 75 olhando para o centro
+execute in minecraft:the_end run tp @s 0 75 8 0 10
