@@ -23,8 +23,8 @@ Dry-run local com as mesmas regras (a partir do HEAD): 1092 arquivos, 2,7 MB, to
 Sem `qa/`, sem `PLANO_v0.6_v0.7.md`. Os `.png` que sobram são as texturas do pack
 (`shaders/textures/`), que precisam ficar — a regra do CI só remove PNG da raiz.
 
-Observação: `.github/` (e `yDream.png`? não, esse é removido) vão junto no zip. É lixo de dev no
-artefato, mas mexer no workflow é mudança de pipeline de release — fica registrado, não alterado.
+Observação: `.github/` vai junto no zip (os PNG da raiz são removidos). É lixo de dev no artefato,
+mas mexer no workflow é mudança de pipeline de release — fica registrado, não alterado.
 
 ## Matriz de QA (§16) — o que você roda
 
