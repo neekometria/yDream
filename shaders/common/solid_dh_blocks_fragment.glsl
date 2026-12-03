@@ -133,16 +133,14 @@ void main() {
 
     #ifdef NETHER
     // O DH nao entrega id de bloco nem textura: a lava entra pela cor media
-    // (mesma familia lava/magma do block.properties) e recebe so o desvio de
-    // matiz do vanilla. Sem o NETHER_LAVA_BRIGHTNESS: o vanilla pode escurecer
-    // porque a lava tem lightmap cheio; no DH ela nao tem luz propria e o
-    // 0.6 transformava o mar de lava em chao marrom.
+    // (mesma familia lava/magma do block.properties). O desvio amarelo do
+    // vanilla existe para compensar o lightmap cheio da lava; no LOD, que nao
+    // tem lightmap, ele puxava para o oliva e a lava virava areia de alma.
+    // Fica a cor media crua, tratada como emissiva mais abaixo.
     // shortcut: alvedo laranja fora de lava (concreto laranja) cai junto,
     // inclusive no termo emissivo; trocar quando o DH expuser o id do bloco.
     if (blockColor.r > 0.55 && blockColor.b < 0.12 && (blockColor.r - blockColor.g) > 0.30) {
         isDhLava = 1.0;
-        float lavaLuma = luma(blockColor.rgb);
-        blockColor.rgb = mix(blockColor.rgb, vec3(lavaLuma) * vec3(1.30, 0.95, 0.28), NETHER_LAVA_YELLOW);
         // Sem textura no LOD o mar de lava virava uma placa lisa e a troca
         // chunk->LOD aparecia como borda reta. Grao procedural no lugar dela.
         // shortcut: grao estatico, sem animacao e esticado em parede vertical;
