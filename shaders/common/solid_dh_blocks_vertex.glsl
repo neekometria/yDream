@@ -19,6 +19,7 @@ uniform float dayNightMix;
 uniform float far;
 uniform float rainStrength;
 uniform mat4 gbufferProjectionInverse;
+uniform float frameTimeCounter;
 
 #ifdef DISTANT_HORIZONS
     uniform int dhRenderDistance;

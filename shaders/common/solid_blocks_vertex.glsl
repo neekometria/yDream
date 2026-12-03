@@ -57,7 +57,7 @@ uniform mat4 gbufferModelView;
     uniform vec3 shadowLightPosition;
 #endif
 
-#if WAVING == 1 || defined CLOUD_SHADOWS_ON
+#if WAVING == 1 || defined CLOUD_SHADOWS_ON || defined NETHER
     uniform float frameTimeCounter;
 #endif
 

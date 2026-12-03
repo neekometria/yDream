@@ -49,5 +49,5 @@
     #include "/src/fog_sight.glsl"
     vec4 netherFogView = gl_ModelViewMatrix * gl_Vertex;
     float netherFogY = (gbufferModelViewInverse * netherFogView).y + cameraPosition.y;
-    frogAdjust = ydNetherFogFactor(gl_FogFragCoord, sight, netherFogY);
+    frogAdjust = ydNetherFogFactor(gl_FogFragCoord, sight, netherFogY, frameTimeCounter);
 #endif

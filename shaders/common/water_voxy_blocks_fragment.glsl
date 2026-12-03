@@ -11,6 +11,8 @@
     #include "/lib/color_utils.glsl"
 #endif
 
+uniform float frameTimeCounter;
+
 #include "/lib/projection_utils_voxy.glsl"
 #include "/lib/water_voxy.glsl"
 
@@ -90,7 +92,7 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
             mix(fogDensityCoeff * 0.15, 0.5, rainStrength)
         );
     #elif defined NETHER
-        float frogAdjust = ydNetherFogFactor(fogFragCoord, float(vxRenderDistance * 16), worldposition.y);
+        float frogAdjust = ydNetherFogFactor(fogFragCoord, float(vxRenderDistance * 16), worldposition.y, frameTimeCounter);
     #else
         float frogAdjust = sqrt(clamp(fogFragCoord / 48000.0, 0.0, 1.0));
     #endif

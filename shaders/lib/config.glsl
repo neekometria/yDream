@@ -182,6 +182,20 @@
 #define NETHER_FOG_DISTANCE 0 // [0 1]
 #define NETHER_EMBERS 1 // [0 1]
 #define NETHER_EMBERS_AMOUNT 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
+// N1 Respiracao: ciclo de 180-300 s, ruido suave, nunca direcao/cor da luz.
+#define NETHER_BREATH 1 // [0 1]
+#define NETHER_BREATH_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.5]
+// N4 Ceu: 0 = aberto da v0.6 (com nuvens), 1 = Vazio de Brasas, 2 = teto.
+#define NETHER_SKY_MODE 0 // [0 1 2]
+#define NETHER_SKY_DEPTH 1.0 // [0.5 0.75 1.0 1.25 1.5]
+#define NETHER_OPEN_GLOW 1.0 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0]
+// N10 Sigilos: P2, so no ceu aberto, desligado por padrao.
+#define NETHER_SIGILS 0 // [0 1]
+// N3 Camada media de cinzas (as brasas proximas usam NETHER_EMBERS_AMOUNT).
+#define NETHER_ASH 1 // [0 1]
+#define NETHER_ASH_DENSITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.5]
+// N5 Wisps de alma: P1, ancorados no emissivo azul visivel na tela.
+#define NETHER_SOUL_WISPS 1 // [0 1]
 // Nevoa de calor: fraca e amarelada, some de perto e aparece com a distancia.
 // A mesma formula roda no chunk vanilla e no LOD, entao nao ha emenda no DH.
 #define NETHER_HEAT_FOG 0.55 // [0.0 0.25 0.5 0.75 1.0]
@@ -200,6 +214,16 @@
 #define NETHER_CLOSED 0 // [0 1]
 #if defined NETHER && NETHER_CLOSED == 1
     #define NETHER_CLOSED_ACTIVE
+#endif
+#if defined NETHER && NETHER_SKY_MODE == 1
+    #define NETHER_OPEN_SKY_ACTIVE
+#elif defined NETHER && NETHER_SKY_MODE == 2
+    #define NETHER_ROOFED_SKY_ACTIVE
+#endif
+// As nuvens volumetricas so pertencem ao ceu aberto de compatibilidade (0).
+// Vazio de Brasas e teto nao podem mostrar nuvens do Overworld.
+#if defined NETHER && NETHER_SKY_MODE == 0 && !defined NETHER_CLOSED_ACTIVE
+    #define NETHER_COMPAT_CLOUDS
 #endif
 #define ACERCADE 0 // [0]
 #define WAVING 1 // [0 1]
@@ -960,7 +984,7 @@
 // Passe que compõe as nuvens. AGORA É O COMPOSITE: a água (gbuffers_water e
 // dh_water) renderiza DEPOIS do deferred segundo o Iris, então nuvens
 // compostas no deferred eram apagadas pela água/terreno translúcido por cima.
-#if V_CLOUDS != 0 && !defined UNKNOWN_DIM && !defined NO_CLOUDY_SKY && !defined NETHER_CLOSED_ACTIVE
+#if V_CLOUDS != 0 && !defined UNKNOWN_DIM && !defined NO_CLOUDY_SKY && !defined NETHER_CLOSED_ACTIVE && (!defined NETHER || defined NETHER_COMPAT_CLOUDS)
     #define YDREAM_CLOUD_PASS
 #endif
 
@@ -1200,6 +1224,13 @@
 
 #if defined NETHER && NETHER_EMBERS == 1
     #define NETHER_EMBERS_ACTIVE
+#endif
+
+#if defined NETHER && NETHER_ASH == 1
+ #define NETHER_ASH_ACTIVE
+#endif
+#if defined NETHER && NETHER_SOUL_WISPS == 1
+ #define NETHER_SOUL_WISPS_ACTIVE
 #endif
 
 #if PBR_MODE > 0 && (defined GBUFFER_TERRAIN || defined GBUFFER_HAND || defined GBUFFER_ENTITIES || defined GBUFFER_BLOCK)

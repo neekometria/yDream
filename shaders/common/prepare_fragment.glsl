@@ -93,6 +93,8 @@ void main() {
         fullSky = endFull;
     #elif defined NETHER
         vec3 worldDir = normalize((gbufferModelViewInverse * vec4(nfragpos, 0.0)).xyz);
+        float netherPixelAngle = 2.0 * pixelSizeY * gbufferProjectionInverse[1].y;
+        float netherBreath = ydNetherBreath(frameTimeCounter);
 
     #ifdef NETHER_CLOSED_ACTIVE
         // Nether fechado: ceu e nevoa na mesma cor, sem brasas, haze nem estrelas.
@@ -101,26 +103,33 @@ void main() {
     #else
         vec3 blockColor = xyzToRgb(mix(horizonSkyColor, zenithSkyColor, clamp(skyElevation * 0.5 + 0.5, 0.0, 1.0)));
 
-        float netherPixelAngle = 2.0 * pixelSizeY * gbufferProjectionInverse[1].y;
-
-        #ifdef NETHER_EMBERS_ACTIVE
-        // Grade 3D na direcao do ceu. A grade equirretangular anterior
-        // esticava as brasas em riscos radiais perto do zenite (pareciam
-        // projeteis) e nao obedecia ao toggle NETHER_EMBERS.
-        vec3 emberCoord = worldDir * 50.0 + vec3(0.0, frameTimeCounter * 0.55, 0.0);
-        vec3 emberCell = floor(emberCoord);
-        float emberHash = hash13(emberCell);
-        vec3 emberLocal = fract(emberCoord) - 0.5;
-        float emberDist = length(emberLocal);
-        float ember = (1.0 - smoothstep(0.0, 0.22, emberDist)) * step(0.975, emberHash);
-        blockColor += NETHER_EMBER_COLOR * ember * 0.38;
+        // N4 — dois modos explicitos de ceu. Sem deteccao de teto por ID.
+        #if defined NETHER_ROOFED_SKY_ACTIVE
+            blockColor = ydNetherRoofSky(worldDir, skyElevation, frameTimeCounter, blockColor);
+        #elif defined NETHER_OPEN_SKY_ACTIVE
+            blockColor = ydNetherOpenSky(worldDir, skyElevation, frameTimeCounter, blockColor);
         #endif
 
-        float netherGlow = pow(1.0 - clamp(abs(skyElevation), 0.0, 1.0), 4.0);
-        blockColor += NETHER_GLOW_COLOR * (netherGlow * 0.05 * NETHER_HAZE_GLOW);
+        #ifdef NETHER_EMBERS_ACTIVE
+        // N3 distante: mesma direcao de vento do composite, congelada no ceu
+        // (parallax de direcao), com o mesmo piso de pixel angle dos near/mid.
+        vec3 netherWind = ydNetherWind(frameTimeCounter);
+        vec3 emberLayer = ydNetherParticleLayer(worldDir, netherWind, frameTimeCounter, 50.0, 0.55, 0.22, netherPixelAngle);
+        float ember = step(0.975, emberLayer.g) * emberLayer.r;
+        blockColor += NETHER_EMBER_COLOR * ember * (0.38 * netherBreath);
+        #endif
+
+        #if !defined NETHER_OPEN_SKY_ACTIVE
+            // Compat e Roofed: brilho quente baixo no horizonte (o Open ja
+            // carrega o proprio glow em ydNetherOpenSky).
+            float netherGlow = pow(1.0 - clamp(abs(skyElevation), 0.0, 1.0), 4.0);
+            blockColor += NETHER_GLOW_COLOR * (netherGlow * 0.05 * NETHER_HAZE_GLOW) * netherBreath;
+        #endif
 
         fogSky = blockColor;
-        #if CUSTOM_DIMENSION_STARS == 1
+        #if defined NETHER_OPEN_SKY_ACTIVE
+            blockColor += ydNetherSigils(worldDir, netherPixelAngle, frameTimeCounter);
+        #elif !defined NETHER_ROOFED_SKY_ACTIVE && CUSTOM_DIMENSION_STARS == 1
             // The Overworld night-sky star system (clusters, hero stars, constellations, dust),
             // always visible in the Nether. Clouds are added later in deferred.
             blockColor += nightSkyLayer(worldDir, netherPixelAngle, frameTimeCounter, 0.0) * NETHER_STAR_BRIGHTNESS;

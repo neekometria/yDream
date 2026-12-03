@@ -15,6 +15,8 @@
     #include "/lib/material_gloss_fragment_voxy.glsl"
 #endif
 
+uniform float frameTimeCounter;
+
 layout(location = 0) out vec4 gbufferData0;
 layout(location = 1) out vec4 gbufferData1;
 
@@ -101,7 +103,7 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
         );
     #elif defined NETHER
         // NETHER_FOG_DISTANCE == 1 nao vale aqui: o Voxy nao declara `far`.
-        float frogAdjust = ydNetherFogFactor(fogFragCoord, float(vxRenderDistance * 16), worldPos.y + cameraPosition.y);
+        float frogAdjust = ydNetherFogFactor(fogFragCoord, float(vxRenderDistance * 16), worldPos.y + cameraPosition.y, frameTimeCounter);
     #else
         float frogAdjust = sqrt(clamp(fogFragCoord / float(vxRenderDistance * 16), 0.0, 1.0));
     #endif

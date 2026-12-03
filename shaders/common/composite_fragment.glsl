@@ -29,10 +29,9 @@ uniform ivec2 eyeBrightnessSmooth;
     uniform float darknessFactor;
 #endif
 
-#ifdef NETHER_EMBERS_ACTIVE
-    uniform sampler2D noisetex;
-    uniform float frameTimeCounter;
-    uniform float aspectRatioInverse;
+#if defined NETHER_EMBERS_ACTIVE || defined NETHER_ASH_ACTIVE || defined NETHER_SOUL_WISPS_ACTIVE
+ uniform sampler2D noisetex;
+ uniform float frameTimeCounter;
 #endif
 
 #if (VOL_LIGHT == 1 || VOL_LIGHT == 2) && !defined NETHER
@@ -526,25 +525,47 @@ void main() {
         blockColor = mix(blockColor, vec4(1.0, .1, 0.0, 1.0), clamp(sqrt(linearDepth * far * 0.125), 0.0, 1.0));
     }
 
+ #ifdef NETHER_EMBERS_ACTIVE || defined NETHER_ASH_ACTIVE || defined NETHER_SOUL_WISPS_ACTIVE
+if(isEyeInWater != 2 && d < 0.9999) {
+    float netherPixelAngle = 2.0 * pixelSizeY * gbufferProjectionInverse[1].y;
+    vec4 netherFarClip = gbufferModelViewInverse * gbufferProjectionInverse * vec4(texcoord * 2.0 - 1.0, 1.0, 1.0);
+    vec3 netherWorldDir = normalize(netherFarClip.xyz);
+    vec3 netherWind = ydNetherWind(frameTimeCounter);
+    float netherBreath = ydNetherBreath(frameTimeCounter);
+    float netherSurfaceDistance = linearDepth * far;
+
     #ifdef NETHER_EMBERS_ACTIVE
-        if(isEyeInWater != 2 && d < 0.9999) {
-            vec2 emberAspectUV = vec2((texcoord.x - 0.5) * aspectRatioInverse, texcoord.y - 0.5);
-
-            vec2 emberUvA = emberAspectUV * 70.0 + vec2(0.0, -frameTimeCounter * 0.09);
-            vec2 emberUvB = emberAspectUV * 95.0 + vec2(frameTimeCounter * 0.05, -frameTimeCounter * 0.14);
-
-            float emberA = texture2D(noisetex, emberUvA).r;
-            float emberB = texture2D(noisetex, emberUvB).g;
-
-            float emberSparkA = smoothstep(0.965, 0.995, emberA);
-            float emberSparkB = smoothstep(0.972, 0.998, emberB);
-
-            float emberFade = (1.0 - smoothstep(0.30, 0.90, linearDepth)) * NETHER_EMBERS_AMOUNT;
-            vec3 emberColor = mix(vec3(1.0, 0.30, 0.04), vec3(1.0, 0.68, 0.20), emberB);
-
-            blockColor.rgb += emberColor * (emberSparkA * 1.5 + emberSparkB * 0.9) * emberFade;
-        }
+    // N3 proxima: faiscas grandes e rapidas. O piso de raio por pixel angle
+    // impede cintilacao sob TAA/FXAA; o gate de profundidade mata o popping
+    // quando um bloco chega a um palmo da camera.
+    vec3 netherNear = ydNetherParticleLayer(netherWorldDir, netherWind, frameTimeCounter, 14.0, 0.42, 0.055, netherPixelAngle);
+    float nearSpark = step(0.955, netherNear.g) * netherNear.r;
+    float nearOcclusion = smoothstep(1.0, 4.0, netherSurfaceDistance);
+    vec3 nearColor = mix(vec3(1.0, 0.30, 0.04), vec3(1.0, 0.72, 0.28), netherNear.g);
+    blockColor.rgb += nearColor * (nearSpark * 1.1 * nearOcclusion * netherBreath * NETHER_EMBERS_AMOUNT);
     #endif
+
+    #ifdef NETHER_ASH_ACTIVE
+    // N3 media: cinzas escuras, lentas, que puxam o contraste para baixo sem
+    // virar tela cinza. Ficam atras de qualquer superficie a menos de ~4 blocos.
+    vec3 netherMid = ydNetherParticleLayer(netherWorldDir, netherWind, frameTimeCounter, 26.0, 0.055, 0.16, netherPixelAngle);
+    float ash = smoothstep(0.90, 0.98, netherMid.g) * netherMid.r;
+    float midOcclusion = smoothstep(3.0, 8.0, netherSurfaceDistance);
+    vec3 ashVeil = vec3(0.055, 0.045, 0.048) + NETHER_GLOW_COLOR * 0.006;
+    blockColor.rgb = mix(blockColor.rgb, ashVeil, ash * midOcclusion * NETHER_ASH_DENSITY * 0.22 * netherBreath);
+    #endif
+
+    #ifdef NETHER_SOUL_WISPS_ACTIVE
+    // N5: a mascara azul vem so do emissivo ja renderizado (mip 5), sem
+    // deteccao de bioma. A luz colorida local tambem ja esta no composite.
+    vec3 soulNeighborhood = textureLod(colortex1, texcoord, 5.0).rgb;
+    float soulBlue = clamp((soulNeighborhood.b - max(soulNeighborhood.r, soulNeighborhood.g)) * 2.5, 0.0, 1.0);
+    float soulBright = smoothstep(0.18, 0.70, dot(soulNeighborhood.rgb, vec3(0.2126, 0.7152, 0.0722)));
+    float soulSignal = soulBlue * soulBright;
+    blockColor.rgb += ydNetherSoulWisps(netherWorldDir, frameTimeCounter, soulSignal, netherPixelAngle);
+    #endif
+}
+#endif
 
     #if MC_VERSION >= 11900
         if((blindness > .01 || darknessFactor > .01) && linearDepth > 0.9) {
