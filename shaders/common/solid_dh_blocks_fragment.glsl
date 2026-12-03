@@ -83,6 +83,17 @@ varying float terrainWorldY;
     #include "/lib/shadow_frag.glsl"
 #endif
 
+#ifdef NETHER
+// Ruido de valor 2D com interpolacao suave: da granulacao de lava ao LOD.
+float ydLavaNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x),
+               mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+#endif
+
 void main() {
     // Keep DH terrain visible underwater. finalcolor_dh applies the water
     // medium along the submerged portion of the ray and clips it at the surface.
@@ -118,6 +129,29 @@ void main() {
     float terrainRain = getTerrainRain(dhWorldY);
 
     vec4 blockColor = tintColor;
+    float isDhLava = 0.0;
+
+    #ifdef NETHER
+    // O DH nao entrega id de bloco nem textura: a lava entra pela cor media
+    // (mesma familia lava/magma do block.properties) e recebe so o desvio de
+    // matiz do vanilla. Sem o NETHER_LAVA_BRIGHTNESS: o vanilla pode escurecer
+    // porque a lava tem lightmap cheio; no DH ela nao tem luz propria e o
+    // 0.6 transformava o mar de lava em chao marrom.
+    // shortcut: alvedo laranja fora de lava (concreto laranja) cai junto,
+    // inclusive no termo emissivo; trocar quando o DH expuser o id do bloco.
+    if (blockColor.r > 0.55 && blockColor.b < 0.12 && (blockColor.r - blockColor.g) > 0.30) {
+        isDhLava = 1.0;
+        float lavaLuma = luma(blockColor.rgb);
+        blockColor.rgb = mix(blockColor.rgb, vec3(lavaLuma) * vec3(1.30, 0.95, 0.28), NETHER_LAVA_YELLOW);
+        // Sem textura no LOD o mar de lava virava uma placa lisa e a troca
+        // chunk->LOD aparecia como borda reta. Grao procedural no lugar dela.
+        // shortcut: grao estatico, sem animacao e esticado em parede vertical;
+        // trocar quando o DH expuser textura de bloco.
+        vec2 lavaXZ = position.xz + cameraPosition.xz;
+        float crust = ydLavaNoise(lavaXZ * 2.6) * 0.6 + ydLavaNoise(lavaXZ * 5.3 + 11.0) * 0.4;
+        blockColor.rgb *= 0.84 + 0.32 * crust;
+    }
+    #endif
 
     vec3 synthesisPosition = (position.xyz + cameraPosition) * 6.0;
     synthesisPosition = floor(synthesisPosition + 0.01);
@@ -197,7 +231,9 @@ void main() {
         (shadowValue * directLightColor * directStrength) * (1.0 - (terrainRain * 0.55)) +
         finalCandleColor;
 
-    blockColor.rgb *= mix(realLight, vec3(1.0), nightVision * 0.125);
+    // A lava vanilla e emissiva (lightmap cheio); no LOD ela recebia so a luz
+    // ambiente e escurecia, e a troca chunk->LOD aparecia como degrau de brilho.
+    blockColor.rgb *= mix(realLight, vec3(1.0), max(isDhLava, nightVision * 0.125));
     blockColor.rgb *= mix(vec3(1.0, 1.0, 1.0), vec3(NV_COLOR_R, NV_COLOR_G, NV_COLOR_B), nightVision);
 
     #if DH_COLOR_MATCH == 1

@@ -48,7 +48,13 @@ A primeira versão de M6 dobrou o calor no alvo (uma mistura só). Errado na pr�
 - A névoa de altura é por vértice no vanilla/DH e por fragmento no Voxy; a diferença é de interpolação e não aparece em triângulos normais.
 - A cor por altitude (topo mais preto/seco) não entrou: a paleta continua a do mood 0. Ela precisa do céu/moods (M7/M8), que já vão mexer no `prepare`.
 
-## Falta a rodada em jogo
+## Correções pós-teste
+
+**Lava do DH.** O DH não entrega id de bloco nem textura: a lava entrava com a cor média crua do bloco e lia vermelho-vivo, sem o amarelo do vanilla. `solid_dh_blocks_fragment` agora reconhece a família lava/magma pela cor média e aplica só o desvio de matiz (`NETHER_LAVA_YELLOW`). O `NETHER_LAVA_BRIGHTNESS` fica fora: no vanilla ele compensa o lightmap cheio da lava, que o DH não tem — com ele o mar de lava virava chão marrom. Limites: a textura do LOD continua sendo a cor média (sem a crosta animada) e o magma escuro escapa do teste de cor.
+
+**Brilho da lava do DH (a troca chunk→LOD).** Medido no print: lava vanilla (209,48,2) contra lava do DH (97,35,15) — o dobro de brilho de degrau na borda. A lava vanilla é emissiva (lightmap cheio); no LOD ela era multiplicada só pela luz ambiente do DH. `solid_dh_blocks_fragment` agora trata a lava reconhecida como emissiva (`isDhLava` entra no `mix(realLight, 1.0, ...)`, o mesmo caminho da visão noturna). Junto entrou um grão procedural 2D (`ydLavaNoise`) no lugar da textura que o DH não tem, para a placa lisa não denunciar a borda. Limites: o grão é estático, sem animação, e esticado em parede vertical.
+
+**Brasas do céu.** A grade era equirretangular: perto do zênite as células viravam riscos radiais e o efeito parecia projéteis caindo. Virou grade 3D sobre a direção (`worldDir*50`) e passou a obedecer ao `NETHER_EMBERS` — antes o toggle só desligava os pontos do `composite`, não estes.
 
 - Cena em Y=20, 32, 64 e 96 para conferir a curva (acima a conta; falta o olho).
 - Borda do DH em vale aberto e corredor fechado.

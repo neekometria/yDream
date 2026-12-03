@@ -103,16 +103,18 @@ void main() {
 
         float netherPixelAngle = 2.0 * pixelSizeY * gbufferProjectionInverse[1].y;
 
-        vec3 emberDir = worldDir + vec3(0.0, frameTimeCounter * 0.015, 0.0);
-        float emberTheta = atan(emberDir.z, emberDir.x);
-        float emberPhi = asin(clamp(fract(emberDir.y * 0.5 + 0.5) * 2.0 - 1.0, -1.0, 1.0));
-        vec2 emberCoord = vec2(emberTheta, emberPhi) * 50.0;
-        vec2 emberCell = floor(emberCoord);
-        float emberHash = hash12(emberCell);
-        vec2 emberLocal = fract(emberCoord) - 0.5;
+        #ifdef NETHER_EMBERS_ACTIVE
+        // Grade 3D na direcao do ceu. A grade equirretangular anterior
+        // esticava as brasas em riscos radiais perto do zenite (pareciam
+        // projeteis) e nao obedecia ao toggle NETHER_EMBERS.
+        vec3 emberCoord = worldDir * 50.0 + vec3(0.0, frameTimeCounter * 0.55, 0.0);
+        vec3 emberCell = floor(emberCoord);
+        float emberHash = hash13(emberCell);
+        vec3 emberLocal = fract(emberCoord) - 0.5;
         float emberDist = length(emberLocal);
-        float ember = (1.0 - smoothstep(0.0, 0.20, emberDist)) * step(0.975, emberHash);
+        float ember = (1.0 - smoothstep(0.0, 0.22, emberDist)) * step(0.975, emberHash);
         blockColor += NETHER_EMBER_COLOR * ember * 0.38;
+        #endif
 
         float netherGlow = pow(1.0 - clamp(abs(skyElevation), 0.0, 1.0), 4.0);
         blockColor += NETHER_GLOW_COLOR * (netherGlow * 0.05 * NETHER_HAZE_GLOW);
