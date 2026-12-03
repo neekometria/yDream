@@ -185,6 +185,9 @@
 // Nevoa de calor: fraca e amarelada, some de perto e aparece com a distancia.
 // A mesma formula roda no chunk vanilla e no LOD, entao nao ha emenda no DH.
 #define NETHER_HEAT_FOG 0.55 // [0.0 0.25 0.5 0.75 1.0]
+// Nevoa de altura: densa e pesada baixo, fina e seca no alto. A mesma funcao
+// roda no vanilla, no LOD do DH e no Voxy; 0 devolve a curva plana.
+#define NETHER_HEIGHT_FOG 1 // [0 1]
 // Lava: 1.0 = como vem da textura. Menor escurece, maior estoura.
 #define NETHER_LAVA_BRIGHTNESS 0.60 // [0.35 0.45 0.60 0.75 0.90 1.0]
 // Quanto a lava puxa para o amarelo em vez do vermelho puro.
@@ -1193,10 +1196,6 @@
 #endif
 
 
-#endif
-
-#if defined NETHER && defined FOG_ACTIVE
-    #define NETHER_HEIGHT_FOG
 #endif
 
 #if defined NETHER && NETHER_EMBERS == 1

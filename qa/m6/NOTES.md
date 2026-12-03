@@ -1,0 +1,54 @@
+# M6 — Meio e névoa do Nether
+
+| Item do plano | Status |
+|---|---|
+| Névoa de altura em duas camadas | Feito — `ydNetherDensity`, opção `NETHER_HEIGHT_FOG` |
+| Extinção/espalhamento por densidade | Parcial: a densidade entra no fator de névoa (opacidade); a extinção do calor segue por distância pura (ver limites) |
+| Neblina de calor como termo do meio | Feito — `ydMediumColor`; o `finalcolor` faz uma mistura só |
+| Paridade terreno/DH/Voxy | Feito — vanilla, DH, Voxy opaco e Voxy água chamam `ydNetherFogFactor` |
+| Mood 0 com a cor e a curva atuais | Cor idêntica e curva de distância idêntica (`pow(d,1.6)`); a camada de altura é a novidade |
+| Curva com testes em Y=20/32/64/96 | Valores abaixo; falta a observação em jogo |
+
+## Duas camadas
+
+`ydNetherDensity(Y) = min(exp(-max(Y-30,0)*0.045) + 0.15*exp(-max(Y-64,0)*0.018), 1)`
+
+| Y | densidade | névoa extra no horizonte (`*0.5`) |
+|---|---|---|
+| 20 | 1.00 | 0.50 |
+| 32 | 1.00 (clamp) | 0.50 |
+| 64 | 0.37 | 0.18 |
+| 96 | 0.14 | 0.07 |
+
+Antes: `exp(-max(Y-30,0)*0.045)` só (0.05 a Y=96). A camada nova é a `high`, seca e fina; ela continua subindo em direção ao teto em vez de zerar.
+
+O fator final é `1 - (1 - pow(d,1.6)) * (1 - mist*0.5)`, com `mist` zerado antes de 35% do alcance — a mesma rampa que a v0.6 usava. `NETHER_HEIGHT_FOG = 0` devolve `pow(d,1.6)` puro para A/B.
+
+## Paridade
+
+| Caminho | Onde |
+|---|---|
+| Terreno vanilla | `src/fog_vertex.glsl` (Y de `gl_ModelViewMatrix`) |
+| LOD do DH | `src/fog_vertex_dh.glsl` (Y de `position.y + cameraPosition.y`) |
+| Voxy opaco | `common/solid_voxy_blocks_fragment.glsl` (Y de `worldPos.y + cameraPosition.y`) |
+| Voxy água | `common/water_voxy_blocks_fragment.glsl` (Y de `worldposition.y`) |
+
+O DH e o Voxy usavam `pow`/`sqrt` diferentes entre si e nenhum tinha a camada de altura: era a emenda da borda do LOD. Agora os quatro chamam a mesma função com o mesmo `sight` (`NETHER_SIGHT`, `dhRenderDistance` ou `vxRenderDistance*16` via `fog_sight`) e a mesma altura de mundo.
+
+## Calor
+
+`netherHeatFog` foi removido. `ydMediumColor(fogColor, distance)` devolve a névoa base já puxada para o cinza, e o `finalcolor` mistura o terreno com esse alvo em uma passada. Antes o cinza era aplicado depois, então também esmaecia o que ainda não era névoa.
+
+## Limites conhecidos
+
+- A extinção do calor (0.004) não escala com a altura: se escalasse, o A/B do mood 0 mudaria de curva. A densidade por altura já controla a opacidade; quando o calor virar espalhamento de verdade (M7/N7), a extinção passa a usar `ydNetherDensity`.
+- Com `NETHER_FOG_DISTANCE = 1` o Voxy usa `vxRenderDistance*16` (o Voxy não declara `far`). No padrão (0) os três coincidem; nessa opção o Voxy diverge, como já divergia antes.
+- A névoa de altura é por vértice no vanilla/DH e por fragmento no Voxy; a diferença é de interpolação e não aparece em triângulos normais.
+- A cor por altitude (topo mais preto/seco) não entrou: a paleta continua a do mood 0. Ela precisa do céu/moods (M7/M8), que já vão mexer no `prepare`.
+
+## Falta a rodada em jogo
+
+- Cena em Y=20, 32, 64 e 96 para conferir a curva (acima a conta; falta o olho).
+- Borda do DH em vale aberto e corredor fechado.
+- Custo no High (meta ≤ +0,2 ms; aqui só entrou um `exp` a mais por vértice/fragmento de névoa).
+- A/B do mood 0 com `NETHER_HEIGHT_FOG` 0 × 1.

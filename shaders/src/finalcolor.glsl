@@ -4,8 +4,7 @@
     }
 #elif defined NETHER
     if(isEyeInWater == 0 && FOG_ADJUST < 15.0) {
-        blockColor.rgb = mix(blockColor.rgb, ydSkyFogColor(vec3(0.0)), frogAdjust);
-        blockColor.rgb = netherHeatFog(blockColor.rgb, gl_FogFragCoord, fogColor);
+        blockColor.rgb = mix(blockColor.rgb, ydMediumColor(fogColor, gl_FogFragCoord), frogAdjust);
     }
 #else
     #ifdef FOG_ACTIVE

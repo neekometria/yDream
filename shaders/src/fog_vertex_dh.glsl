@@ -31,5 +31,7 @@ vec3 fogLightVec = normalize(sunPosition) * mix(1.0, -1.0, step(0.5, nightSelect
     // so the fog ramp does not jump at the DH seam.
     fogSunScatter = 0.0;
     #include "/src/fog_sight.glsl"
-    frogAdjust = pow(clamp(gl_FogFragCoord / sight, 0.0, 1.0), 1.6);
+    // DH geometry is camera relative; the height layer uses the same world Y
+    // as the vanilla path, or the fog opacity jumps at the LOD border.
+    frogAdjust = ydNetherFogFactor(gl_FogFragCoord, sight, position.y + cameraPosition.y);
 #endif

@@ -89,6 +89,8 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
             clamp(fogFragCoord / float(vxRenderDistance * 16), 0.0, 1.0) * fogIntensityCoeff,
             mix(fogDensityCoeff * 0.15, 0.5, rainStrength)
         );
+    #elif defined NETHER
+        float frogAdjust = ydNetherFogFactor(fogFragCoord, float(vxRenderDistance * 16), worldposition.y);
     #else
         float frogAdjust = sqrt(clamp(fogFragCoord / 48000.0, 0.0, 1.0));
     #endif

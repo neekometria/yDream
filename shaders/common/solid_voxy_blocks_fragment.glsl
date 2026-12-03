@@ -99,6 +99,9 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
             clamp(fogFragCoord / float(vxRenderDistance * 16), 0.0, 1.0) * fogIntensityCoeff,
             mix(fogDensityCoeff * 0.15, 0.5, rainStrength)
         );
+    #elif defined NETHER
+        // NETHER_FOG_DISTANCE == 1 nao vale aqui: o Voxy nao declara `far`.
+        float frogAdjust = ydNetherFogFactor(fogFragCoord, float(vxRenderDistance * 16), worldPos.y + cameraPosition.y);
     #else
         float frogAdjust = sqrt(clamp(fogFragCoord / float(vxRenderDistance * 16), 0.0, 1.0));
     #endif
