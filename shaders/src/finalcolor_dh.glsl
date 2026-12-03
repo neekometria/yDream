@@ -5,7 +5,8 @@
 #elif defined NETHER
     #ifdef FOG_ACTIVE
         if(isEyeInWater == 0 && FOG_ADJUST < 15.0) {
-            blockColor.rgb = mix(blockColor.rgb, ydMediumColor(fogColor, gl_FogFragCoord), frogAdjust);
+            blockColor.rgb = mix(blockColor.rgb, ydMediumColor(fogColor), frogAdjust);
+            blockColor.rgb = ydMediumHeat(blockColor.rgb, gl_FogFragCoord, fogColor);
         }
     #endif
 #else

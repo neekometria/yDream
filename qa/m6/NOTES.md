@@ -4,7 +4,7 @@
 |---|---|
 | Névoa de altura em duas camadas | Feito — `ydNetherDensity`, opção `NETHER_HEIGHT_FOG` |
 | Extinção/espalhamento por densidade | Parcial: a densidade entra no fator de névoa (opacidade); a extinção do calor segue por distância pura (ver limites) |
-| Neblina de calor como termo do meio | Feito — `ydMediumColor`; o `finalcolor` faz uma mistura só |
+| Neblina de calor como termo do meio | Feito — `ydMediumHeat`, opacidade própria na mesma passada do `finalcolor` |
 | Paridade terreno/DH/Voxy | Feito — vanilla, DH, Voxy opaco e Voxy água chamam `ydNetherFogFactor` |
 | Mood 0 com a cor e a curva atuais | Cor idêntica e curva de distância idêntica (`pow(d,1.6)`); a camada de altura é a novidade |
 | Curva com testes em Y=20/32/64/96 | Valores abaixo; falta a observação em jogo |
@@ -22,7 +22,7 @@
 
 Antes: `exp(-max(Y-30,0)*0.045)` só (0.05 a Y=96). A camada nova é a `high`, seca e fina; ela continua subindo em direção ao teto em vez de zerar.
 
-O fator final é `1 - (1 - pow(d,1.6)) * (1 - mist*0.5)`, com `mist` zerado antes de 35% do alcance — a mesma rampa que a v0.6 usava. `NETHER_HEIGHT_FOG = 0` devolve `pow(d,1.6)` puro para A/B.
+O fator final é `1 - (1 - pow(d,1.6)) * (1 - mist*0.5)`, com `mist` entrando entre 16 e 96 blocos de distância **absoluta**. A rampa presa ao `d` normalizado (2%–35% do alcance) sumia com DH: o alcance vira o do LOD (centenas de blocos) e a camada de altura ficava em ~1% da opacidade. `NETHER_HEIGHT_FOG = 0` devolve `pow(d,1.6)` puro para A/B.
 
 ## Paridade
 
@@ -37,7 +37,9 @@ O DH e o Voxy usavam `pow`/`sqrt` diferentes entre si e nenhum tinha a camada de
 
 ## Calor
 
-`netherHeatFog` foi removido. `ydMediumColor(fogColor, distance)` devolve a névoa base já puxada para o cinza, e o `finalcolor` mistura o terreno com esse alvo em uma passada. Antes o cinza era aplicado depois, então também esmaecia o que ainda não era névoa.
+`ydMediumColor(fogColor)` é o alvo da névoa base e `ydMediumHeat` é o cinza por distância, com opacidade própria, aplicado depois na mesma passada do `finalcolor`.
+
+A primeira versão de M6 dobrou o calor no alvo (uma mistura só). Errado na prática: a opacidade do calor passou a ser multiplicada pelo fator de névoa, que com DH é esticado pelo alcance do LOD; o horizonte do DH ficou sem névoa nenhuma. O calor é um termo de extinção, então volta a ter opacidade própria — continua dentro da mesma passada, sem passe extra.
 
 ## Limites conhecidos
 
