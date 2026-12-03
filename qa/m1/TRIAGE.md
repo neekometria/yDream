@@ -6,11 +6,11 @@ abertos com evidência de código e precisam de reprodução em tela.
 
 | ID | Veredito | Evidência | Próximo passo |
 |---|---|---|---|
-| B-01 | Aberto, provável | `isEyeInWater` é binário e alimenta o medium subaquático (`lib/water_medium`, `water_compose`, `water_color`, `common/composite_fragment`); não existe faixa de transição | Reproduzir em s3: câmera 1 bloco acima da linha d'água e na linha |
-| B-02 | Aberto, candidato forte | Duas rotas de névoa (`src/fog_vertex.glsl` × `src/fog_vertex_dh.glsl`), já espelhadas; o sinal do sol diverge: vanilla `step(0.5, nightSelect)` × DH `step(0.5, 1.0 - dayNightMix)` | Confirmar se as duas expressões viram juntas no crepúsculo; se não, unificar |
-| B-03 | Aberto | Voxelização estampa ocupação a partir de `depthtex1` (`common/voxel_stamp_fragment.glsl`), sem máscara de solidez além da profundidade | Cena interna do plano (câmara fechada + tocha) ainda não existe — criá-la |
-| B-04 | Confirmado no código | `NETHER_LAVA_LIGHT` entra no seed do emissor (`common/voxel_update_fragment.glsl:119`) e de novo na base da luz (`lib/voxel_field.glsl:159`) → 2× para lava; o tint quente do campo pega **toda** fonte colorida do Nether, não só lava | Decidir qual ponta fica e medir antes/depois em s5 |
-| B-05 | Aberto | `lib/fast_taa.glsl` não trata pixel subaquático; rejeição de histórico é genérica | Reproduzir em s3 submerso olhando a superfície |
+| B-01 | **Corrigido (v0.7)** | `common/composite_fragment.glsl`: a distância vertical até a superfície visível (depthtex0 < depthtex1, 3 taps) entra num `smoothstep(0, 0.8)` que mistura o medium | Validar em s3, inclusive olhando para baixo perto da superfície |
+| B-02 | **Corrigido (v0.7)** | `src/fog_vertex_dh.glsl` passa a usar `nightSelect`, o mesmo sinal de `src/fog_vertex.glsl` | Validar no crepúsculo com DH ligado |
+| B-03 | **Não se aplica mais** | O voxelizador ativo (shadow pass + `vx_floodfill`) usa código de ocupação 0/1/2 e bit de sólido no alpha; o stamp por `depthtex1` está desligado desde `5b65df1` | Fechar com a cena interna quando ela existir |
+| B-04 | **Corrigido (v0.7)** | Fator duplicado removido do seed legado (`common/voxel_update_fragment.glsl`); dono único é `lib/voxel_field.glsl:159` | Capturar antes/depois em s5 |
+| B-05 | **Corrigido (v0.7)** | `common/composite2_fragment.glsl`: o sinal do alpha do histórico marca o meio; troca de meio invalida o histórico | Validar em s3 submerso olhando a superfície |
 | B-06 | **Corrigido** | Histórico reprojetado não detectava salto de câmera: teleporte recicla a tela anterior | `common/composite2_fragment.glsl`: histórico inválido quando a câmera anda >16 blocos num frame |
 | B-07 | **Falso positivo** | `composite1` escreve `colortex1` incondicionalmente (`DRAWBUFFERS:1`) e `final` só chama `smaaBlend` sob `#if AA_SMAA` (`common/final_fragment.glsl:214`) | Desligar SMAA não deixa buffer sem escrita; reabrir só se aparecer artefato em tela |
 | B-08 | **Falso positivo** | `common/skytextured_fragment.glsl:20` descarta tudo em End/Nether, então o branch de alpha por `MC_VERSION` é código morto | Remover código morto quando tocar o arquivo; não é bug |
@@ -53,6 +53,6 @@ Antes/depois por screenshot não serve aqui: o defeito dura 1–2 frames. Evidê
 ## Pendências
 
 - [ ] Reproduzir B-01, B-02, B-03, B-05 em tela e fechar como bug ou falso positivo.
-- [ ] Decidir a ponta dupla do `NETHER_LAVA_LIGHT` (B-04) e capturar antes/depois em s5.
+- [x] Decidir a ponta dupla do `NETHER_LAVA_LIGHT` (B-04): fica a base da luz; captura em s5 pendente.
 - [ ] Cena interna de teste de luz colorida (câmara fechada com tocha), exigida pelo plano.
 - [x] Validar que o `composite2` corrigido compila no Iris.

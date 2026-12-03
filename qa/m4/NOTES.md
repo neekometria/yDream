@@ -62,11 +62,12 @@ O *depois* existe em `qa/m0/scenes/` (8 cenas, qualidade 3). O *antes* exigiria 
 `v0.6.1` nas mesmas coordenadas — é uma sessão de jogo sua. Se não fizer sentido para esta release,
 o par mínimo útil é `s1_overworld_day` (luz colorida) e `s5_nether_high` (fix do Nether).
 
-## Bugs abertos (entram nas notas como *known issues*)
+## Bugs da v0.6 (fechados antes da v0.7)
 
-B-01 linha d'água binária, B-02 sinal do sol na névoa (vanilla × DH), B-03 solidez da voxelização em
-interior, B-04 `NETHER_LAVA_LIGHT` aplicado duas vezes, B-05 TAA submerso. Nenhum é S1; o S1 do ciclo
-(End + DH) foi corrigido em `66c6e07`.
+B-01 linha d'água, B-02 sinal do sol na névoa (vanilla × DH), B-04 `NETHER_LAVA_LIGHT` aplicado
+duas vezes e B-05 TAA submerso foram corrigidos no código; B-03 não se aplica mais ao voxelizador
+ativo (a máscara é a ocupação, não o depth). Falta a validação em tela (s3/s5). Nenhum é S1; o S1
+do ciclo (End + DH) foi corrigido em `66c6e07`.
 
 ## Passos para publicar
 

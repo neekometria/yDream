@@ -19,6 +19,7 @@ uniform float rainStrength;
 uniform sampler2D depthtex0;
 uniform mat4 gbufferProjection;
 uniform mat4 gbufferProjectionInverse;
+uniform mat4 gbufferModelViewInverse;
 uniform float pixelSizeX;
 uniform float pixelSizeY;
 uniform int isEyeInWater;
@@ -42,14 +43,12 @@ uniform ivec2 eyeBrightnessSmooth;
     uniform vec3 sunPosition;
     uniform vec3 moonPosition;
     uniform float dayNightMix;
-    uniform mat4 gbufferModelViewInverse;
     uniform mat4 gbufferModelView;
     uniform float volumetricDayMixer;
 #endif
 
 #if VOL_LIGHT == 2 && defined SHADOW_CASTING && !defined NETHER
     uniform float dayNightMix;
-    uniform mat4 gbufferModelViewInverse;
     uniform mat4 gbufferModelView;
     uniform float volumetricDayMixer;
     uniform vec3 shadowLightPosition;
@@ -89,9 +88,9 @@ uniform vec3 cameraPosition;
 #include "/lib/depth.glsl"
 
 // ——— Dependências do overhaul subaquático (yDream v0.6)
-// Declarações condicionais: este TU já declara sunPosition/dayNightMix/
-// gbufferModelViewInverse em outros guards (VOL_LIGHT, YDREAM_CLOUD_PASS);
-// aqui só declaramos o que falta, caso a caso, para não duplicar.
+// Declarações condicionais: este TU já declara sunPosition/dayNightMix em
+// outros guards (VOL_LIGHT, YDREAM_CLOUD_PASS); aqui só declaramos o que
+// falta, caso a caso, para não duplicar.
 #if defined UNDERWATER_FX && VOL_LIGHT != 1
     // moonPosition nunca é declarado fora do ramo VOL_LIGHT == 1.
     uniform vec3 moonPosition;
@@ -100,7 +99,6 @@ uniform vec3 cameraPosition;
     #endif
     #if (VOL_LIGHT == 2 && !defined SHADOW_CASTING) || (!defined YDREAM_CLOUD_PASS && VOL_LIGHT != 2)
         uniform float dayNightMix;
-        uniform mat4 gbufferModelViewInverse;
     #endif
 #endif
 #if defined UNDERWATER_FX
@@ -190,7 +188,6 @@ uniform vec3 cameraPosition;
     #endif
     #if !((VOL_LIGHT == 1 || VOL_LIGHT == 2) && !defined NETHER)
         uniform float dayNightMix;
-        uniform mat4 gbufferModelViewInverse;
     #endif
     #if AA_TYPE > 0
         uniform vec2 taaOffset;
@@ -229,6 +226,27 @@ float ydr_water_dh_scene_distance(vec2 uv) {
 // Retorna a superfície opaca mais próxima entre terreno normal e DH.
 float ydr_underwater_opaque_distance(vec2 uv) {
     return min(ydr_water_scene_distance(uv), ydr_water_dh_scene_distance(uv));
+}
+
+// B-01: banda de transição da linha d'água. Enquanto a superfície está
+// visível acima do olho (translúcida: depthtex0 < depthtex1), a distância
+// vertical até ela mede o quão submerso o olho está; o meio usa isso para
+// entrar/sair suave em vez de trocar em um frame.
+// shortcut: 3 taps acima do centro; olhar reto para baixo (superfície fora
+// da tela) mantém o meio cheio — trocar por redução em downsample se incomodar.
+float ydr_waterline_band(vec2 uv) {
+    float above = 1e9;
+    for (int i = 1; i <= 3; i++) {
+        vec2 tap = vec2(uv.x, min(uv.y + 0.08 * float(i), 0.999));
+        float surfaceDepth = texture2DLod(depthtex0, tap, 0.0).r;
+        float opaqueDepth = texture2DLod(depthtex1, tap, 0.0).r;
+        if (surfaceDepth >= 0.999999 || surfaceDepth >= opaqueDepth - 1e-5) continue;
+
+        vec4 viewPos = gbufferProjectionInverse * vec4(tap * 2.0 - 1.0, surfaceDepth * 2.0 - 1.0, 1.0);
+        vec3 worldRel = mat3(gbufferModelViewInverse) * (viewPos.xyz / viewPos.w);
+        if (worldRel.y > -0.15) above = min(above, max(worldRel.y, 0.0));
+    }
+    return smoothstep(0.0, 0.8, above);
 }
 
 void main() {
@@ -309,6 +327,8 @@ void main() {
     float screen_distance = linearDepth * far * 0.5;
 
     if(isEyeInWater == 1) {
+        vec3 uwMediumBase = blockColor.rgb;
+        float uwWaterline = ydr_waterline_band(texcoord);
         // Escurecimento realista: quanto mais fundo (e mais longo o caminho
         // de vista dentro da agua), menos luz sobra. 0.045~0.05 por bloco e
         // da ordem do coeficiente de absorcao da luz solar na agua real.
@@ -458,6 +478,10 @@ void main() {
             blockColor.rgb *= underwaterTransmission(waterAbsorption * 0.9);
             blockColor.rgb = mix(blockColor.rgb, underwaterFog, waterAbsorption);
         #endif
+
+        // B-01: perto da superfície o meio entra/sai gradualmente em vez de
+        // trocar em um frame.
+        blockColor.rgb = mix(uwMediumBase, blockColor.rgb, uwWaterline);
 
         #if YDREAM_UW_DEBUG > 0
             if (YDREAM_UW_DEBUG == 1) {

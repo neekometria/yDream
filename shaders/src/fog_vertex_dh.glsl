@@ -21,7 +21,9 @@
     // Same sun-scatter term the vanilla terrain uses, so the fog colour matches
     // exactly at the boundary between the vanilla and DH render distances.
     vec3 fogViewVec = normalize((mat3(gbufferModelView) * position.xyz) + vec3(0.0001));
-    vec3 fogLightVec = normalize(sunPosition) * mix(1.0, -1.0, step(0.5, 1.0 - dayNightMix));
+    // Mesmo sinal do caminho vanilla (B-02): dayNightMix e suavizado no
+// crepusculo e cruza 0.5 antes do nightSelect, o que invertia o sol.
+vec3 fogLightVec = normalize(sunPosition) * mix(1.0, -1.0, step(0.5, nightSelect));
     float fogLightCos = clamp(dot(fogViewVec, fogLightVec), 0.0, 1.0);
     fogSunScatter = fogLightCos * fogLightCos * (0.35 + 0.65 * fogLightCos * fogLightCos);
 #else

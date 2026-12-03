@@ -44,6 +44,7 @@ uniform sampler2D colortex1;
 #if AA_TYPE > 0
     uniform sampler2D colortex3;
     uniform int frameCounter;
+    uniform int isEyeInWater;
 #endif
 
 #ifdef YDREAM_C2_DEPTH
@@ -193,7 +194,12 @@ void main() {
 
     vec2 res = vec2(1.0 / pixelSizeX, 1.0 / pixelSizeY);
     vec2 historyTexel = (floor(previousUV * res) + 0.5) / res;
-    float historyAge = texture2DLod(colortex3, historyTexel, 0.0).a * TAA_MAX_AGE;
+    float historyAgeSigned = texture2DLod(colortex3, historyTexel, 0.0).a * TAA_MAX_AGE;
+    // B-05: o sinal do alpha guarda o meio (agua/nao agua) do frame gravado.
+    // Trocar de meio invalida o historico como um teleporte (B-06); sem isso
+    // a cena de antes da superficie reaparecia por alguns frames.
+    float historyAge = abs(historyAgeSigned);
+    previousValid = previousValid && ((historyAgeSigned < 0.0) == (isEyeInWater == 1));
 
     blockColor = clamp(blockColor, vec4(0.0), vec4(vec3(50.0), 1.0));
 
@@ -219,7 +225,7 @@ void main() {
         #endif
         gl_FragData[0] = vec4(taaDebug, blockColor.a);
     #endif
-    gl_FragData[1] = vec4(outHistory, outAge / TAA_MAX_AGE);
+    gl_FragData[1] = vec4(outHistory, (isEyeInWater == 1 ? -outAge : outAge) / TAA_MAX_AGE);
 #else
     blockColor = clamp(blockColor, vec4(0.0), vec4(vec3(50.0), 1.0));
     /* DRAWBUFFERS:1 */
