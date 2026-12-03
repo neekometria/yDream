@@ -44,9 +44,9 @@ void main() {
         vec4 blockColor = vec4(0.0, 0.0, 0.0, 1.0);
     #elif defined NETHER
         #if MC_VERSION < 11604
-            vec4 background_color = vec4(netherFog(fogColor), 1.0);
+            vec4 background_color = vec4(ydSkyBase(vec3(0.0)), 1.0);
         #endif
-        vec4 blockColor = vec4(netherFog(fogColor), 1.0);
+        vec4 blockColor = vec4(ydSkyBase(vec3(0.0)), 1.0);
     #else
         #if MC_VERSION < 11604
             #if AA_TYPE > 0

@@ -1,11 +1,11 @@
 #if defined THE_END
     if(isEyeInWater == 0 && FOG_ADJUST < 15.0) {
-        blockColor.rgb = mix(blockColor.rgb, END_SKY_ZENITH, frogAdjust); // = ZENITH_DAY_COLOR em color_utils_end, que este TU nao inclui
+        blockColor.rgb = mix(blockColor.rgb, ydSkyFogColor(vec3(0.0)), frogAdjust);
     }
 #elif defined NETHER
     #ifdef FOG_ACTIVE
         if(isEyeInWater == 0 && FOG_ADJUST < 15.0) {
-            blockColor.rgb = mix(blockColor.rgb, netherFog(fogColor), frogAdjust);
+            blockColor.rgb = mix(blockColor.rgb, ydSkyFogColor(vec3(0.0)), frogAdjust);
             blockColor.rgb = netherHeatFog(blockColor.rgb, gl_FogFragCoord, fogColor);
         }
     #endif

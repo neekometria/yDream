@@ -21,6 +21,12 @@ vec3 endSkyGradient(vec3 worldDir) {
     return sky * END_SKY_DEPTH;
 }
 
+// Contrato de paridade (M5): o ceu do End nasce aqui. O prepare aplica o
+// tint de altitude por cima; a nevoa usa ydSkyFogColor em color_utils_end.
+vec3 ydSkyBase(vec3 worldDir) {
+ return endSkyGradient(worldDir);
+}
+
 vec3 endCoreLayer(vec3 worldDir, float pixelAngle, float time) {
     vec3 coreDir = normalize(END_CORE_DIR);
     float facing = dot(worldDir, coreDir);

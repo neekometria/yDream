@@ -26,7 +26,7 @@ void main() {
             vec4 blockColor = vec4(ZENITH_DAY_COLOR, 1.0);
         #endif
     #elif defined NETHER
-        vec4 background_color_full = vec4(netherFog(fogColor), 1.0);
+        vec4 background_color_full = vec4(ydSkyBase(vec3(0.0)), 1.0);
         vec3 background_color = background_color_full.rgb;
         vec4 blockColor = vec4(background_color, 1.0);
     #else

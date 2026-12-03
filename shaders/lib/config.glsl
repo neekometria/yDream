@@ -176,6 +176,9 @@
 #define ORE_GLOW_STRENGTH 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 
 #define FOG_ACTIVE
+// Mood do Nether: preset compilado de atmosfera. 0 = visual da v0.6; os
+// moods 1+ (Soulfrost, Crimson Choir, Warped Veil) entram com as camadas.
+#define NETHER_MOOD 0 // [0]
 #define NETHER_FOG_DISTANCE 0 // [0 1]
 #define NETHER_EMBERS 1 // [0 1]
 #define NETHER_EMBERS_AMOUNT 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
@@ -309,6 +312,9 @@
 #define END_COLD_Y 32.0 // [0.0 16.0 32.0 48.0 64.0]
 #define END_HOT_Y 192.0 // [96.0 128.0 160.0 192.0 224.0 256.0]
 
+// Mood do End: preset compilado de atmosfera. 0 = visual da v0.6; os moods
+// 1+ (Shattered Aurora, Molten Genesis) entram com as camadas de ceu.
+#define END_MOOD 0 // [0]
 #define END_SKY_PALETTE 0 // [0 1 2]
 #define END_SKY_DEPTH 1.0 // [0.5 0.75 1.0 1.25 1.5]
 

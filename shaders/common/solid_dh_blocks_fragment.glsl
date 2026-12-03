@@ -1,5 +1,10 @@
 #include "/lib/config.glsl"
 
+#if defined THE_END
+// ydSkyFogColor do contrato de paridade (M5).
+#include "/lib/color_utils_end.glsl"
+#endif
+
 uniform float dayNightMix;
 uniform float nightVision;
 uniform float rainStrength;
@@ -47,7 +52,7 @@ uniform float darknessLightFactor;
 
 #ifdef NETHER
 uniform vec3 fogColor;
-#include "/lib/nether_fog.glsl"
+#include "/lib/nether_atmosphere.glsl"
 #endif
 
 varying vec2 texcoord;

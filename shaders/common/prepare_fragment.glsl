@@ -80,7 +80,7 @@ void main() {
         float endAltitudeHeat = smoothstep(END_COLD_Y, max(END_HOT_Y, END_COLD_Y + 1.0), cameraPosition.y);
         vec3 endAtmosphereTint = mix(vec3(0.72, 0.84, 1.04), vec3(1.18, 0.58, 0.30), endAltitudeHeat);
 
-        vec3 endSky = endSkyGradient(worldDir);
+        vec3 endSky = ydSkyBase(worldDir);
         endSky *= mix(vec3(1.0), endAtmosphereTint, clamp(END_VERTICAL_HEAT * 0.5, 0.0, 1.0));
 
         // Fog uses the sky without the core, so distant terrain does not get a disc in it.

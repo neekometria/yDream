@@ -8,7 +8,8 @@ uniform float nightMixer;
 
 uniform vec3 fogColor;
 
-#include "/lib/nether_fog.glsl"
+#include "/lib/mythic_common.glsl"
+#include "/lib/nether_atmosphere.glsl"
 
 vec3 netherLightHue(vec3 rawFog) {
     return mix(vec3(1.0), netherHue(rawFog), 0.46);

@@ -2,6 +2,16 @@ uniform float dayMoment;
 uniform float dayMixer;
 uniform float nightMixer;
 
+#include "/lib/mythic_common.glsl"
+
+// Contrato de paridade ceu/nevoa do End (M5): mesma cor que o finalcolor ja
+// usava, agora em um lugar so. Mood 0 = visual da v0.6.
+// shortcut: o finalcolor nao recebe a direcao do raio, entao a nevoa usa o
+// zenite; troca quando o End tiver nevoa com densidade propria (M11).
+vec3 ydSkyFogColor(vec3 worldDir) {
+ return END_SKY_ZENITH;
+}
+
 #if YDREAM_COLOR_STYLE == 0
     #define OMNI_TINT 0.45
     #define LIGHT_SUNSET_COLOR (vec3(0.190, 0.095, 0.045) * END_SCENE_LIGHT)
