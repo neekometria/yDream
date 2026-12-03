@@ -229,9 +229,14 @@ void main() {
         (shadowValue * directLightColor * directStrength) * (1.0 - (terrainRain * 0.55)) +
         finalCandleColor;
 
-    // A lava vanilla e emissiva (lightmap cheio); no LOD ela recebia so a luz
-    // ambiente e escurecia, e a troca chunk->LOD aparecia como degrau de brilho.
-    blockColor.rgb *= mix(realLight, vec3(1.0), max(isDhLava, nightVision * 0.125));
+    // A lava vanilla e emissiva: o lightmap cheio dela e laranja puro. A luz de
+    // lava do DH (NETHER_LAVA_LIGHT) e esverdeada e serve para iluminar o entorno,
+// nao a superficie - usa-la aqui deixava o mar de lava desbotado. Calibrado
+// contra o chunk no print: (139,67,27) x (1.64,1.51,0.05) = (234,104,1).
+// shortcut: constante calibrada, nao le o lightmap; trocar quando o DH
+// expuser o lightmap/light do bloco.
+    vec3 dhLavaLight = vec3(1.64, 1.51, 0.05);
+blockColor.rgb *= mix(realLight, dhLavaLight, max(isDhLava, nightVision * 0.125));
     blockColor.rgb *= mix(vec3(1.0, 1.0, 1.0), vec3(NV_COLOR_R, NV_COLOR_G, NV_COLOR_B), nightVision);
 
     #if DH_COLOR_MATCH == 1
