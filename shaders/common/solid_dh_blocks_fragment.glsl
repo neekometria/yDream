@@ -232,10 +232,12 @@ void main() {
     // A lava vanilla e emissiva: o lightmap cheio dela e laranja puro. A luz de
     // lava do DH (NETHER_LAVA_LIGHT) e esverdeada e serve para iluminar o entorno,
 // nao a superficie - usa-la aqui deixava o mar de lava desbotado. Calibrado
-// contra o chunk no print: (139,67,27) x (1.64,1.51,0.05) = (234,104,1).
+// contra o chunk no print: (237,70,1) x (1.29,3.70,0.06) = (212,105,1), a lava
+// do chunk medida na mesma cena. O azul nao fecha: a cor media que o DH
+// entrega para a lava nao tem azul, e luz nenhuma devolve esse canal.
 // shortcut: constante calibrada, nao le o lightmap; trocar quando o DH
 // expuser o lightmap/light do bloco.
-    vec3 dhLavaLight = vec3(1.64, 1.51, 0.05);
+    vec3 dhLavaLight = vec3(1.29, 3.70, 0.06);
 blockColor.rgb *= mix(realLight, dhLavaLight, max(isDhLava, nightVision * 0.125));
     blockColor.rgb *= mix(vec3(1.0, 1.0, 1.0), vec3(NV_COLOR_R, NV_COLOR_G, NV_COLOR_B), nightVision);
 
