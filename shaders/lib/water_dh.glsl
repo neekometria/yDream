@@ -18,16 +18,18 @@
 
 #if SUN_REFLECTION == 1
     #if !defined NETHER && !defined THE_END
-        float sun_reflection(vec3 fragpos) {
-            vec3 astroLightPos = worldTime > 12900 ? moonPosition : sunPosition;
-            float astroAlignment = clamp(dot(normalize(fragpos), normalize(astroLightPos)), 0.0, 1.0);
-            
+        float sun_reflection(vec3 reflectedDir) {
+            vec3 astroDir = normalize(mix(moonPosition, sunPosition, step(0.5, dayNightMix)));
+            float alignment = clamp(dot(normalize(reflectedDir), astroDir), 0.0, 1.0);
+            float astroElevation = dot(astroDir, upVector);
+            float astroFade = smoothstep(-0.02, 0.10, astroElevation);
+
             // Mesma lobe limitada da água vanilla. Ruído temporal só criava
             // cintilação e não corrigia o aliasing especular.
-            float core = pow(astroAlignment, 16.0);
-            float body = pow(astroAlignment, 4.0);
+            float core = pow(alignment, 16.0);
+            float body = pow(alignment, 4.0);
             float glint = core * 0.035 + body * 0.012;
-            return min(glint * SUN_GLINT_STRENGTH * (1.0 - rainStrength), 0.06);
+            return min(glint * SUN_GLINT_STRENGTH * astroFade * (1.0 - rainStrength), 0.06);
         }
     #endif
 #endif

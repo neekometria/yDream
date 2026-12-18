@@ -77,8 +77,9 @@ void main() {
     #include "/src/light_vertex_dh.glsl"
     #include "/src/fog_vertex_dh.glsl"
 
-    vec4 viewSpacePos4D = gl_ModelViewMatrix * gl_Vertex;
-    fragposition = viewSpacePos4D.xyz;
+    // Mesma posicao pos-shift usada no gl_Position (position.y -= 0.125),
+    // para nao desalinhar surfaceDepth/SSR em 0.125 bloco.
+    fragposition = (gbufferModelView * position).xyz;
 
     binormal = normalize(gbufferModelView[2].xyz);
     tangent = normalize(gbufferModelView[0].xyz);

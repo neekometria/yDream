@@ -16,9 +16,11 @@
         gl_FragData[0] = blockColor;
     #endif
 #elif defined DH_WATER_F
+    blockColor = clamp(blockColor, vec4(0.0), vec4(vec3(50.0), 1.0));
     /* DRAWBUFFERS:1 */
     gl_FragData[0] = blockColor;
 #elif defined DH_BLOCK && YDREAM_VOXEL_LIGHT == 0
+    blockColor = clamp(blockColor, vec4(0.0), vec4(vec3(50.0), 1.0));
     /* RENDERTARGETS: 1,8 */
     gl_FragData[0] = blockColor;
     gl_FragData[1] = vec4(blockColor.rgb, 1.0);

@@ -102,7 +102,12 @@ vec3 ydr_water_compose(
             // do DH tambem conta: o LOD distante nao esta em depthtex1.
             bool windowHasTerrain = texture2D(depthtex1, windowUV).r < 0.9999;
             #ifdef DISTANT_HORIZONS
-                float windowDHDepth = texture2D(dhDepthTex0, windowUV).r;
+                // dhDepthTex1 (opaco) evita a propria agua DH trocar a janela
+                // de Snell por gaux1; cai para dhDepthTex0 se vier sem binding.
+                float windowDHDepth = texture2D(dhDepthTex1, windowUV).r;
+                if (!(windowDHDepth > 0.000001 && windowDHDepth < 0.999999)) {
+                    windowDHDepth = texture2D(dhDepthTex0, windowUV).r;
+                }
                 windowHasTerrain = windowHasTerrain ||
                     (windowDHDepth > 0.000001 && windowDHDepth < 0.999999);
             #endif

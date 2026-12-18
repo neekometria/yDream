@@ -81,6 +81,19 @@ optional.
 - **Mood strength** now applies to palette, tints, layer strengths and light, not only to a few
   multipliers.
 
+- **Distant Horizons, water and reflections (post-v0.7):** fixed DH depth validity guards and
+  `dhRenderDistance == 0` fallbacks; DHCP refraction/fallback depth; single underwater fog owner
+  (DH terrain no longer treated as sky in `deferred`); SSR camera/edge/range/thickness fixes; SSR
+  quality steps monotonic and mapped to all `WATER_REFLECTION_QUALITY` levels; crystal sun glint
+  uses `1.0 - hitValid`; submerged cloud reflections disabled in DH water; colour clamp on DH
+  write buffers; DH terrain Night Vision, synthetic noise, rain-only darkening and twilight shadow
+  fade fixes; DH water parity (sun glow, night dim, SSS, Snell clouds, Fresnel, sun_reflection
+  fade, 0.125 fragposition alignment, opaque-only caustics on vanilla targets); root `dh_*`
+  wrappers for unknown dimensions (`UNKNOWN_DIM`); dead `deferred5`/`composite6`/`reflection`
+  passes and orphan `WATER_FOAM`/`DH_SHADOW_REACH`/`DH_SHADOW_SOFTNESS` options removed.
+- **Second cloud layer (Alta+):** optional upper cloud deck with its own controls, shared single
+  cloud march, shadow/water/horizon consistency and opaque-interior fix.
+
 ## Compatibility
 
 - Minecraft 1.21.x per Iris 1.8.1+ support; tested on 1.21.1 NeoForge (v0.6 era; v0.7 validation

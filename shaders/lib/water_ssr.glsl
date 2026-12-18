@@ -10,9 +10,10 @@ vec3 ydr_water_reconstruct_view(vec2 uv, float depth) {
     return viewPos.xyz / max(abs(viewPos.w), 1e-6) * sign(viewPos.w);
 }
 
-vec2 ydr_water_project_view(vec3 viewPos) {
+vec3 ydr_water_project_view(vec3 viewPos) {
     vec4 clip = gbufferProjection * vec4(viewPos, 1.0);
-    return clip.xy / max(abs(clip.w), 1e-6) * sign(clip.w) * 0.5 + 0.5;
+    float w = clip.w >= 0.0 ? max(clip.w, 1e-6) : min(clip.w, -1e-6);
+    return vec3(clip.xy / w * 0.5 + 0.5, clip.w);
 }
 
 // z de cena (view space, negativo) no UV: opaco do vanilla ou, quando ali so
@@ -39,25 +40,31 @@ vec4 ydr_water_ssr(vec2 uv, vec3 viewPos, vec3 viewNormal, vec3 skyFallback) {
     vec3 rayDir = normalize(reflect(normalize(viewPos), normalize(viewNormal)));
     if (rayDir.z >= -0.025) return vec4(skyFallback, 0.0);
 
-    float rayLength = clamp(abs(viewPos.z) * 0.42, 2.0, 42.0);
+    #ifdef DISTANT_HORIZONS
+        float rayLength = clamp(abs(viewPos.z) * 0.55, 2.0, 256.0);
+    #else
+        float rayLength = clamp(abs(viewPos.z) * 0.42, 2.0, 42.0);
+    #endif
     float stride = rayLength / float(YDREAM_WATER_SSR_STEPS);
-    float hit = 0.0;
     vec2 hitUV = uv;
+    float hitT = 0.0;
     float prevT = 0.0;
 
     for (int i = 0; i < YDREAM_WATER_SSR_STEPS; ++i) {
         float t = (float(i) + 0.75) * stride;
         vec3 samplePos = viewPos + rayDir * t;
-        vec2 sampleUV = ydr_water_project_view(samplePos);
+        vec3 sampleProj = ydr_water_project_view(samplePos);
+        if (sampleProj.z <= 0.0) break;
+        vec2 sampleUV = sampleProj.xy;
         if (sampleUV.x < 0.002 || sampleUV.x > 0.998 || sampleUV.y < 0.002 || sampleUV.y > 0.998) break;
 
         float sceneZ = ydr_water_ssr_scene_z(sampleUV);
         if (sceneZ > -1e7) {
             float delta = samplePos.z - sceneZ;
-            float thickness = max(0.12, abs(samplePos.z) * 0.012);
-            if (delta < 0.0 && abs(delta) <= thickness && t > 0.8) {
-                hit = 1.0 - smoothstep(thickness * 0.45, thickness, abs(delta));
+            float sampleThickness = max(stride * 0.65, abs(samplePos.z) * 0.015);
+            if (delta < 0.0 && abs(delta) <= sampleThickness && t > 0.8) {
                 hitUV = sampleUV;
+                hitT = t;
 
                 // Refino binário entre o passo anterior (sem hit) e este. Sem
                 // isso o ponto de impacto fica preso à grade de passos e o
@@ -67,7 +74,10 @@ vec4 ydr_water_ssr(vec2 uv, vec3 viewPos, vec3 viewNormal, vec3 skyFallback) {
                 for (int j = 0; j < 4; ++j) {
                     float mid = (lo + hi) * 0.5;
                     vec3 midPos = viewPos + rayDir * mid;
-                    vec2 midUV = ydr_water_project_view(midPos);
+                    vec3 midProj = ydr_water_project_view(midPos);
+                    if (midProj.z <= 0.0) break;
+                    vec2 midUV = midProj.xy;
+                    if (midUV.x < 0.002 || midUV.x > 0.998 || midUV.y < 0.002 || midUV.y > 0.998) break;
                     float midZ = ydr_water_ssr_scene_z(midUV);
                     if (midZ <= -1e7) {
                         lo = mid;
@@ -77,6 +87,7 @@ vec4 ydr_water_ssr(vec2 uv, vec3 viewPos, vec3 viewNormal, vec3 skyFallback) {
                     if (midDelta < 0.0) {
                         hi = mid;
                         hitUV = midUV;
+                        hitT = mid;
                     } else {
                         lo = mid;
                     }
@@ -87,6 +98,17 @@ vec4 ydr_water_ssr(vec2 uv, vec3 viewPos, vec3 viewNormal, vec3 skyFallback) {
         prevT = t;
     }
 
+    if (hitT <= 0.0) return vec4(skyFallback, 0.0);
+    vec3 hitPos = viewPos + rayDir * hitT;
+    float hitSceneZ = ydr_water_ssr_scene_z(hitUV);
+    if (hitSceneZ <= -1e7) return vec4(skyFallback, 0.0);
+    float hitThickness = max(stride * 0.65, abs(hitPos.z) * 0.015);
+    float hitDelta = hitPos.z - hitSceneZ;
+    if (hitDelta >= 0.0 || abs(hitDelta) > hitThickness) return vec4(skyFallback, 0.0);
+    float hit = 1.0 - smoothstep(hitThickness * 0.45, hitThickness, abs(hitDelta));
+    float edgeFade = smoothstep(0.0, 0.08,
+        min(min(hitUV.x, 1.0 - hitUV.x), min(hitUV.y, 1.0 - hitUV.y)));
+    hit *= edgeFade;
     if (hit < 0.001) return vec4(skyFallback, 0.0);
     vec3 sceneColor = texture2D(gaux1, hitUV).rgb;
     return vec4(sceneColor, hit);

@@ -27,6 +27,42 @@ deve ser publicado depois dessa rodada.
   sem efeito; `END_CORE_SCREEN_CENTER` morto; emissão de lava/portal/magma perdida na separação
   de IDs.
 
+## Correções pós-v0.7 (DH, água, reflexos e nuvens — estáticas)
+
+Plano completo em `PLANO_DH_AGUA_REFLEXO.md` (P0–P3) e `PLANO_SEGUNDA_CAMADA_NUVENS.md`.
+
+- **P0 (commit `b936bbf`):** contrato de `dhDepthTex0`/`dhDepthTex1` com guarda de `0.0` nos
+  composites, refração DH + fallback de `destinationDepth`, terreno DH não tratado como céu no
+  `deferred`, dono único da fog subaquática (`finalcolor_dh` vs `composite`) e guardas de
+  `dhRenderDistance == 0` na fog e no crossfade.
+- **P1 (SSR):** projeção de vista devolve `clip.w` e aborta raio atrás da câmera; alcance até 256
+  blocos sob DH; espessura acompanha o passo; refino binário valida tela/câmera e recalcula `hit`
+  com `edgeFade` nas bordas.
+- **P1 (reflexos/config):** passos de SSR crescem monotonicamente (Beautiful < Cinematic) com os
+  5 níveis de `WATER_REFLECTION_QUALITY` (12–28, +4 no Cinematic); `cristal_shader` usa
+  `1.0 - hitValid` no brilho solar; nuvens no reflexo da água DH só acima d'água; clamp de cor em
+  `DH_WATER_F`/`DH_BLOCK`.
+- **P1 (terreno DH):** Night Vision separada da luz de lava; ruído sintético usa só a máscara de
+  altitude (sem `rainStrength`); escurecimento/rainFog ponderados por `rainStrength`; sombra DH
+  multiplica o fade crepuscular em vez de sobrescrever.
+- **P2 (paridade Vanilla ↔ DH na água):** água DH com glow solar/lunar, escurecimento noturno, SSS
+  nas cristas, nuvens na janela de Snell e mesma fórmula de Fresnel; `sun_reflection` do DH alinhado
+  (`dayNightMix` + `astroFade`); `fragposition` usa a posição pós-deslocamento de 0.125;
+  `windowHasTerrain` prioriza `dhDepthTex1`; caustics restritos a geometria opaca no alvo vanilla.
+- **P2 (dimensões desconhecidas):** adicionados `shaders/dh_terrain.vsh/fsh` e
+  `shaders/dh_water.vsh/fsh` na raiz com `UNKNOWN_DIM`.
+- **P3 (limpeza):** removidos `dh_water_cloud_coverage` + include morto de `cloud_noise`; removidas
+  opções órfãs `WATER_FOAM`, `DH_SHADOW_REACH` e `DH_SHADOW_SOFTNESS` (config, menu, sliders, lang);
+  removida `texture.dh_terrain.colortex7`; apagados `deferred5.*`, `composite6.*` (raiz + dimensões)
+  e `common/reflection_fragment.glsl`, com as linhas `program.*` correspondentes.
+- **Nuvens (camada superior):** fase 1 (camada superior opcional em Alta+), fase 2 (consistência de
+  sombra, água e horizonte), fase 3 (acabamento/performance) e interior opaco sem horizonte visível.
+- **Fix de compilação:** `gaux2` redeclarado no bloco de nuvens de `solid_dh_water_fragment.glsl`
+  (o include `volumetric_clouds.glsl` voltou a usá-lo após a remoção da função morta).
+
+Validação: apenas estática (`git diff --check`, balanceamento de sintaxe/referências); a rodada em
+jogo com Iris + DH segue pendente para fechar o checklist do plano.
+
 ## Cortes documentados
 
 - N7 (colunas de fumaça) — P1, sem orçamento comprovado.

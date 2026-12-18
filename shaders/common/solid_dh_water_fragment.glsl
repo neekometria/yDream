@@ -81,73 +81,25 @@ varying float fogSunScatter;
 #include "/lib/projection_utils.glsl"
 #include "/lib/basic_utils.glsl"
 #include "/lib/dither.glsl"
-#include "/lib/water_dh.glsl"
-#include "/lib/depth.glsl"
-#include "/lib/luma.glsl"
-#include "/lib/fog_blend.glsl"
 
-#if (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NO_CLOUDY_SKY
-uniform sampler2D gaux2;
-    #include "/lib/cloud_noise.glsl"
-float dh_water_cloud_coverage(vec3 waterPos) {
-    vec3 ray = waterPos - cameraPosition;
-    if (ray.y > -0.001) {
-        return 0.0;
-    }
-
-    if (cameraPosition.y > CLOUD_PLANE && cameraPosition.y < CLOUD_PLANE_SUP) {
-        float camField = cloud_field(cameraPosition.xz);
-        if (camField > 0.4) {
-            return 1.0;
-        }
-    }
-    #ifdef YDREAM_CLOUD_UPPER
-    if (cameraPosition.y >= CLOUD_UPPER_BASE_Y && cameraPosition.y < CLOUD_VOLUME_TOP) {
-        if (cloud_column_field(cameraPosition.xz).z > 0.35) {
-            return 1.0;
-        }
-    }
-    #endif
-
-    float coverage = 0.0;
-    const int WATER_CLOUD_SAMPLES = 8;
-    for (int i = 0; i < WATER_CLOUD_SAMPLES; i++) {
-        float height = mix(CLOUD_PLANE + 4.0, CLOUD_PLANE_SUP - 4.0,
-                           (float(i) + 0.5) / float(WATER_CLOUD_SAMPLES));
-        float tRay = (height - cameraPosition.y) / ray.y;
-        if (tRay > 0.0 && tRay < 1.0) {
-            vec3 samplePos = cameraPosition + ray * tRay;
-            float detailNoise = texture2D(gaux2,
-                (samplePos.xz * 0.0016) - (frameTimeCounter * CLOUD_HI_FACTOR * 1.6)).r;
-            float fieldValue = mix(cloud_field(samplePos.xz), detailNoise, CLOUD_DETAIL_WEIGHT);
-            
-            // Proteção contra NaN
-            if (fieldValue != fieldValue) fieldValue = 0.0;
-            
-            coverage = max(coverage, smoothstep(0.1, 0.3, fieldValue));
-        }
-    }
-    #ifdef YDREAM_CLOUD_UPPER
-    if (cameraPosition.y > CLOUD_LOWER_TOP_Y) {
-        float upperMidY = CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y * 0.5;
-        float tUpper = (upperMidY - cameraPosition.y) / ray.y;
-        if (tUpper > 0.0 && tUpper < 1.0) {
-            vec3 samplePos = cameraPosition + ray * tUpper;
-            coverage = max(coverage, smoothstep(0.05, 0.30, cloud_column_field(samplePos.xz).z * CLOUD_UPPER_DENSITY));
-        }
-    }
-    #endif
-    return coverage;
-}
-#endif
-
+// Antes de water_dh.glsl: water_compose usa estas variaveis/macro na janela de Snell.
 #if defined CLOUD_REFLECTION && (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NO_CLOUDY_SKY
+    uniform sampler2D gaux2;
     #include "/lib/volumetric_clouds.glsl"
     // Cores de nuvem do reflexo. O palette e incluido dentro do main: ele tem
     // atribuicoes, que nao sao validas em escopo global.
     vec3 cloudColor;
     vec3 darkCloudColor;
+    float umbral;
+    // Janela de Snell usa as mesmas nuvens do ceu (water_compose -> get_cloud).
+    #define YDR_WATER_WINDOW_CLOUDS
 #endif
+
+#include "/lib/water_dh.glsl"
+#include "/lib/depth.glsl"
+#include "/lib/luma.glsl"
+#include "/lib/fog_blend.glsl"
+
 
 
 void main() {
@@ -243,20 +195,33 @@ void main() {
 
     skyColorReflect = xyzToRgb(skyColorReflect);
 
+    #if !defined NETHER && !defined THE_END
+        if(isEyeInWater == 0) {
+            vec3 reflectAstro = normalize(mix(moonPosition, sunPosition, step(0.5, dayNightMix)));
+            float reflectAlign = max(dot(normalizedReflectWaterVector, reflectAstro), 0.0);
+            float reflectFade = smoothstep(-0.05, 0.12, dot(reflectAstro, upVector)) * (1.0 - rainStrength);
+            float reflectGlow = pow(reflectAlign, 6.0) * 0.16 + pow(reflectAlign, 32.0) * 0.30;
+            skyColorReflect += directLightColor * (reflectGlow * reflectFade * STYLE_SUN_GLOW * SUN_GLOW);
+        }
+    #endif
+
     // Nuvens no reflexo: get_cloud do mesmo campo que o ceu e a agua vanilla
     // usam, entao a nuvem refletida e exatamente a que esta em cima da agua —
     // nada de gradiente ou mancha. maxDist infinito = sem fade de distancia,
     // igual ao reflexo da agua vanilla.
     #if defined CLOUD_REFLECTION && (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NO_CLOUDY_SKY
+        umbral = CLOUD_BASE_UMBRAL;
         #include "/src/cloud_palette.glsl"
-        float reflectCoverage;
-        vec3 worldReflectDir = normalize(mat3(gbufferModelViewInverse) * reflectWaterVector);
-        vec3 cloudReflect = get_cloud(worldReflectDir, skyColorReflect, 0.0, dither,
-            position.xyz + cameraPosition, int(CLOUD_STEPS_AVG * 0.8), CLOUD_BASE_UMBRAL,
-            cloudColor, darkCloudColor,
-            normalize((gbufferModelViewInverse * vec4(sunPosition, 0.0)).xyz) *
-                mix(-1.0, 1.0, step(0.5, dayNightMix)), 1e9, 1.0, reflectCoverage);
-        skyColorReflect = max(cloudReflect, vec3(0.0));
+        if (isEyeInWater == 0) {
+            float reflectCoverage;
+            vec3 worldReflectDir = normalize(mat3(gbufferModelViewInverse) * reflectWaterVector);
+            vec3 cloudReflect = get_cloud(worldReflectDir, skyColorReflect, 0.0, dither,
+                position.xyz + cameraPosition, int(CLOUD_STEPS_AVG * 0.8), CLOUD_BASE_UMBRAL,
+                cloudColor, darkCloudColor,
+                normalize((gbufferModelViewInverse * vec4(sunPosition, 0.0)).xyz) *
+                    mix(-1.0, 1.0, step(0.5, dayNightMix)), 1e9, 1.0, reflectCoverage);
+            skyColorReflect = max(cloudReflect, vec3(0.0));
+        }
     #endif
 
     
@@ -305,6 +270,9 @@ void main() {
             (directLightStrength * visibleSky * directLightColor) * (1.0 - rainStrength * 0.55) +
             candleColor;
 
+        float waterNightDim = 1.0 - smoothstep(0.0, 0.35, dayNightMix);
+        realLight *= 1.0 - 0.45 * waterNightDim;
+
         #if WATER_COLOR_SOURCE == 0
         blockColor.rgb = waterTexture * realLight * WATER_COLOR;
         #elif WATER_COLOR_SOURCE == 1
@@ -312,8 +280,21 @@ void main() {
         #endif
 
 
+        #if !defined NETHER && !defined THE_END
+            if(isEyeInWater == 0) {
+                vec3 sssLight = normalize(mix(moonPosition, sunPosition, step(0.5, dayNightMix)));
+                float sssView = pow(max(dot(normalize(fragposition), sssLight), 0.0), 3.0);
+                float sssCrest = clamp(length(waterNormalBase.xy) * 2.4, 0.0, 1.0);
+                float sssFade = smoothstep(0.0, 0.25, dot(sssLight, upVector)) * (1.0 - rainStrength);
+                blockColor.rgb += directLightColor * WATER_COLOR * (sssView * (0.35 + 0.65 * sssCrest) * sssFade * visibleSky * 1.6 * (1.0 - 0.6 * waterNightDim));
+            }
+        #endif
+
         #if WATER_TEXTURE == 1
-        fresnel = clamp(fresnel * (waterTexture * waterTexture + 0.5), 0.0, 1.0);
+        float waterFresnelTex = waterTexture + 0.25;
+        waterFresnelTex *= waterFresnelTex;
+        waterFresnelTex *= waterFresnelTex;
+        fresnel = clamp(fresnel * waterFresnelTex, 0.0, 1.0);
         #endif
 
         blockColor.rgb = water_shader_dh(fragposition, surfaceNormal, blockColor.rgb, skyColorReflect, normalizedReflectWaterVector, fresnel, visibleSky, dither, directLightColor);

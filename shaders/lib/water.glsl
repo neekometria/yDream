@@ -280,7 +280,7 @@ vec4 cristal_shader(
         color.a = mix(color.a, 1.0, fresnel * .9);
 
         #if SUN_REFLECTION == 1 && !defined NETHER && !defined THE_END
-            color.rgb += vec3(sun_reflection(normalReflect) * lightColor * visibleSky * hitValid);
+            color.rgb += vec3(sun_reflection(normalReflect) * lightColor * visibleSky * (1.0 - hitValid));
         #endif
         return color;
     #endif

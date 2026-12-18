@@ -157,7 +157,8 @@ void main() {
     synthesisPosition = floor(synthesisPosition + 0.01);
 
     float syntheticNoise = (hash13(synthesisPosition) - 0.5) * 0.1;
-    syntheticNoise *= terrainRain; // Remove o ruído se o bloco estiver acima das nuvens
+    // Remove o ruído se o bloco estiver acima das nuvens (sem depender de chuva)
+    syntheticNoise *= 1.0 - smoothstep(CLOUD_PLANE_CENTER + 20.0, CLOUD_PLANE_CENTER + 70.0, dhWorldY);
     blockColor.rgb += vec3(syntheticNoise);
     blockColor.rgb = clamp(blockColor.rgb, vec3(0.0), vec3(1.0));
 
@@ -222,7 +223,7 @@ void main() {
         // escondidas pela névoa projetam as sombras longas, a força é reduzida.
         float dhShadowStrength = mix(1.0, DH_SHADOW_STRENGTH, smoothstep(48.0, float(int(shadowDistance)), visibleDistance));
         shadowSample = mix(1.0, shadowSample, dhShadowStrength);
-        shadowValue = mix(1.0, shadowSample, shadowFade);
+        shadowValue *= mix(1.0, shadowSample, shadowFade);
     }
     #endif
 
@@ -240,7 +241,8 @@ void main() {
 // shortcut: constante calibrada, nao le o lightmap; trocar quando o DH
 // expuser o lightmap/light do bloco.
     vec3 dhLavaLight = vec3(1.29, 3.70, 0.06);
-blockColor.rgb *= mix(realLight, dhLavaLight, max(isDhLava, nightVision * 0.125));
+    vec3 nvLight = mix(realLight, vec3(1.0), nightVision * 0.125);
+    blockColor.rgb *= mix(nvLight, dhLavaLight, isDhLava);
     blockColor.rgb *= mix(vec3(1.0, 1.0, 1.0), vec3(NV_COLOR_R, NV_COLOR_G, NV_COLOR_B), nightVision);
 
     #if DH_COLOR_MATCH == 1
@@ -255,15 +257,15 @@ blockColor.rgb *= mix(realLight, dhLavaLight, max(isDhLava, nightVision * 0.125)
     #if !defined THE_END && !defined NETHER
         float blockY = position.xyz.y + cameraPosition.y;
 
-        if (cameraPosition.y > CLOUD_VOLUME_TOP && blockY < CLOUD_PLANE) {
+        if (rainStrength > 0.001 && cameraPosition.y > CLOUD_VOLUME_TOP && blockY < CLOUD_PLANE) {
             // Em vez de ler colortex7 (que pode falhar no DH), 
             // usamos uma cor de névoa de chuva fixa e escura.
             vec3 rainFog = ZENITH_SKY_RAIN_COLOR * 0.35;
             
             // Escurece o terreno também para não parecer que está no sol
-            blockColor.rgb *= 0.4;
+            blockColor.rgb *= mix(1.0, 0.4, rainStrength);
             
-            blockColor.rgb = mix(blockColor.rgb, rainFog, frogAdjust);
+            blockColor.rgb = mix(blockColor.rgb, rainFog, frogAdjust * rainStrength);
         }
     #endif
 

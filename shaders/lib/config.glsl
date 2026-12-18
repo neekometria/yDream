@@ -106,7 +106,6 @@
 #define WATER_COLOR_PRESET 0 // [0 1 2 3 4 5]
 #define UNDERWATER_BRIGHTNESS 1.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5]
 #define WATER_DEPTH_TINT 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5]
-#define WATER_FOAM 0 // [0 1 2]
 // Strength of the river flow detection on vanilla water. 0 disables the
 // downstream motion entirely, 1 is the designed look.
 #define WATER_FLOW_STRENGTH 0.75 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0]
@@ -301,11 +300,6 @@
 // Aumente se aparecerem listras (acne de sombra); diminua se a sombra se
 // afastar do objeto que a projeta.
 #define DH_SHADOW_NORMAL_BIAS 0.06 // [0.0 0.02 0.04 0.06 0.1 0.15 0.2 0.3]
-// Legacy screen-space options. The raymarch that consumed them was removed in
-// favour of the real shadow map, so these two no longer change the image. They
-// are kept only so existing shader options files keep parsing.
-#define DH_SHADOW_REACH 320 // [80 120 160 200 260 320 420 520 640]
-#define DH_SHADOW_SOFTNESS 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 // Força da sombra que o terreno LOD projeta. 1.0 = sombra real completa;
 // valores menores suavizam as sombras longas que as montanhas LOD projetam ao
 // amanhecer/entardecer (o "blob" na neve). 0 = LOD não projeta sombra.
@@ -1212,19 +1206,6 @@
     #define YDREAM_SUN_HALO 1
 #endif
 
-#if WATER_FOAM == 0
-    #define YDREAM_FOAM STYLE_FOAM
-#elif WATER_FOAM == 1
-    #define YDREAM_FOAM 0
-#else
-    #define YDREAM_FOAM 1
-#endif
-
-#if YDREAM_QUALITY == 5 && WATER_FOAM != 1
-    #undef YDREAM_FOAM
-    #define YDREAM_FOAM 1
-#endif
-
 #if SUN_GLITTER == 0
     #define YDREAM_GLITTER STYLE_GLITTER
 #elif SUN_GLITTER == 1
@@ -1435,22 +1416,26 @@
 #define WATER_REFLECT_CINEMATIC   (WATER_REFLECTIONS == 3)
 #define WATER_REFLECT_ALTERNATIVE (WATER_REFLECTIONS == 4)
 
+#if WATER_REFLECTION_QUALITY <= 25
+    #define YDREAM_WATER_SSR_QSTEPS 12
+#elif WATER_REFLECTION_QUALITY <= 50
+    #define YDREAM_WATER_SSR_QSTEPS 16
+#elif WATER_REFLECTION_QUALITY <= 75
+    #define YDREAM_WATER_SSR_QSTEPS 20
+#elif WATER_REFLECTION_QUALITY <= 100
+    #define YDREAM_WATER_SSR_QSTEPS 24
+#else
+    #define YDREAM_WATER_SSR_QSTEPS 28
+#endif
+
 #if WATER_REFLECTIONS == 0 || WATER_REFLECTIONS == 1
     #define YDREAM_WATER_SSR_STEPS 0
 #elif WATER_REFLECTIONS == 2
     // 8 passos davam ~5 blocos por amostra: o reflexo do terreno pulava o
     // alvo e saia em blocos quebrados.
-    #if WATER_REFLECTION_QUALITY >= 100
-        #define YDREAM_WATER_SSR_STEPS 24
-    #else
-        #define YDREAM_WATER_SSR_STEPS 12
-    #endif
+    #define YDREAM_WATER_SSR_STEPS YDREAM_WATER_SSR_QSTEPS
 #elif WATER_REFLECTIONS == 3
-    #if WATER_REFLECTION_QUALITY >= 100
-        #define YDREAM_WATER_SSR_STEPS 12
-    #else
-        #define YDREAM_WATER_SSR_STEPS 8
-    #endif
+    #define YDREAM_WATER_SSR_STEPS (YDREAM_WATER_SSR_QSTEPS + 4)
 #else
     #define YDREAM_WATER_SSR_STEPS 4
 #endif

@@ -429,6 +429,18 @@ void main() {
                 if (uwWorld.y <= 62.5) {
 
                 #if defined YDREAM_UW_CAUSTICS
+                // Caustics em alvo vanilla só em geometria opaca (evita projeta-las
+                // na propria superficie da agua vista de baixo). Alvo DH segue valendo.
+                bool uwCausticOpaque = false;
+                #ifdef DISTANT_HORIZONS
+                    uwCausticOpaque = ydr_water_dh_scene_distance(texcoord) < ydr_water_scene_distance(texcoord);
+                #endif
+                if (!uwCausticOpaque) {
+                    float uwCausticD0 = texture2DLod(depthtex0, texcoord, 0.0).r;
+                    float uwCausticD1 = texture2DLod(depthtex1, texcoord, 0.0).r;
+                    uwCausticOpaque = uwCausticD1 < 0.999999 && uwCausticD0 >= uwCausticD1 - 1e-5;
+                }
+                if (uwCausticOpaque) {
                 // Caustics são luz refletida NO alvo: precisam atravessar a
                 // mesma coluna que a fog. Somadas depois do véu (como antes)
                 // revelavam o leito/LOD distante — só aparecia "aonde tem luz".
@@ -448,6 +460,7 @@ void main() {
                 float causticDepthFade = exp(-uwVertDepth * 0.07);
                 blockColor.rgb += directLightColor * (causticPattern * causticSun *
                     causticDepthFade * WATER_CAUSTICS * 0.55) * uwTransEff;
+                }
                 #endif
 
                 #if YDREAM_VOXEL_LIGHT > 0 && YDREAM_QUALITY >= 2
