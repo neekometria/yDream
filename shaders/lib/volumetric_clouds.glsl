@@ -22,6 +22,13 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     umbral = clamp(umbral / CLOUD_DENSITY, 0.0, 0.99);
 
     float belowLayer = 1.0 - smoothstep(CLOUD_PLANE - 20.0, CLOUD_PLANE + 5.0, base_pos.y);
+    #ifdef YDREAM_CLOUD_UPPER
+    // Entre as camadas, olhar para cima e ver a superior de baixo: aplica o
+    // mesmo fade de horizonte de quem esta abaixo. Olhando para baixo (inferior
+    // vista de cima) ou acima do topo, o horizonte fica cheio.
+    float belowUpper = 1.0 - smoothstep(CLOUD_UPPER_TOP_Y - 20.0, CLOUD_UPPER_TOP_Y + 5.0, base_pos.y);
+    belowLayer = max(belowLayer, belowUpper * step(0.0, eyeDirection.y));
+    #endif
     float horizonFade = mix(1.0, clamp((eyeDirection.y - 0.06) * 5.0, 0.0, 1.0), belowLayer);
     if (maxDist > 1e8) {
         horizonFade = 1.0;
@@ -118,7 +125,19 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
         horizonFade = 1.0;
     }
     float distToCloud = plane_distance_start;
-    float distanceFade = 1.0 - smoothstep(10000.0, 15000.0, distToCloud);
+    #ifdef YDREAM_CLOUD_UPPER
+    if (upperValid && (!baseValid || upperFirst)) {
+        distToCloud = upper_distance_start;
+    }
+    #endif
+    float fadeStart = 10000.0;
+    float fadeEnd = 15000.0;
+    #ifdef YDREAM_CLOUD_UPPER
+    float heightBoost = max(CLOUD_VOLUME_TOP - 515.0, 0.0) * 2.5;
+    fadeStart += heightBoost;
+    fadeEnd += heightBoost * 1.5;
+    #endif
+    float distanceFade = 1.0 - smoothstep(fadeStart, fadeEnd, distToCloud);
     if (maxDist > 1e8) {
         distanceFade = 1.0;
     }
