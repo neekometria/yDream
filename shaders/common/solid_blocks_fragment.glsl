@@ -719,7 +719,7 @@ void main() {
     #if !defined THE_END && !defined NETHER
         float blockY = terrainWorldY;
 
-        if (cameraPosition.y > CLOUD_PLANE_SUP && blockY < CLOUD_PLANE) {
+        if (cameraPosition.y > CLOUD_VOLUME_TOP && blockY < CLOUD_PLANE) {
             vec2 screenUV = gl_FragCoord.xy * vec2(pixelSizeX, pixelSizeY);
             vec3 currentFog = texture2DLod(gaux4, screenUV, 0.0).rgb;
             vec3 rainFog = ZENITH_SKY_RAIN_COLOR * luma(currentFog) * 0.35;

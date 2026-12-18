@@ -101,6 +101,13 @@ float dh_water_cloud_coverage(vec3 waterPos) {
             return 1.0;
         }
     }
+    #ifdef YDREAM_CLOUD_UPPER
+    if (cameraPosition.y >= CLOUD_UPPER_BASE_Y && cameraPosition.y < CLOUD_VOLUME_TOP) {
+        if (cloud_column_field(cameraPosition.xz).z > 0.35) {
+            return 1.0;
+        }
+    }
+    #endif
 
     float coverage = 0.0;
     const int WATER_CLOUD_SAMPLES = 8;
@@ -120,6 +127,16 @@ float dh_water_cloud_coverage(vec3 waterPos) {
             coverage = max(coverage, smoothstep(0.1, 0.3, fieldValue));
         }
     }
+    #ifdef YDREAM_CLOUD_UPPER
+    if (cameraPosition.y > CLOUD_LOWER_TOP_Y) {
+        float upperMidY = CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y * 0.5;
+        float tUpper = (upperMidY - cameraPosition.y) / ray.y;
+        if (tUpper > 0.0 && tUpper < 1.0) {
+            vec3 samplePos = cameraPosition + ray * tUpper;
+            coverage = max(coverage, smoothstep(0.05, 0.30, cloud_column_field(samplePos.xz).z * CLOUD_UPPER_DENSITY));
+        }
+    }
+    #endif
     return coverage;
 }
 #endif

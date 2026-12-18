@@ -178,7 +178,7 @@ void main() {
 
         // Desliga o AO se a câmera estiver dentro da camada de nuvens
         float inCloudLayer = smoothstep(CLOUD_PLANE - 10.0, CLOUD_PLANE + 10.0, cameraPosition.y) * 
-                            (1.0 - smoothstep(CLOUD_PLANE_SUP - 10.0, CLOUD_PLANE_SUP + 10.0, cameraPosition.y));
+                            (1.0 - smoothstep(CLOUD_VOLUME_TOP - 10.0, CLOUD_VOLUME_TOP + 10.0, cameraPosition.y));
         final_ao = mix(final_ao, 1.0, inCloudLayer);
 
         blockColor.rgb *= final_ao;

@@ -255,7 +255,7 @@ blockColor.rgb *= mix(realLight, dhLavaLight, max(isDhLava, nightVision * 0.125)
     #if !defined THE_END && !defined NETHER
         float blockY = position.xyz.y + cameraPosition.y;
 
-        if (cameraPosition.y > CLOUD_PLANE_SUP && blockY < CLOUD_PLANE) {
+        if (cameraPosition.y > CLOUD_VOLUME_TOP && blockY < CLOUD_PLANE) {
             // Em vez de ler colortex7 (que pode falhar no DH), 
             // usamos uma cor de névoa de chuva fixa e escura.
             vec3 rainFog = ZENITH_SKY_RAIN_COLOR * 0.35;
