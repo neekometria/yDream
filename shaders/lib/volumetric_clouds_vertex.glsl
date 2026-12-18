@@ -1,7 +1,7 @@
 #if MC_VERSION >= 11300
-    umbral = CLOUD_BASE_UMBRAL;
+    umbral = cloud_daily_umbral();
 #else
-    umbral = CLOUD_BASE_UMBRAL;
+    umbral = cloud_daily_umbral();
 #endif
 
 #include "/src/cloud_palette.glsl"

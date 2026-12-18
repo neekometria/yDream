@@ -51,6 +51,9 @@ uniform vec3 cameraPosition;
     varying vec3 cloudColor;
     varying vec3 darkCloudColor;
     varying float cloudLightSign;
+    uniform int worldTime;
+    uniform int worldDay;
+    #include "/lib/cloud_coverage.glsl"
     #if !(VOL_LIGHT == 1 && !defined NETHER)
         uniform float dayNightMix;
     #endif

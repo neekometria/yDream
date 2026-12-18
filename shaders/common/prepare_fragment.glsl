@@ -399,8 +399,9 @@ void main() {
                 
                 float pixelAngle = 2.0 * pixelSizeY * gbufferProjectionInverse[1].y;
 
-                float auroraReveal = smoothstep(0.0, 1.0, AURORA_BIOME == 0 ? auroraBiomeFade : 1.0);
-                vec3 nightLayer = nightSkyLayer(worldDir, pixelAngle, frameTimeCounter, auroraReveal);
+                // Aurora e adicionada depois do afinamento da atmosfera (ver abaixo):
+                // ela vive acima das nuvens/espaco, nao e ceu de baixa altitude.
+                vec3 nightLayer = nightSkyLayer(worldDir, pixelAngle, frameTimeCounter, 0.0);
 
                 fullSky += nightLayer * (nightVisibility * horizonFade);
             }
@@ -445,6 +446,28 @@ void main() {
                 fogSky = mix(fogSky, fogSky * 0.04, spaceAmount);
             }
         #endif
+    #endif
+
+    #if !defined THE_END && !defined NETHER && !defined UNKNOWN_DIM && YDREAM_AURORA == 1
+        // Aurora fica acima do topo das nuvens e aparece plena no espaco
+        // (ATMOSPHERE_END). Fica fora do afinamento da atmosfera para nao
+        // sumir justamente em altitude.
+        if (nightVisibility > 0.002) {
+            float auroraTop = max(float(ATMOSPHERE_END), CLOUD_VOLUME_TOP + 1.0);
+            float auroraAltitude = smoothstep(CLOUD_VOLUME_TOP, auroraTop, cameraPosition.y);
+            if (auroraAltitude > 0.001) {
+                #ifdef YDREAM_CLOUD_UPPER
+                    float auroraInSpace = smoothstep(CLOUD_VOLUME_TOP - 40.0, CLOUD_VOLUME_TOP + 60.0, cameraPosition.y);
+                #else
+                    float auroraInSpace = smoothstep(CLOUD_PLANE_CENTER + 50.0, CLOUD_PLANE_CENTER + 150.0, cameraPosition.y);
+                #endif
+                float auroraHorizonFade = mix(smoothstep(-0.02, 0.10, skyElevation), 1.0, auroraInSpace);
+                float auroraPixelAngle = 2.0 * pixelSizeY * gbufferProjectionInverse[1].y;
+                float auroraReveal = smoothstep(0.0, 1.0, AURORA_BIOME == 0 ? auroraBiomeFade : 1.0) * auroraAltitude;
+                fullSky += auroraCurtains(worldDir, frameTimeCounter, auroraReveal) *
+                    (AURORA_INTENSITY * 0.45 * nightVisibility * auroraHorizonFade);
+            }
+        }
     #endif
 
     fogSky = clamp(fogSky, vec3(0.0), vec3(50.0));

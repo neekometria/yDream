@@ -17,12 +17,12 @@ float cloud_shadow_amount(vec3 worldPos, vec3 lightDir) {
     float noiseValue = mix(fieldValue, detailValue, CLOUD_DETAIL_WEIGHT);
 
     // Mantém a mesma lógica do volumetric_clouds_vertex para alinhar as aberturas
-    float umbral = CLOUD_BASE_UMBRAL;
+    float umbral = cloud_daily_umbral();
     umbral /= CLOUD_DENSITY;
 
     float coverage = smoothstep(umbral, umbral + 0.14, noiseValue);
     #ifdef YDREAM_CLOUD_UPPER
-        float upperPlaneY = CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y * 0.5;
+        float upperPlaneY = CLOUD_UPPER_MID_Y;
         float tUpper = (upperPlaneY - worldPos.y) / max(lightDir.y, 0.15);
         if (tUpper > 0.0) {
             vec2 upperPos = worldPos.xz + lightDir.xz * tUpper;

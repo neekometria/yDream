@@ -30,6 +30,8 @@ uniform mat4 gbufferModelView;
 
 #if defined CLOUD_SHADOWS_ON && DH_CLOUD_SHADOWS == 1 && !defined NETHER && !defined THE_END
 uniform sampler2D gaux2;
+uniform int worldTime;
+uniform int worldDay;
     #if DH_TERRAIN_NORMALS != 1
 uniform vec3 sunPosition;
     #endif

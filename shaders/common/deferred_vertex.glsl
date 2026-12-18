@@ -13,6 +13,9 @@ uniform mat4 gbufferModelView;
 #if (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NO_CLOUDY_SKY
     uniform float rainStrength;
     uniform float dayNightMix;
+    uniform int worldTime;
+    uniform int worldDay;
+    #include "/lib/cloud_coverage.glsl"
 #endif
 
 varying vec2 texcoord;

@@ -9,6 +9,8 @@
 #ifndef YDREAM_CLOUD_NOISE_INCLUDED
 #define YDREAM_CLOUD_NOISE_INCLUDED
 
+#include "/lib/cloud_coverage.glsl"
+
 // Sampler do ruído de nuvem. Usa o alias gaux2 (colortex5): desde que o
 // reflexo da água saiu do composite6, o c5 não é mais registro de superfície,
 // e o binding por TEXTURA (texture.<stage>.gaux2) é o caminho comprovado nesta
@@ -55,6 +57,11 @@ float cloud_field_with_warp(vec2 posXZ, vec2 warp) {
     float rainAmount = clamp(rainStrength, 0.0, 1.0);
     float low = mix(0.45, 0.15, rainAmount);
     float high = mix(0.85, 0.65, rainAmount);
+    #if CLOUD_DAILY_VARIATION == 1
+    // High targets need the raw cutoff lowered too, otherwise the smoothstep
+    // saturates at ~64% covered sky even with umbral 0.
+    low = mix(low, 0.0, smoothstep(0.55, 1.0, cloud_daily_coverage()));
+    #endif
 
     return smoothstep(low, high, value);
 }
@@ -79,8 +86,20 @@ vec3 cloud_column_field_with_warp(vec2 posXZ, vec2 warp) {
 
     float upper = 0.0;
     #ifdef YDREAM_CLOUD_UPPER
-        float upperRare = (0.42 - rainAmount * 0.12) * CLOUD_UPPER_SPARSITY;
-        upper = smoothstep(upperRare - 0.10, upperRare + 0.12, n);
+        // Mesmo campo detalhado da camada inferior, com deslocamento proprio e
+        // a cobertura diaria: bancos separados, bordas erodidas e sem a forma
+        // esticada que o ruido de baixa frequencia + warp produzia.
+        float upperCoverage = 0.5;
+        #if CLOUD_DAILY_VARIATION == 1
+        upperCoverage = clamp(cloud_daily_coverage() * CLOUD_SPARSITY, 0.0, 1.0);
+        #endif
+        vec2 upPos = posXZ + vec2(4171.0, 2833.0);
+        vec2 up1 = upPos * CLOUD_NOISE_SCALE + time * CLOUD_HI_FACTOR * 0.9 + warp * 1.3;
+        vec2 up2 = cloud_noise_uv(upPos) * (CLOUD_NOISE_SCALE * 1.7) + time * CLOUD_LOW_FACTOR * 0.8 + warp * 1.3;
+        float upValue = mix(texture2DLod(YDREAM_CLOUD_NOISE_TEX, up1, 0.0).r,
+            texture2DLod(YDREAM_CLOUD_NOISE_TEX, up2, 0.0).r, CLOUD_DETAIL_WEIGHT);
+        float cut = mix(0.95, 0.12, upperCoverage) * CLOUD_UPPER_SPARSITY - rainAmount * 0.08;
+        upper = smoothstep(cut, cut + mix(0.12, 0.26, upperCoverage), upValue);
     #endif
 
     return vec3(broad, core, upper);

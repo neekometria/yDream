@@ -38,6 +38,12 @@ uniform float frameTimeCounter;
     uniform sampler2D lightmap;
 #endif
 
+#if (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NO_CLOUDY_SKY
+    uniform int worldTime;
+    uniform int worldDay;
+    #include "/lib/cloud_coverage.glsl"
+#endif
+
 #if defined SHADOW_CASTING && !defined NETHER
     uniform mat4 shadowModelView;
     uniform mat4 shadowProjection;

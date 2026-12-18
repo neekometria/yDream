@@ -31,6 +31,7 @@ uniform int isEyeInWater;
 uniform vec3 sunPosition;
 uniform vec3 moonPosition;
 uniform int worldTime;
+uniform int worldDay;
 uniform float nightVision;
 uniform float rainStrength;
 uniform float dayNightMix;
@@ -210,13 +211,13 @@ void main() {
     // nada de gradiente ou mancha. maxDist infinito = sem fade de distancia,
     // igual ao reflexo da agua vanilla.
     #if defined CLOUD_REFLECTION && (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NO_CLOUDY_SKY
-        umbral = CLOUD_BASE_UMBRAL;
+        umbral = cloud_daily_umbral();
         #include "/src/cloud_palette.glsl"
         if (isEyeInWater == 0) {
             float reflectCoverage;
             vec3 worldReflectDir = normalize(mat3(gbufferModelViewInverse) * reflectWaterVector);
             vec3 cloudReflect = get_cloud(worldReflectDir, skyColorReflect, 0.0, dither,
-                position.xyz + cameraPosition, int(CLOUD_STEPS_AVG * 0.8), CLOUD_BASE_UMBRAL,
+                position.xyz + cameraPosition, int(CLOUD_STEPS_AVG * 0.8), umbral,
                 cloudColor, darkCloudColor,
                 normalize((gbufferModelViewInverse * vec4(sunPosition, 0.0)).xyz) *
                     mix(-1.0, 1.0, step(0.5, dayNightMix)), 1e9, 1.0, reflectCoverage);

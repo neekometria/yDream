@@ -50,6 +50,8 @@ uniform vec3 sunPosition;
 
 uniform mat4 gbufferModelViewInverse;
 uniform mat4 gbufferProjectionInverse;
+uniform int worldTime;
+uniform int worldDay;
 uniform float pixelSizeX;
 uniform float pixelSizeY;
 

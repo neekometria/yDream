@@ -39,7 +39,7 @@
   <a href="https://modrinth.com/mod/create-aeronautics">
     <img src="https://img.shields.io/badge/Aeronautics-Planned-orange?style=flat-square" alt="Aeronautics Planned">
   </a>
-    <a href="https://modrinth.com/mod/vh6aSn2S">
+  <a href="https://modrinth.com/mod/vh6aSn2S">
     <img src="https://img.shields.io/badge/Atmospherics-Planned-orange?style=flat-square" alt="Atmospherics Planned">
   </a>
 </p>
@@ -87,7 +87,8 @@ Built upon the fast rendering core of [MakeUp UltraFast](https://github.com/javi
 - ✅ **v0.5 — Screen Space Reflections (SSR) Overhaul**
 - ✅ **v0.6 — Water & Sky Overhaul** (underwater rework, colored voxel lighting, optional Iris Additions layer)
 
-- ✅ **v0.7 — End & Nether Overhaul** (mythic atmosphere foundation, Nether moods 0–3, End moods 0–2)
+### In Progress
+- **v0.7 — End & Nether Overhaul** (mythic atmosphere foundation, Nether moods 0–3, End moods 0–2)
 
 ### Planned
 - **v0.8 — Fog Overhaul**
@@ -135,7 +136,7 @@ The catalog covers the **500 brightest stars** (down to magnitude ~4) with accur
 ## Compatibility
 
 > Nerdy stuff ahead.
-> 
+>
 ### Iris Additions (optional)
 
 yDream is complete without [Iris Additions](https://github.com/SpacEagle17/IrisAdditions). With the mod installed you also get:

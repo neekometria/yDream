@@ -25,6 +25,7 @@ uniform int isEyeInWater;
 uniform vec3 sunPosition;
 uniform vec3 moonPosition;
 uniform int worldTime;
+uniform int worldDay;
 uniform float nightVision;
 uniform float rainStrength;
 uniform float dayNightMix;

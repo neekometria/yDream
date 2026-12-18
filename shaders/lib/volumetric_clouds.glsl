@@ -83,10 +83,12 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     float interiorAmount = insideLayer * insideCloud;
     #ifdef YDREAM_CLOUD_UPPER
     float camUpper = camColumn.z;
-    float camUpperTop = CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y * camUpper;
-    float camUpperInside = smoothstep(CLOUD_UPPER_BASE_Y - 20.0, CLOUD_UPPER_BASE_Y + 20.0, base_pos.y) *
-        (1.0 - smoothstep(camUpperTop - 20.0, camUpperTop + 20.0, base_pos.y));
-    camUpperInside *= smoothstep(4.0, 40.0, camUpperTop - CLOUD_UPPER_BASE_Y) * smoothstep(0.001, 0.05, camUpper);
+    float camUpperHalf = CLOUD_UPPER_THICKNESS_Y * 0.5 * camUpper;
+    float camUpperBaseY = CLOUD_UPPER_MID_Y - camUpperHalf;
+    float camUpperTopY = CLOUD_UPPER_MID_Y + camUpperHalf;
+    float camUpperInside = smoothstep(camUpperBaseY - 20.0, camUpperBaseY + 20.0, base_pos.y) *
+        (1.0 - smoothstep(camUpperTopY - 20.0, camUpperTopY + 20.0, base_pos.y));
+    camUpperInside *= smoothstep(4.0, 40.0, camUpperTopY - camUpperBaseY) * smoothstep(0.001, 0.05, camUpper);
     interiorAmount = max(interiorAmount, camUpperInside);
     #endif
 
@@ -257,19 +259,25 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
 
                 float upperOpacity = 0.0;
                 #ifdef YDREAM_CLOUD_UPPER
-                vec3 column = cloud_column_field_with_warp(sampleXZ, sampleWarp);
-                float upperMask = column.z;
-                float upperTop = CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y * upperMask;
-                float upperThickness = max(upperTop - CLOUD_UPPER_BASE_Y, 0.0);
+                float upperMask = 0.0;
+                float upperTopY = 0.0;
+                if (useUpper) {
+                    vec3 column = cloud_column_field_with_warp(sampleXZ, sampleWarp);
+                    upperMask = column.z;
+                    float upperHalf = CLOUD_UPPER_THICKNESS_Y * 0.5 * upperMask;
+                    float upperBaseY = CLOUD_UPPER_MID_Y - upperHalf;
+                    upperTopY = CLOUD_UPPER_MID_Y + upperHalf;
+                    float upperThickness = max(upperTopY - upperBaseY, 0.0);
 
-                if (useUpper && upperMask > 0.001 && upperThickness > 0.0) {
-                    if (intersection_pos.y > CLOUD_UPPER_BASE_Y && intersection_pos.y < upperTop) {
-                        upperOpacity = min(increment_dist * CLOUD_UPPER_DENSITY, upperThickness);
-                    } else if (i > 0) {
-                        float distance_aux = min(abs(intersection_pos.y - CLOUD_UPPER_BASE_Y), abs(intersection_pos.y - upperTop));
-                        if (distance_aux < upper_dist_aux_coeff_blur) {
-                            float blur_factor = 1.0 - (distance_aux / upper_dist_aux_coeff_blur);
-                            upperOpacity = min(blur_factor * increment_dist, upperThickness) * CLOUD_UPPER_DENSITY;
+                    if (upperMask > 0.001 && upperThickness > 0.0) {
+                        if (intersection_pos.y > upperBaseY && intersection_pos.y < upperTopY) {
+                            upperOpacity = min(increment_dist * CLOUD_UPPER_DENSITY, upperThickness);
+                        } else if (i > 0) {
+                            float distance_aux = min(abs(intersection_pos.y - upperBaseY), abs(intersection_pos.y - upperTopY));
+                            if (distance_aux < upper_dist_aux_coeff_blur) {
+                                float blur_factor = 1.0 - (distance_aux / upper_dist_aux_coeff_blur);
+                                upperOpacity = min(blur_factor * increment_dist, upperThickness) * CLOUD_UPPER_DENSITY;
+                            }
                         }
                     }
                 }
@@ -288,7 +296,7 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
                         if (upperOpacity > baseOpacity) {
                             firstValue = upperMask;
                             firstLayerUpper = 1.0;
-                            density = (upperTop - intersection_pos.y) / max(CLOUD_UPPER_THICKNESS_Y, 1.0);
+                            density = (upperTopY - intersection_pos.y) / max(CLOUD_UPPER_THICKNESS_Y, 1.0);
                         }
                         #endif
                     }
@@ -331,28 +339,36 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
             float farTop = CLOUD_PLANE_CENTER + cloudShape(farValue) * dif_sup * CLOUD_SUP_SCALE;
             float farBlock = smoothstep(0.0, 28.0, farTop - farPos.y) * step(0.0, farValue);
             shadowAmount = farBlock;
-            #ifdef YDREAM_CLOUD_UPPER
-            vec3 farColumn = cloud_column_field(farPosXZ);
-            float farUpper = farColumn.z;
-            float farUpperTop = CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y * farUpper;
-            float farUpperBlock = smoothstep(0.0, 28.0, farUpperTop - farPos.y)
-                * step(CLOUD_UPPER_BASE_Y - 28.0, farPos.y) * step(0.001, farUpper);
-            shadowAmount = max(shadowAmount, farUpperBlock);
-            #endif
+
+        }
+        #endif
+
+        // Espessura da camada superior ao longo da luz, vista do primeiro
+        // contato: e ela que sombreia a camada inferior quando o sol esta acima.
+        float upperShadowPath = 0.0;
+        #ifdef YDREAM_CLOUD_UPPER
+        if (lightDir.y > 0.05) {
+            float tUpperLight = (CLOUD_UPPER_MID_Y - firstPos.y) / lightDir.y;
+            if (tUpperLight > 0.0) {
+                vec2 upperLightXZ = firstPos.xz + lightDir.xz * tUpperLight;
+                float upperLightMask = cloud_column_field(upperLightXZ).z;
+                float upperLightHalf = CLOUD_UPPER_THICKNESS_Y * 0.5 * upperLightMask;
+                float upperLightBase = CLOUD_UPPER_MID_Y - upperLightHalf;
+                float upperLightTop = CLOUD_UPPER_MID_Y + upperLightHalf;
+                upperShadowPath = max(upperLightTop - max(upperLightBase, firstPos.y), 0.0) * step(0.001, upperLightMask);
+            }
         }
         #endif
 
         #ifdef CLOUD_LIGHT_ENHANCED
         float lightOptical = 0.0;
         vec3 lightPos = firstPos;
-        float lightReach = 0.0;
 
         for (int j = 0; j < 4; j++) {
             if (cloud_value < 0.02) break;
 
             float stepLength = 10.0 + float(j) * 9.0;
             lightPos += lightDir * stepLength;
-            lightReach += stepLength;
 
             vec2 lightPosXZ = lightPos.xz;
             vec2 lightWarp = cloud_warp(lightPosXZ);
@@ -364,17 +380,12 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
             float inside = smoothstep(lightBottom - 3.0, lightBottom + 6.0, lightPos.y) *
                 (1.0 - smoothstep(lightTop - 6.0, lightTop + 3.0, lightPos.y)) * step(0.0, lightField);
 
-            #ifdef YDREAM_CLOUD_UPPER
-            vec3 lightColumn = cloud_column_field_with_warp(lightPosXZ, lightWarp);
-            float lightUpper = lightColumn.z;
-            float lightUpperTop = CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y * lightUpper;
-            float lightUpperInside = smoothstep(CLOUD_UPPER_BASE_Y - 3.0, CLOUD_UPPER_BASE_Y + 6.0, lightPos.y) *
-                (1.0 - smoothstep(lightUpperTop - 6.0, lightUpperTop + 3.0, lightPos.y)) * step(0.001, lightUpper);
-            inside = max(inside, lightUpperInside);
-            #endif
-
             lightOptical += inside * stepLength;
         }
+
+        #ifdef YDREAM_CLOUD_UPPER
+        lightOptical += upperShadowPath / max(lightDir.y, 0.25) * CLOUD_UPPER_DENSITY;
+        #endif
 
         float lightTrans = exp(-lightOptical * 0.120 * CLOUD_SHADOW_STRENGTH);
         float multiScatter = mix(pow(lightTrans, 0.85), pow(lightTrans, 0.30), 0.42);
@@ -389,6 +400,7 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
         thickFactor = mix(thickFactor, 0.85, interiorAmount * 0.7);
         float lightAmount = max(pow(mix(1.0, baseLight, thickFactor * 0.95), 1.0 + 0.28 * STYLE_CLOUD_CONTRAST), 0.08);
         #else
+        shadowAmount = max(shadowAmount, smoothstep(0.0, 24.0, upperShadowPath));
         float topLit = 1.0 - clamp(sqrt(density) * CLOUD_SHADOW_STRENGTH, 0.0, 1.0);
         float directLit = 1.0 - shadowAmount;
         float baseLight = clamp(topLit * (0.30 + 0.70 * directLit) + directLit * (0.16 * STYLE_CLOUD_CONTRAST), 0.0, 1.0);

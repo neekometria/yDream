@@ -187,6 +187,8 @@ uniform vec3 cameraPosition;
     varying vec3 darkCloudColor;
     varying float cloudLightSign;
     uniform sampler2D gaux2;
+    uniform int worldTime;
+    uniform int worldDay;
     #include "/lib/dither.glsl"
     #include "/lib/volumetric_clouds.glsl"
     #if !(VOL_LIGHT == 1 && !defined NETHER)
