@@ -122,6 +122,7 @@ Macro de ativação `YDREAM_CLOUD_UPPER` (`config.glsl:1132`): definida somente 
 ### Fase 3 — Performance e acabamento (código/estática concluídos; medição em jogo pendente)
 
 1. [x] Ajustes de acabamento: geometria da superior ancorada em `CLOUD_LOWER_TOP_Y` (corrige o estilo arredondado), `distanceFade` e alcance rasante escalados pelo topo, `horizonFade` distinto entre as camadas (olhar para cima entre elas aplica o fade; olhar para baixo/acima não), e remoção dos conectores entre as camadas (`CLOUD_UPPER_CONNECTORS`, `connOpacity`, `cloudUnion()`).
+   - Correção do interior: a detecção de câmera dentro do deck usa o mesmo ruído de detalhe/erosão da marcha e `belowUpper` passa a olhar a base da superior (não o topo), então quem está dentro de uma nuvem não recebe fade nem bleed de horizonte; o horizonte não aparece mais por dentro.
 2. [x] Checagem estática completa (`glslangValidator` em harness de 24 variantes e 12 wrappers contra o baseline) sem erros novos.
 3. [ ] Medir em jogo com a opção ligada/desligada em cenas fixas: dia limpo, pôr do sol, chuva, câmera abaixo/entre/acima, olhando para o horizonte e para baixo, com água no quadro. Ajustar coeficientes/orçamento de passos se estourar o alvo. **Pendente:** sem Cliente/Iris neste ambiente; não há como medir frame time/p95 aqui.
 

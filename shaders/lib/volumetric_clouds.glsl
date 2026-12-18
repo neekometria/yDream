@@ -26,7 +26,7 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     // Entre as camadas, olhar para cima e ver a superior de baixo: aplica o
     // mesmo fade de horizonte de quem esta abaixo. Olhando para baixo (inferior
     // vista de cima) ou acima do topo, o horizonte fica cheio.
-    float belowUpper = 1.0 - smoothstep(CLOUD_UPPER_TOP_Y - 20.0, CLOUD_UPPER_TOP_Y + 5.0, base_pos.y);
+    float belowUpper = 1.0 - smoothstep(CLOUD_UPPER_BASE_Y - 20.0, CLOUD_UPPER_BASE_Y + 5.0, base_pos.y);
     belowLayer = max(belowLayer, belowUpper * step(0.0, eyeDirection.y));
     #endif
     float horizonFade = mix(1.0, clamp((eyeDirection.y - 0.06) * 5.0, 0.0, 1.0), belowLayer);
@@ -43,7 +43,18 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
 
     vec2 camPosXZ = base_pos.xz;
     vec2 camWarp = cloud_warp(camPosXZ);
-    float cameraField = clamp((cloud_field_with_warp(camPosXZ, camWarp) - umbral) / max(1.0 - umbral, 0.001), 0.0, 1.0);
+    // Mesmo ruído de detalhe/erosão da marcha: a superfície que define se a
+    // câmera está dentro da nuvem precisa bater com a superfície visível.
+    float camValue = mix(cloud_field_with_warp(camPosXZ, camWarp),
+        texture2D(YDREAM_CLOUD_NOISE_TEX, (camPosXZ * 0.0016) - (frameTimeCounter * CLOUD_HI_FACTOR * 1.6)).r,
+        CLOUD_DETAIL_WEIGHT);
+    float camErosion = texture2D(YDREAM_CLOUD_NOISE_TEX, (camPosXZ * 0.0049) + vec2(frameTimeCounter * CLOUD_HI_FACTOR * 2.2, 0.37)).r;
+    #ifdef CLOUD_LIGHT_ENHANCED
+    camValue += (camErosion - 0.5) * 0.20 * (1.0 - camValue);
+    #else
+    camValue += (camErosion - 0.5) * 0.12 * (1.0 - camValue);
+    #endif
+    float cameraField = clamp((camValue - umbral) / max(1.0 - umbral, 0.001), 0.0, 1.0);
     float cameraShape = clamp(cloudShape(cameraField), 0.0, 1.0);
     float cameraSurfaceInf = CLOUD_PLANE_CENTER - cameraShape * dif_inf * CLOUD_INF_SCALE;
     float cameraSurfaceSup = CLOUD_PLANE_CENTER + cameraShape * dif_sup * CLOUD_SUP_SCALE;
@@ -78,6 +89,11 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     camUpperInside *= smoothstep(4.0, 40.0, camUpperTop - CLOUD_UPPER_BASE_Y) * smoothstep(0.001, 0.05, camUpper);
     interiorAmount = max(interiorAmount, camUpperInside);
     #endif
+
+    // Dentro de um deck o horizonte some: sem fade de horizonte nem mistura da
+    // cor do cenário na nuvem.
+    float interiorMask = smoothstep(0.05, 0.25, interiorAmount);
+    horizonFade = mix(horizonFade, 1.0, interiorMask);
 
     float safeY = max(abs(eyeDirection.y), 0.001);
     float dirYSign = eyeDirection.y < 0.0 ? -1.0 : 1.0;
@@ -458,7 +474,7 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
         cloudColor *= mix(1.0, CLOUD_UPPER_BRIGHTNESS, firstLayerUpper);
         #endif
 
-        float horizonBleed = (1.0 - smoothstep(0.03, 0.32, eyeDirection.y)) * 0.55 * belowLayer;
+        float horizonBleed = (1.0 - smoothstep(0.03, 0.32, eyeDirection.y)) * 0.55 * belowLayer * (1.0 - interiorMask);
         cloudColor = mix(cloudColor, blockColor * 1.15 + cloudColor * 0.15, horizonBleed);
 
         float nightCloudSheer = 1.0 - 0.34 * (1.0 - smoothstep(-0.18, 0.02, sunElevation)) * (1.0 - cloud_value) * (1.0 - getAltitudeRain());
