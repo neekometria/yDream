@@ -104,6 +104,9 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
     #elif defined NETHER
         // NETHER_FOG_DISTANCE == 1 nao vale aqui: o Voxy nao declara `far`.
         float frogAdjust = ydNetherFogFactor(fogFragCoord, float(vxRenderDistance * 16), worldPos.y + cameraPosition.y, frameTimeCounter);
+    #elif defined THE_END
+        vec3 endVoxyWorld = worldPos.xyz + cameraPosition;
+        float frogAdjust = ydEndFogFactor(fogFragCoord, float(vxRenderDistance * 16), endVoxyWorld.y, ydEndDomainAt(endVoxyWorld));
     #else
         float frogAdjust = sqrt(clamp(fogFragCoord / float(vxRenderDistance * 16), 0.0, 1.0));
     #endif

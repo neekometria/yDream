@@ -1,6 +1,14 @@
 #if defined THE_END
     if(isEyeInWater == 0 && FOG_ADJUST < 15.0) {
-        blockColor.rgb = mix(blockColor.rgb, ydSkyFogColor(vec3(0.0)), frogAdjust);
+        #ifdef GBUFFER_WATER
+            vec3 ydEndWorldPos = worldposition.xyz;
+        #else
+            vec3 ydEndWorldPos = terrainWorldPos;
+        #endif
+        vec3 ydEndDir = normalize(ydEndWorldPos - cameraPosition + vec3(0.0, 0.0001, 0.0));
+        float ydEndAbyss = min(ydEndAbyssFactor(ydEndWorldPos.y), ydEndAbyssFactor(cameraPosition.y));
+        vec3 ydEndFog = ydSkyFogColorAt(ydEndDir, cameraPosition.y) * ydEndAbyss;
+        blockColor.rgb = mix(blockColor.rgb, ydEndFog, frogAdjust);
     }
 #elif defined NETHER
     if(isEyeInWater == 0 && FOG_ADJUST < 15.0) {

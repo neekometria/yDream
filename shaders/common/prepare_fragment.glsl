@@ -75,15 +75,13 @@ void main() {
     #if defined THE_END
         vec3 worldDir = normalize((gbufferModelViewInverse * vec4(nfragpos, 0.0)).xyz);
         float endPixelAngle = 2.0 * pixelSizeY * gbufferProjectionInverse[1].y;
+        float endDomain = ydEndDomainAt(cameraPosition);
 
-        // Altitude shifts the atmosphere a little: cooler low down, hotter high up.
-        float endAltitudeHeat = smoothstep(END_COLD_Y, max(END_HOT_Y, END_COLD_Y + 1.0), cameraPosition.y);
-        vec3 endAtmosphereTint = mix(vec3(0.72, 0.84, 1.04), vec3(1.18, 0.58, 0.30), endAltitudeHeat);
+        // E1/E6: altitude tint and abyss collapse live in the shared contract.
+        vec3 endSky = ydSkyFogColorAt(worldDir, cameraPosition.y) * ydEndAbyssFactor(cameraPosition.y);
 
-        vec3 endSky = ydSkyBase(worldDir);
-        endSky *= mix(vec3(1.0), endAtmosphereTint, clamp(END_VERTICAL_HEAT * 0.5, 0.0, 1.0));
-
-        // Fog uses the sky without the core, so distant terrain does not get a disc in it.
+        // Fog uses the sky without the Olho/veus/fendas/poeira, so distant
+        // terrain and the DH seam match the sky behind them.
         fogSky = endSky;
 
         vec3 endFull = endSky;

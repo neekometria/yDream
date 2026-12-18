@@ -93,6 +93,8 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
         );
     #elif defined NETHER
         float frogAdjust = ydNetherFogFactor(fogFragCoord, float(vxRenderDistance * 16), worldposition.y, frameTimeCounter);
+    #elif defined THE_END
+        float frogAdjust = ydEndFogFactor(fogFragCoord, float(vxRenderDistance * 16), worldposition.y, ydEndDomainAt(worldposition.xyz));
     #else
         float frogAdjust = sqrt(clamp(fogFragCoord / 48000.0, 0.0, 1.0));
     #endif

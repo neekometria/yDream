@@ -1,5 +1,13 @@
 #ifdef FOG_ACTIVE
-    #if defined VOXY_WATER
+    #if defined THE_END
+        if(isEyeInWater == 0) {
+            vec3 ydEndWorldPos = worldPos.xyz + cameraPosition;
+            vec3 ydEndDir = normalize(worldPos.xyz + vec3(0.0, 0.0001, 0.0));
+            float ydEndAbyss = min(ydEndAbyssFactor(ydEndWorldPos.y), ydEndAbyssFactor(cameraPosition.y));
+            vec3 ydEndFog = ydSkyFogColorAt(ydEndDir, cameraPosition.y) * ydEndAbyss;
+            blockColor.rgb = mix(blockColor.rgb, ydEndFog, frogAdjust);
+        }
+    #elif defined VOXY_WATER
         if(isEyeInWater == 0) {
             vec3 fog_texture = textureLod(gaux4, gl_FragCoord.xy * vec2(pixelSizeX, pixelSizeY), 0.0).rgb;
             blockColor.rgb = mix(blockColor.rgb, fog_texture, frogAdjust);

@@ -47,7 +47,13 @@
 #else
     fogSunScatter = 0.0;
     #include "/src/fog_sight.glsl"
-    vec4 netherFogView = gl_ModelViewMatrix * gl_Vertex;
-    float netherFogY = (gbufferModelViewInverse * netherFogView).y + cameraPosition.y;
-    frogAdjust = ydNetherFogFactor(gl_FogFragCoord, sight, netherFogY, frameTimeCounter);
+    vec4 dimensionFogView = gl_ModelViewMatrix * gl_Vertex;
+    vec3 dimensionFogRel = (gbufferModelViewInverse * dimensionFogView).xyz;
+    float dimensionFogY = dimensionFogRel.y + cameraPosition.y;
+    #ifdef NETHER
+        frogAdjust = ydNetherFogFactor(gl_FogFragCoord, sight, dimensionFogY, frameTimeCounter);
+    #else
+        vec3 endFogPos = dimensionFogRel + cameraPosition;
+        frogAdjust = ydEndFogFactor(gl_FogFragCoord, sight, endFogPos.y, ydEndDomainAt(endFogPos));
+    #endif
 #endif

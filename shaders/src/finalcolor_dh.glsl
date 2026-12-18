@@ -1,6 +1,10 @@
 #if defined THE_END
     if(isEyeInWater == 0 && FOG_ADJUST < 15.0) {
-        blockColor.rgb = mix(blockColor.rgb, ydSkyFogColor(vec3(0.0)), frogAdjust);
+        vec3 ydEndWorldPos = position.xyz + cameraPosition;
+        vec3 ydEndDir = normalize(position.xyz + vec3(0.0, 0.0001, 0.0));
+        float ydEndAbyss = min(ydEndAbyssFactor(ydEndWorldPos.y), ydEndAbyssFactor(cameraPosition.y));
+        vec3 ydEndFog = ydSkyFogColorAt(ydEndDir, cameraPosition.y) * ydEndAbyss;
+        blockColor.rgb = mix(blockColor.rgb, ydEndFog, frogAdjust);
     }
 #elif defined NETHER
     #ifdef FOG_ACTIVE

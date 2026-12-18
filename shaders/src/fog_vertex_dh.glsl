@@ -33,5 +33,10 @@ vec3 fogLightVec = normalize(sunPosition) * mix(1.0, -1.0, step(0.5, nightSelect
     #include "/src/fog_sight.glsl"
     // DH geometry is camera relative; the height layer uses the same world Y
     // as the vanilla path, or the fog opacity jumps at the LOD border.
-    frogAdjust = ydNetherFogFactor(gl_FogFragCoord, sight, position.y + cameraPosition.y, frameTimeCounter);
+    #ifdef NETHER
+        frogAdjust = ydNetherFogFactor(gl_FogFragCoord, sight, position.y + cameraPosition.y, frameTimeCounter);
+    #else
+        vec3 endFogPosDH = position.xyz + cameraPosition;
+        frogAdjust = ydEndFogFactor(gl_FogFragCoord, sight, endFogPosDH.y, ydEndDomainAt(endFogPosDH));
+    #endif
 #endif
