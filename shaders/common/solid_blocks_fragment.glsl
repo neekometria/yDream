@@ -28,6 +28,7 @@ uniform vec3 ydCameraPosition;
 #if defined DISTANT_HORIZONS
 uniform float dhNearPlane;
 uniform float far;
+uniform int dhRenderDistance;
 #endif
 
 #if defined GBUFFER_ENTITIES
@@ -210,7 +211,7 @@ void main() {
     // Sem span valido simplesmente nao descartamos nada: o near plane do DH ja
     // esta longe o bastante para nao haver sobreposicao.
     float dhSpan = far - dhNearPlane;
-    if (dhSpan > 1.0) {
+    if (dhRenderDistance > 0 && dhNearPlane > 0.0 && dhSpan > 1.0) {
         float sup = dhSpan * TRANSITION_DH_SUP;
         float inf = dhSpan * TRANSITION_DH_INF;
         float fadeSpan = max(far - sup - inf - dhNearPlane, 1.0);

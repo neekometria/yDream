@@ -50,12 +50,11 @@ vec3 water_body(vec3 surfaceColor, vec3 refractedColor, float waterThickness) {
 // coluna d'água (modelo unificado). A absorção seletiva de corpo fica a cargo
 // de water_body() para evitar dupla atenuação.
 vec3 ydr_bed_underwater_fog(vec3 bedColor, float surfaceDepth, vec2 refractUV,
-    float destinationDepth, float visibleSky, vec3 lightColor) {
+    float destinationDepth, float destDHDepth, float visibleSky, vec3 lightColor) {
     float bedDist = 1e8;
     #ifdef DISTANT_HORIZONS
-        float dhd = texture2D(dhDepthTex0, refractUV).r;
-        if (dhd > 0.000001 && dhd < 0.999999) {
-            bedDist = ydr_water_linear_depth_dh(dhd);
+        if (destDHDepth > 0.000001 && destDHDepth < 0.999999) {
+            bedDist = ydr_water_linear_depth_dh(destDHDepth);
         }
     #endif
     if (destinationDepth < 0.999999) {

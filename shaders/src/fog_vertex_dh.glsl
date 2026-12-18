@@ -1,7 +1,8 @@
 #if !defined THE_END && !defined NETHER
     float fogIntensityCoeff = max(eyeBrightSmoothFloat.y * 0.004166666666666667, visibleSky);
+    float dhFogEnd = (dhRenderDistance > 0) ? float(dhRenderDistance) : max(far, 1.0);
     frogAdjust = pow(
-        clamp(gl_FogFragCoord / dhRenderDistance, 0.0, 1.0) * fogIntensityCoeff,
+        clamp(gl_FogFragCoord / dhFogEnd, 0.0, 1.0) * fogIntensityCoeff,
         mix(fogDensityCoeff * 0.15, 0.5, vertexRain) // Usando vertexRain
     );
 

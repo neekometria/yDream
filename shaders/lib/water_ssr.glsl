@@ -26,7 +26,7 @@ float ydr_water_ssr_scene_z(vec2 uv) {
 
     #ifdef DISTANT_HORIZONS
         float dd = texture2D(dhDepthTex1, uv).r;
-        if (dd < 0.999999) {
+        if (dd > 0.000001 && dd < 0.999999) {
             return -2.0 * dhNearPlane * dhFarPlane /
                 (dhFarPlane + dhNearPlane - (2.0 * dd - 1.0) * (dhFarPlane - dhNearPlane));
         }

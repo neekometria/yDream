@@ -21,7 +21,8 @@ varying vec2 texcoord;
     float flare_sky(vec2 uv) {
         float sky = step(0.9999, texture2DLod(depthtex0, uv, 0.0).r);
         #if defined DISTANT_HORIZONS && DH_OCCLUDE_SUN_EFFECTS == 1
-            sky *= step(0.999999, texture2DLod(dhDepthTex0, uv, 0.0).r);
+            float dhD = texture2DLod(dhDepthTex0, uv, 0.0).r;
+            if (dhD > 0.000001 && dhD < 0.999999) sky = 0.0;
         #endif
         return sky;
     }

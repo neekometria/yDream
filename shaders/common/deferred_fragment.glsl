@@ -185,7 +185,12 @@ void main() {
     #endif
 
     if(isEyeInWater == 1) {
-        if(linearDepth > 0.9999) {
+        bool isSkyPixel = linearDepth > 0.9999;
+        #ifdef DISTANT_HORIZONS
+            float dhD = texture2DLod(dhDepthTex0, texcoord, 0.0).r;
+            if (dhD > 0.000001 && dhD < 0.999999) isSkyPixel = false;
+        #endif
+        if(isSkyPixel) {
             vec3 waterSkyLight = dayBlend(LIGHT_SUNSET_COLOR, LIGHT_DAY_COLOR, LIGHT_NIGHT_COLOR);
             vec3 underwaterSky = underwaterFogColor(waterSkyLight, eyeBrightSmoothFloat.y * 0.004166666666666667);
             float windowMix = max(smoothstep(0.30, 0.78, eyeDirection.y), rainStrength * 0.6);

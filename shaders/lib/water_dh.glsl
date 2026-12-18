@@ -77,7 +77,7 @@ vec3 water_shader_dh(
     float bedDepth = 1e8;
     #ifdef DISTANT_HORIZONS
         float dh = texture2D(dhDepthTex1, screenUV).r;
-        if (dh < 0.999999) {
+        if (dh > 0.000001 && dh < 0.999999) {
             bedDepth = ydr_water_linear_depth_dh(dh);
         }
     #endif
@@ -97,17 +97,33 @@ vec3 water_shader_dh(
     #endif
     vec2 refractUV = clamp(screenUV + offset, vec2(pixelSizeX, pixelSizeY),
         vec2(1.0) - vec2(pixelSizeX, pixelSizeY));
-    float destinationDepth = texture2D(depthtex1, refractUV).r;
     float baseDepth = texture2D(depthtex1, screenUV).r;
-    if (destinationDepth >= 0.999999 || destinationDepth < baseDepth - 0.00005) {
+    float destinationDepth = texture2D(depthtex1, refractUV).r;
+    bool refractValid = destinationDepth < 0.999999 && destinationDepth >= baseDepth - 0.00005;
+    float destDHDepth = 1.0;
+    #ifdef DISTANT_HORIZONS
+        float baseDH = texture2D(dhDepthTex1, screenUV).r;
+        if (baseDH <= 0.000001) baseDH = texture2D(dhDepthTex0, screenUV).r;
+        destDHDepth = texture2D(dhDepthTex1, refractUV).r;
+        if (destDHDepth <= 0.000001) destDHDepth = texture2D(dhDepthTex0, refractUV).r;
+        if (!refractValid && baseDH > 0.000001 && baseDH < 0.999999) {
+            refractValid = destDHDepth > 0.000001 && destDHDepth < 0.999999 &&
+                destDHDepth >= baseDH - 0.00005;
+        }
+    #endif
+    if (!refractValid) {
         refractUV = screenUV;
+        destinationDepth = baseDepth;
+        #ifdef DISTANT_HORIZONS
+            destDHDepth = baseDH;
+        #endif
     }
     vec3 bedColor = texture2D(gaux1, refractUV).rgb;
     // Nevoa fisica sobre o fundo visto atraves da agua: o sample do gaux1
     // no LOD sai com a fog "de ar" do DH, entao a agua precisa absorver
     // pelo caminho real dentro dela ate o fundo refratado.
     bedColor = ydr_bed_underwater_fog(bedColor, surfaceDepth, refractUV,
-        destinationDepth, visibleSky, lightColor);
+        destinationDepth, destDHDepth, visibleSky, lightColor);
     vec3 result = ydr_water_compose(fragpos, normal, color, sky_reflect, bedColor,
         thickness, fresnel, visibleSky, lightColor);
 

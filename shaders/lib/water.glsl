@@ -114,7 +114,7 @@ float scene_depth_sky(vec2 uv) {
     float d = texture2D(depthtex1, uv).r;
     #ifdef DISTANT_HORIZONS
         float dd = texture2D(dhDepthTex1, uv).r;
-        if (dd < 0.999999) return dd;
+        if (dd > 0.000001 && dd < 0.999999) return dd;
     #endif
     return d;
 }
@@ -197,7 +197,7 @@ vec3 water_shader(
     }
     #ifdef DISTANT_HORIZONS
         float dh = texture2D(dhDepthTex1, screenUV).r;
-        if (dh < 0.999999) {
+        if (dh > 0.000001 && dh < 0.999999) {
             bedDepth = min(bedDepth, ydr_water_linear_depth_dh(dh));
         }
     #endif
@@ -218,11 +218,17 @@ vec3 water_shader(
     // undisplaced opaque sample instead of importing unrelated scene pixels.
     if (destinationDepth >= 0.999999 || destinationDepth < baseDepth - 0.00005) {
         refractUV = screenUV;
+        destinationDepth = baseDepth;
     }
+    float destDHDepth = 1.0;
+    #ifdef DISTANT_HORIZONS
+        destDHDepth = texture2D(dhDepthTex1, refractUV).r;
+        if (destDHDepth <= 0.000001) destDHDepth = texture2D(dhDepthTex0, refractUV).r;
+    #endif
     vec3 bedColor = texture2D(gaux1, refractUV).rgb;
     // Nevoa fisica sobre o fundo visto atraves da agua (inclui o LOD do DH).
     bedColor = ydr_bed_underwater_fog(bedColor, surfaceDepth, refractUV,
-        destinationDepth, visibleSky, lightColor);
+        destinationDepth, destDHDepth, visibleSky, lightColor);
     vec3 result = ydr_water_compose(fragpos, normal, color, sky_reflect, bedColor,
         thickness, fresnel, visibleSky, lightColor);
 

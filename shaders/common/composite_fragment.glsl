@@ -119,7 +119,6 @@ uniform vec3 cameraPosition;
 #endif
 
 #ifdef DISTANT_HORIZONS
-    uniform sampler2D dhDepthTex1;
     uniform sampler2D dhDepthTex0;
     uniform float dhNearPlane;
     uniform float dhFarPlane;
@@ -129,6 +128,12 @@ uniform vec3 cameraPosition;
 #include "/lib/water_body.glsl"
 
 #if defined DISTANT_HORIZONS && DH_OCCLUDE_SUN_EFFECTS == 1
+    float dh_sun_clear_tap(vec2 uv) {
+        // dhDepthTex0: no composite deste Iris dhDepthTex1 pode chegar 0.0 sem binding.
+        float d = texture2DLod(dhDepthTex0, uv, 0.0).r;
+        return (d > 0.000001 && d < 0.999999) ? 0.0 : 1.0;
+    }
+
     float dh_sun_clear(vec2 uv) {
         // Submerso o LOD é véu puro (transmitância nula). Deixá-lo abrir buraco
         // nos godrays desenhava a silhueta do DH como região sem luz.
@@ -139,11 +144,11 @@ uniform vec3 cameraPosition;
         // DH virava um recorte escuro no godray/brilho sobre a superficie
         // vanilla - o "plano do DH" aparecendo atras do terreno.
         if (texture2DLod(depthtex1, c, 0.0).r < 0.999999) return 1.0;
-        float clear = step(0.999999, texture2DLod(dhDepthTex1, c, 0.0).r);
-        clear += step(0.999999, texture2DLod(dhDepthTex1, clamp(c + vec2(0.012, 0.0), 0.0, 1.0), 0.0).r);
-        clear += step(0.999999, texture2DLod(dhDepthTex1, clamp(c - vec2(0.012, 0.0), 0.0, 1.0), 0.0).r);
-        clear += step(0.999999, texture2DLod(dhDepthTex1, clamp(c + vec2(0.0, 0.012), 0.0, 1.0), 0.0).r);
-        clear += step(0.999999, texture2DLod(dhDepthTex1, clamp(c - vec2(0.0, 0.012), 0.0, 1.0), 0.0).r);
+        float clear = dh_sun_clear_tap(c);
+        clear += dh_sun_clear_tap(clamp(c + vec2(0.012, 0.0), 0.0, 1.0));
+        clear += dh_sun_clear_tap(clamp(c - vec2(0.012, 0.0), 0.0, 1.0));
+        clear += dh_sun_clear_tap(clamp(c + vec2(0.0, 0.012), 0.0, 1.0));
+        clear += dh_sun_clear_tap(clamp(c - vec2(0.0, 0.012), 0.0, 1.0));
         return clear * 0.2;
     }
 #endif
@@ -304,7 +309,7 @@ void main() {
         }
         #ifdef DISTANT_HORIZONS
             float dhCloudDepth = texture2DLod(dhDepthTex0, texcoord, 0.0).r;
-            if (dhCloudDepth < 0.999999) {
+            if (dhCloudDepth > 0.000001 && dhCloudDepth < 0.999999) {
                 float dhCloudDist = 2.0 * dhNearPlane * dhFarPlane /
                     (dhFarPlane + dhNearPlane - (2.0 * dhCloudDepth - 1.0) * (dhFarPlane - dhNearPlane));
                 sceneDist = min(sceneDist, dhCloudDist);

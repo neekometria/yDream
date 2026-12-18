@@ -64,7 +64,7 @@ uniform sampler2D colortex1;
 #endif
 
 #ifdef DISTANT_HORIZONS
-    uniform sampler2D dhDepthTex1;
+    uniform sampler2D dhDepthTex0;
     uniform mat4 dhProjection;
     uniform mat4 dhProjectionInverse;
     uniform mat4 dhPreviousProjection;
@@ -156,8 +156,8 @@ void main() {
         isSky = 0.0;
     } else {
         #ifdef DISTANT_HORIZONS
-            float lodDepthHere = texture2DLod(dhDepthTex1, texcoord, 0.0).r;
-            if (lodDepthHere < YDREAM_DH_SKY_DEPTH) {
+            float lodDepthHere = texture2DLod(dhDepthTex0, texcoord, 0.0).r;
+            if (lodDepthHere > 0.000001 && lodDepthHere < YDREAM_DH_SKY_DEPTH) {
                 motionDepth = lodDepthHere;
                 motionDistance = c2_linear_distance(texcoord, lodDepthHere, dhProjectionInverse);
                 motionLod = 1.0;

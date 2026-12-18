@@ -13,10 +13,17 @@
     float fogIntensityCoeff = max(eyeBrightSmoothFloat.y * 0.004166666666666667, visibleSky);
 
     #ifdef DISTANT_HORIZONS
-        frogAdjust = pow(
-            clamp(gl_FogFragCoord / dhRenderDistance, 0.0, 1.0) * fogIntensityCoeff,
-            mix(fogDensityCoeff * 0.15, 0.5, vertexRain)
-        );
+        if (dhRenderDistance > 0) {
+            frogAdjust = pow(
+                clamp(gl_FogFragCoord / float(dhRenderDistance), 0.0, 1.0) * fogIntensityCoeff,
+                mix(fogDensityCoeff * 0.15, 0.5, vertexRain)
+            );
+        } else {
+            frogAdjust = pow(
+                clamp(gl_FogFragCoord / max(far, 1.0), 0.0, 1.0) * fogIntensityCoeff,
+                mix(fogDensityCoeff, 1.0, vertexRain)
+            );
+        }
     #elif defined VOXY
         frogAdjust = pow(
             clamp(gl_FogFragCoord / (vxRenderDistance * 16), 0.0, 1.0) * fogIntensityCoeff,
