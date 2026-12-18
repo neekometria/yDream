@@ -56,7 +56,7 @@ float ydNetherBreathAmount(float time) {
 // LOD (centenas de blocos), e o `d` normalizado engoliria a nevoa perto.
 float ydNetherFogFactor(float distance, float sight, float worldY, float time) {
     float d = clamp(distance / max(sight, 1.0), 0.0, 1.0);
-    float density = ydNetherDensity(worldY) * ydNetherBreath(time);
+    float density = ydNetherDensity(worldY) * ydNetherBreath(time) * NETHER_DENSITY_MULT;
     float mist = density * smoothstep(16.0, 96.0, distance) * float(NETHER_HEIGHT_FOG);
     return 1.0 - (1.0 - pow(d, 1.6)) * (1.0 - mist * 0.5);
 }
@@ -72,7 +72,7 @@ vec3 ydMediumColor(vec3 rawFog) {
 // Mesma formula no chunk vanilla, no LOD e no Voxy (paridade).
 vec3 ydMediumHeat(vec3 color, float distance, vec3 rawFog) {
     float gray = dot(netherFog(rawFog), vec3(0.2126, 0.7152, 0.0722)) * 1.15;
-    float amount = NETHER_HEAT_FOG * (1.0 - exp(-distance * ydMediumExtinction(vec3(0.0)).x));
+    float amount = NETHER_HEAT_FOG * NETHER_HEAT_MULT * (1.0 - exp(-distance * ydMediumExtinction(vec3(0.0)).x));
     return mix(color, vec3(gray), amount);
 }
 

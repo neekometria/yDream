@@ -11,6 +11,7 @@
 uniform float viewWidth;
 uniform float viewHeight;
 uniform int frameCounter;
+uniform float frameTimeCounter;
 uniform sampler2D tex;
 uniform int isEyeInWater;
 uniform float nightVision;
@@ -100,6 +101,12 @@ varying vec3 candleColor;
 varying float directLightStrength;
 varying vec3 omniLight;
 varying float terrainWorldY;
+varying vec3 terrainWorldPos;
+varying float terrainMaterial;
+#if defined NETHER && defined GBUFFER_TERRAIN
+varying vec3 netherViewNormal;
+varying vec3 netherViewDir;
+#endif
 
 #if defined SHADOW_CASTING && SHADOW_LOCK > 0 && !defined NETHER
 varying vec3 vWorldPos;
@@ -257,10 +264,16 @@ void main() {
     #if defined NETHER && defined GBUFFER_TERRAIN
     // Lava do Nether: puxa para o amarelo e baixa o brilho. block_luma e a
     // emissao saem daqui, entao a luz que a lava joga tambem cai junto.
+    // N8: pulso lento 0.85-1.15, compartilhado por lava e magma; reduce
+    // motion congela o pulso.
+    float lavaPulse = mix(0.85, 1.15, ydSlowNoise(frameTimeCounter * 0.055, 2.3));
+    lavaPulse = mix(1.0, lavaPulse, float(NETHER_LAVA_PULSE) * (1.0 - float(ACCESS_REDUCE_MOTION)));
     if (isLava > 0.5) {
         float lavaLuma = luma(blockColor.rgb);
         blockColor.rgb = mix(blockColor.rgb, vec3(lavaLuma) * vec3(1.30, 0.95, 0.28), NETHER_LAVA_YELLOW);
-        blockColor.rgb *= NETHER_LAVA_BRIGHTNESS;
+        blockColor.rgb *= NETHER_LAVA_BRIGHTNESS * lavaPulse;
+    } else if (terrainMaterial == ENTITY_NETHER_MAGMA) {
+        blockColor.rgb *= lavaPulse;
     }
     #endif
 
@@ -575,6 +588,24 @@ void main() {
 
     blockColor.rgb *= mix(realLight, vec3(1.0), nightVision * 0.125);
     blockColor.rgb *= mix(vec3(1.0, 1.0, 1.0), vec3(NV_COLOR_R, NV_COLOR_G, NV_COLOR_B), nightVision);
+
+    #if defined NETHER && defined GBUFFER_TERRAIN
+    if (NETHER_MATERIAL_SHEEN == 1) {
+        vec3 nethN = normalize(netherViewNormal);
+        vec3 nethV = normalize(-netherViewDir);
+        float nethFres = pow(1.0 - clamp(dot(nethN, nethV), 0.0, 1.0), 4.0);
+        if (terrainMaterial == ENTITY_NETHER_BASALT) {
+            blockColor.rgb += vec3(0.42, 0.55, 0.78) * (nethFres * 0.08);
+        } else if (terrainMaterial == ENTITY_OBSIDIAN) {
+            blockColor.rgb += vec3(0.46, 0.36, 0.86) * (nethFres * 0.11);
+        } else if (terrainMaterial == ENTITY_SOUL_SOIL) {
+            blockColor.rgb *= vec3(0.92, 0.98, 1.06);
+            blockColor.rgb += vec3(0.14, 0.32, 0.52) * (nethFres * 0.05);
+        } else if (terrainMaterial == ENTITY_NETHERRACK) {
+            blockColor.rgb *= vec3(1.02, 0.985, 0.96);
+        }
+    }
+    #endif
 
         #ifdef FOLIAGE_V
     if (isFoliage > 0.2) {

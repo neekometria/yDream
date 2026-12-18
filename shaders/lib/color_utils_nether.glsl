@@ -12,11 +12,11 @@ uniform vec3 fogColor;
 #include "/lib/nether_atmosphere.glsl"
 
 vec3 netherLightHue(vec3 rawFog) {
-    return mix(vec3(1.0), netherHue(rawFog), 0.46);
+    return mix(vec3(1.0), netherHue(rawFog), 0.46) * NETHER_LIGHT_TINT;
 }
 
 vec3 netherAmbientHue(vec3 rawFog) {
-    return mix(vec3(1.0), netherHue(rawFog), 0.62);
+    return mix(vec3(1.0), netherHue(rawFog), 0.62) * NETHER_LIGHT_TINT;
 }
 
 #if YDREAM_COLOR_STYLE == 0

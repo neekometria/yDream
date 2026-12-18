@@ -18,6 +18,7 @@ uniform vec3 cameraPosition;
 uniform mat4 gbufferModelViewInverse;
 uniform ivec2 eyeBrightnessSmooth;
 uniform int dhRenderDistance;
+uniform float frameTimeCounter;
 
 uniform int isEyeInWater;
 uniform float blindness;
@@ -29,7 +30,6 @@ uniform mat4 gbufferModelView;
 
 #if defined CLOUD_SHADOWS_ON && DH_CLOUD_SHADOWS == 1 && !defined NETHER && !defined THE_END
 uniform sampler2D gaux2;
-uniform float frameTimeCounter;
     #if DH_TERRAIN_NORMALS != 1
 uniform vec3 sunPosition;
     #endif
@@ -147,7 +147,9 @@ void main() {
         // trocar quando o DH expuser textura de bloco.
         vec2 lavaXZ = position.xz + cameraPosition.xz;
         float crust = ydLavaNoise(lavaXZ * 2.6) * 0.6 + ydLavaNoise(lavaXZ * 5.3 + 11.0) * 0.4;
-        blockColor.rgb *= 0.84 + 0.32 * crust;
+        float dhLavaPulse = mix(0.85, 1.15, ydSlowNoise(frameTimeCounter * 0.055, 2.3));
+        dhLavaPulse = mix(1.0, dhLavaPulse, float(NETHER_LAVA_PULSE) * (1.0 - float(ACCESS_REDUCE_MOTION)));
+        blockColor.rgb *= (0.84 + 0.32 * crust) * dhLavaPulse;
     }
     #endif
 

@@ -18,7 +18,8 @@ vec3 netherHue(vec3 rawFog) {
 }
 
 vec3 netherFog(vec3 rawFog) {
-    return mix(vec3(1.0), netherHue(rawFog), 0.80) * NETHER_FOG_LUMA;
+    // O mood tinge a nevoa; NETHER_MOOD=0 deixa NETHER_FOG_TINT=vec3(1.0).
+    return mix(vec3(1.0), netherHue(rawFog), 0.80) * NETHER_FOG_LUMA * NETHER_FOG_TINT;
 }
 
 #endif

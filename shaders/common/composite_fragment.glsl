@@ -29,9 +29,11 @@ uniform ivec2 eyeBrightnessSmooth;
     uniform float darknessFactor;
 #endif
 
+#if defined NETHER
+ uniform float frameTimeCounter;
+#endif
 #if defined NETHER_EMBERS_ACTIVE || defined NETHER_ASH_ACTIVE || defined NETHER_SOUL_WISPS_ACTIVE
  uniform sampler2D noisetex;
- uniform float frameTimeCounter;
 #endif
 
 #if (VOL_LIGHT == 1 || VOL_LIGHT == 2) && !defined NETHER
@@ -250,7 +252,32 @@ float ydr_waterline_band(vec2 uv) {
 
 void main() {
     float cloudCoverage = 0.0;
-    vec4 blockColor = texture2DLod(colortex1, texcoord, 0.0);
+    vec2 sceneUV = texcoord;
+    #if defined NETHER
+        // N2 Miragem Termica: desloca somente a cena opaca perto de lava,
+        // nunca ceu/UI. Reduce motion desliga; amplitude default e baixa.
+        if (NETHER_HEAT_SHIMMER == 1 && YDREAM_QUALITY >= 2 && ACCESS_REDUCE_MOTION == 0) {
+            float shimmerDepth = texture2DLod(depthtex0, texcoord, 0.0).r;
+            if (shimmerDepth < 0.9999) {
+                vec3 shimmerLod = texture2DLod(colortex1, texcoord, 4.0).rgb;
+                float shimmerWarm = max(shimmerLod.r - max(shimmerLod.g, shimmerLod.b), 0.0);
+                float shimmerMask = smoothstep(0.06, 0.32, shimmerWarm);
+                shimmerMask *= 1.0 - smoothstep(40.0, 84.0, cameraPosition.y);
+                if (shimmerMask > 0.001) {
+                    float shimmerT = frameTimeCounter * 1.15;
+                    vec2 shimmerCell = texcoord * vec2(44.0, 28.0) + vec2(shimmerT * 0.7, -shimmerT * 0.5);
+                    float shimmerN = ydNoise3(vec3(shimmerCell, shimmerT * 0.35));
+                    vec2 shimmerOffset = vec2(
+                        ydNoise3(vec3(shimmerCell + vec2(3.7, 1.3), shimmerT * 0.35)),
+                        ydNoise3(vec3(shimmerCell + vec2(8.1, 4.9), shimmerT * 0.35))
+                    ) - 0.5;
+                    float shimmerAmp = 0.009 * NETHER_HEAT_SHIMMER_STRENGTH * (1.0 - float(ACCESS_REDUCE_MOTION));
+                    sceneUV = clamp(texcoord + shimmerOffset * (shimmerMask * shimmerAmp), vec2(0.001), vec2(0.999));
+                }
+            }
+        }
+    #endif
+    vec4 blockColor = texture2DLod(colortex1, sceneUV, 0.0);
 
     #if defined YDREAM_CLOUD_PASS
     if (isEyeInWater == 0) {

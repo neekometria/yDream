@@ -20,15 +20,19 @@
 #define ENTITY_E_PEARL        10096.0
 #define ENTITY_E_VOID         10097.0
 #define ENTITY_WATER          10008.0
-#define ENTITY_PORTAL         10090.0
+#define ENTITY_PORTAL         10099.0
+#define ENTITY_LAVA           10098.0
 #define ENTITY_STAINED        10079.0
 #define ENTITY_METAL          10400.0
 #define ENTITY_SAND           10410.0
 #define ENTITY_FABRIC         10440.0
 #define ENTITY_ORE            10420.0
 #define ENTITY_ORE_BRIGHT     10421.0
-// No Nether o id 10090 e lava/magma (ver block.properties).
-#define ENTITY_LAVA           ENTITY_S_EMMISIVE
+#define ENTITY_OBSIDIAN       10452.0
+#define ENTITY_NETHER_BASALT  10460.0
+#define ENTITY_SOUL_SOIL      10461.0
+#define ENTITY_NETHERRACK     10462.0
+#define ENTITY_NETHER_MAGMA   10463.0
 
 #define YDREAM_COLOR_STYLE 3 // [0 2 3 99]
 #define YDREAM_QUALITY 3 // [0 1 2 3 4 5]
@@ -176,9 +180,10 @@
 #define ORE_GLOW_STRENGTH 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 
 #define FOG_ACTIVE
-// Mood do Nether: preset compilado de atmosfera. 0 = visual da v0.6; os
-// moods 1+ (Soulfrost, Crimson Choir, Warped Veil) entram com as camadas.
-#define NETHER_MOOD 0 // [0]
+// Mood do Nether: preset compilado de atmosfera. 0 = visual da v0.6;
+// 1 = Soulfrost, 2 = Crimson Choir, 3 = Warped Veil.
+#define NETHER_MOOD 0 // [0 1 2 3]
+#define NETHER_MOOD_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0]
 #define NETHER_FOG_DISTANCE 0 // [0 1]
 #define NETHER_EMBERS 1 // [0 1]
 #define NETHER_EMBERS_AMOUNT 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
@@ -209,6 +214,13 @@
 // Forca da luz que a lava joga (luz de bloco + luz colorida). 1.4 era o padrao
 // antigo do Nether; abaixo disso a cena para de virar um mar vermelho.
 #define NETHER_LAVA_LIGHT 0.75 // [0.35 0.50 0.60 0.75 0.90 1.00]
+// N8 Materiais: pulso lento da lava/magma (0.85-1.15) e sheen de pedra-negra.
+#define NETHER_LAVA_PULSE 1 // [0 1]
+#define NETHER_MATERIAL_SHEEN 1 // [0 1]
+// N2 Miragem termica: distorcao fraca perto de lava, desligavel por conforto.
+#define NETHER_HEAT_SHIMMER 1 // [0 1]
+#define NETHER_HEAT_SHIMMER_STRENGTH 0.30 // [0.0 0.15 0.25 0.35 0.5 0.75 1.0]
+#define ACCESS_REDUCE_MOTION 0 // [0 1]
 // Nether fechado: sem ceu (estrelas/brasas/brilho) e sem nuvens volumetricas.
 // Tudo e cortado em tempo de compilacao, entao o custo cai de verdade.
 #define NETHER_CLOSED 0 // [0 1]
@@ -392,6 +404,7 @@
 #else
     #define END_CORE_LINE_COLOR vec3(0.56, 0.22, 0.95)
 #endif
+// 0 = paleta do mood atual; 1-4 = sobrescrita explicita do usuario.
 #define NETHER_EMBER_COLOR_MODE 0 // [0 1 2 3 4]
 #define NETHER_HAZE_GLOW 1.0 // [0.0 0.5 1.0 1.5 2.0]
 #define NETHER_STAR_BRIGHTNESS 1.0 // [0.0 0.5 1.0 1.5 2.0]
@@ -1530,6 +1543,38 @@
 #endif
 
 
+// Moods nativos do Nether. Mood 0 usa exatamente a paleta antiga quando
+// NETHER_MOOD_STRENGTH=1 e NETHER_EMBER_COLOR_MODE=0.
+#if NETHER_MOOD == 1
+    #define NETHER_MOOD_EMBER_BASE vec3(0.22, 0.62, 1.00)
+    #define NETHER_MOOD_GLOW_BASE vec3(0.08, 0.32, 0.72)
+    #define NETHER_MOOD_FOG_TINT vec3(0.55, 0.95, 1.35)
+    #define NETHER_MOOD_LIGHT_TINT vec3(0.68, 1.00, 1.28)
+    #define NETHER_MOOD_DENSITY 0.84
+    #define NETHER_MOOD_HEAT 0.35
+#elif NETHER_MOOD == 2
+    #define NETHER_MOOD_EMBER_BASE vec3(1.00, 0.20, 0.14)
+    #define NETHER_MOOD_GLOW_BASE vec3(0.78, 0.08, 0.10)
+    #define NETHER_MOOD_FOG_TINT vec3(1.35, 0.60, 0.68)
+    #define NETHER_MOOD_LIGHT_TINT vec3(1.26, 0.72, 0.84)
+    #define NETHER_MOOD_DENSITY 1.12
+    #define NETHER_MOOD_HEAT 1.15
+#elif NETHER_MOOD == 3
+    #define NETHER_MOOD_EMBER_BASE vec3(0.20, 0.95, 0.78)
+    #define NETHER_MOOD_GLOW_BASE vec3(0.18, 0.48, 0.72)
+    #define NETHER_MOOD_FOG_TINT vec3(0.60, 1.08, 1.18)
+    #define NETHER_MOOD_LIGHT_TINT vec3(0.74, 1.08, 1.16)
+    #define NETHER_MOOD_DENSITY 0.95
+    #define NETHER_MOOD_HEAT 0.70
+#else
+    #define NETHER_MOOD_EMBER_BASE vec3(0.90, 0.35, 0.10)
+    #define NETHER_MOOD_GLOW_BASE vec3(0.80, 0.25, 0.05)
+    #define NETHER_MOOD_FOG_TINT vec3(1.0)
+    #define NETHER_MOOD_LIGHT_TINT vec3(1.0)
+    #define NETHER_MOOD_DENSITY 1.0
+    #define NETHER_MOOD_HEAT 1.0
+#endif
+
 #if NETHER_EMBER_COLOR_MODE == 1
     #define NETHER_EMBER_COLOR vec3(0.20, 0.55, 1.0)
     #define NETHER_GLOW_COLOR vec3(0.10, 0.30, 0.70)
@@ -1543,9 +1588,13 @@
     #define NETHER_EMBER_COLOR vec3(1.0, 0.80, 0.25)
     #define NETHER_GLOW_COLOR vec3(0.70, 0.45, 0.08)
 #else
-    #define NETHER_EMBER_COLOR vec3(0.90, 0.35, 0.10)
-    #define NETHER_GLOW_COLOR vec3(0.80, 0.25, 0.05)
+    #define NETHER_EMBER_COLOR mix(NETHER_MOOD_EMBER_BASE, vec3(0.90, 0.35, 0.10), 1.0 - NETHER_MOOD_STRENGTH)
+    #define NETHER_GLOW_COLOR mix(NETHER_MOOD_GLOW_BASE, vec3(0.80, 0.25, 0.05), 1.0 - NETHER_MOOD_STRENGTH)
 #endif
+#define NETHER_FOG_TINT mix(vec3(1.0), NETHER_MOOD_FOG_TINT, NETHER_MOOD_STRENGTH)
+#define NETHER_LIGHT_TINT mix(vec3(1.0), NETHER_MOOD_LIGHT_TINT, NETHER_MOOD_STRENGTH)
+#define NETHER_DENSITY_MULT mix(1.0, NETHER_MOOD_DENSITY, NETHER_MOOD_STRENGTH)
+#define NETHER_HEAT_MULT mix(1.0, NETHER_MOOD_HEAT, NETHER_MOOD_STRENGTH)
 
 // Sombras das nuvens no chão usam a camada do Overworld (plano fixo).
 #define CLOUD_SHADOW_PLANE_CENTER CLOUD_HEIGHT_OVERWORLD

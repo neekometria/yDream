@@ -78,6 +78,12 @@ varying vec3 candleColor;
 varying float directLightStrength;
 varying vec3 omniLight;
 varying float terrainWorldY;
+varying vec3 terrainWorldPos;
+varying float terrainMaterial;
+#if defined NETHER && defined GBUFFER_TERRAIN
+varying vec3 netherViewNormal;
+varying vec3 netherViewDir;
+#endif
 
 #if defined SHADOW_CASTING && SHADOW_LOCK > 0 && !defined NETHER
     varying vec3 vWorldPos;
@@ -188,11 +194,18 @@ void main() {
     vec4 worldPosition = gbufferModelViewInverse * gl_ModelViewMatrix * gl_Vertex;
     float worldY = worldPosition.y + cameraPosition.y;
     terrainWorldY = worldY;
+    terrainWorldPos = worldPosition.xyz + cameraPosition;
+    terrainMaterial = mc_Entity.x;
     float vertexRain = getTerrainRain(worldY);
 
     #include "/src/hi_sky.glsl"
     #include "/src/light_vertex.glsl"
     #include "/src/fog_vertex.glsl"
+
+    #if defined NETHER && defined GBUFFER_TERRAIN
+        netherViewNormal = normal;
+        netherViewDir = normalize(viewPosition.xyz);
+    #endif
 
     #ifdef PBR_ACTIVE
         vec3 pbrGeoNormal = gl_NormalMatrix * gl_Normal;
@@ -228,7 +241,7 @@ void main() {
 
     #if defined GBUFFER_TERRAIN || defined GBUFFER_HAND || defined GBUFFER_ENTITIES
         isEmissiveEntity = 0.0;
-        if(mc_Entity.x == ENTITY_NO_SHADOW_FIRE || mc_Entity.x == ENTITY_EMMISIVE || mc_Entity.x == ENTITY_S_EMMISIVE || (mc_Entity.x >= ENTITY_E_SOUL && mc_Entity.x <= ENTITY_E_VOID)) {
+        if(mc_Entity.x == ENTITY_NO_SHADOW_FIRE || mc_Entity.x == ENTITY_EMMISIVE || mc_Entity.x == ENTITY_S_EMMISIVE || mc_Entity.x == ENTITY_LAVA || mc_Entity.x == ENTITY_PORTAL || mc_Entity.x == ENTITY_NETHER_MAGMA || (mc_Entity.x >= ENTITY_E_SOUL && mc_Entity.x <= ENTITY_E_VOID)) {
             isEmissiveEntity = 1.0;
         }
         #if defined GBUFFER_TERRAIN
@@ -238,10 +251,11 @@ void main() {
 
     #if defined GBUFFER_TERRAIN && YDREAM_VOXEL_LIGHT > 0
         emitterTint = vec3(0.0);
-        if (mc_Entity.x == ENTITY_EMMISIVE || mc_Entity.x == ENTITY_S_EMMISIVE || mc_Entity.x == ENTITY_NO_SHADOW_FIRE) {
+        if (mc_Entity.x == ENTITY_EMMISIVE || mc_Entity.x == ENTITY_S_EMMISIVE || mc_Entity.x == ENTITY_LAVA || mc_Entity.x == ENTITY_NO_SHADOW_FIRE) {
             #ifdef NETHER
             // Lava domina o Nether: matiz amarelado em vez de laranja-vermelho.
-            emitterTint = vec3(1.0, 0.80, 0.30);
+            // O mood tinge o campo sem trocar a cor quando NETHER_MOOD=0.
+            emitterTint = vec3(1.0, 0.80, 0.30) * NETHER_LIGHT_TINT;
             #else
             emitterTint = vec3(1.0, 0.60, 0.26);
             #endif
@@ -259,6 +273,14 @@ void main() {
             emitterTint = vec3(1.0, 0.52, 0.88);
         } else if (mc_Entity.x == ENTITY_E_VOID) {
             emitterTint = vec3(0.62, 0.38, 1.0);
+        } else if (mc_Entity.x == ENTITY_NETHER_MAGMA) {
+            #ifdef NETHER
+            emitterTint = vec3(1.0, 0.52, 0.16) * NETHER_LIGHT_TINT;
+            #else
+            emitterTint = vec3(1.0, 0.42, 0.12);
+            #endif
+        } else if (mc_Entity.x == ENTITY_PORTAL) {
+            emitterTint = vec3(0.45, 0.30, 1.0);
         }
     #endif
 
