@@ -14,6 +14,12 @@ marcha de luz, cobertura da camada superior e sombras de nuvem
 (`volumetric_clouds.glsl`, `cloud_shadow.glsl`) usam o campo filtrado. Inclinação
 medida por fórmula caiu de ~4 para ~1,3 blocos/bloco.
 
+**Regressão posterior (corrigida):** em cobertura baixa (`umbral` alto) o divisor
+`1.0 - umbral` amplificava o relevo e ainda gerava picos (inclinação máx ~7
+blocos/bloco com cobertura 0.05). O divisor agora tem piso 0.35 em
+`volumetric_clouds.glsl`; a inclinação máxima nesse caso caiu para ~2,9 e o topo
+em cobertura rara fica mais baixo (antes de saturar em 215).
+
 ## 2. Chuva não reforçava a camada superior
 
 **Causa:** `cloud_column_field_with_warp` não alterava a cobertura da camada
@@ -38,15 +44,23 @@ diferentes para forçar opacidade.
 
 - `interiorAmount` usa `insideCloud` (limitado pelas superfícies reais da coluna,
   incluindo torres), sem o fator `insideLayer`.
-- `interiorMask = smoothstep(0.05, 0.25, interiorAmount)` (limiares mais baixos e
-  unificados).
-- Dentro da nuvem, `rayMaxDist = mix(maxDist, 1e9, interiorMask)` impede que a
-  profundidade do terreno/DH encurte a marcha.
 - `cameraInCloud = interiorMask` nos dois ramos (`if`/`else`), garantindo nuvem
-  opaca sobre DH/terreno enquanto a câmera está no volume.
+  opaca enquanto a câmera está no volume. A câmera usa o mesmo campo filtrado da
+  altura visível, então o teste "dentro" bate com o topo desenhado.
 - Callers de água/reflexo (`water_compose.glsl`, `water_blocks_fragment.glsl`,
   `solid_dh_water_fragment.glsl`) passam `maxDist = 1e9` e mantêm o
   comportamento cheio; os testes `maxDist > 1e8` continuam intactos.
+
+**Regressão posterior (corrigida):** a primeira versão desta correção usava
+`interiorMask = smoothstep(0.05, 0.25, interiorAmount)` e
+`rayMaxDist = mix(maxDist, 1e9, interiorMask)`. Com a câmera apenas perto do topo
+da nuvem, `interiorAmount` fica entre 0 e 1 e o `mix` já jogava a marcha para
+~1e9, desligando o corte por `sceneDist`/DH: a nuvem passava a ser desenhada
+sobre o terreno DH e o horizonte (marcha longa com poucas amostras) virava
+agulhas/noise. Além disso os limiares baixos forçavam um véu de nuvem na tela
+toda perto da borda. Removido `rayMaxDist` (volta o limite `maxDist`), removido o
+`mix` forçado de `horizonFade` e limiares restaurados para
+`smoothstep(0.10, 0.40, interiorAmount)`.
 
 ## 4. Chuva (working tree já existente)
 

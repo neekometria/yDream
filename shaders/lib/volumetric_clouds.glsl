@@ -42,7 +42,7 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     // Mesmo campo suavizado da altura visível: a superfície que define se a
     // câmera está dentro da nuvem precisa bater com o topo desenhado.
     float camValue = cloud_height_field_with_warp(camPosXZ, camWarp);
-    float cameraField = clamp((camValue - umbral) / max(1.0 - umbral, 0.001), 0.0, 1.0);
+    float cameraField = clamp((camValue - umbral) / max(1.0 - umbral, 0.35), 0.0, 1.0);
     float cameraShape = clamp(cloudShape(cameraField), 0.0, 1.0);
     float cameraSurfaceInf = CLOUD_PLANE_CENTER - cameraShape * dif_inf * CLOUD_INF_SCALE;
     float cameraSurfaceSup = CLOUD_PLANE_CENTER + cameraShape * dif_sup * CLOUD_SUP_SCALE;
@@ -82,14 +82,10 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     interiorAmount = max(interiorAmount, camUpperInside);
     #endif
 
-    // Dentro de um deck o horizonte some: sem fade de horizonte nem mistura da
-    // cor do cenário na nuvem.
-    float interiorMask = smoothstep(0.05, 0.25, interiorAmount);
-    horizonFade = mix(horizonFade, 1.0, interiorMask);
-    // Dentro da nuvem a profundidade do terreno/DH nao pode encurtar a marcha:
-    // senao o pixel de DH acumula menos nuvem que o de ceu e o terreno aparece
-    // atraves do interior.
-    float rayMaxDist = mix(maxDist, 1e9, interiorMask);
+    // Dentro de um deck o horizonte some: sem mistura da cor do cenário na nuvem.
+    // Limiares altos: perto da borda (camera acima/abaixo do topo local) nao
+    // pode forçar nuvem na tela toda nem ignorar o depth do terreno/DH.
+    float interiorMask = smoothstep(0.10, 0.40, interiorAmount);
 
     float safeY = max(abs(eyeDirection.y), 0.001);
     float dirYSign = eyeDirection.y < 0.0 ? -1.0 : 1.0;
@@ -106,8 +102,8 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     float plane_distance_start = max(min(plane_distance_inf, plane_distance_sup), 0.0);
     float plane_distance_end = max(plane_distance_inf, plane_distance_sup);
 
-    plane_distance_start = min(plane_distance_start, rayMaxDist);
-    plane_distance_end = min(plane_distance_end, rayMaxDist);
+    plane_distance_start = min(plane_distance_start, maxDist);
+    plane_distance_end = min(plane_distance_end, maxDist);
 
     float maxRayDist = (CLOUD_PLANE_SUP - CLOUD_PLANE) * 4.0;
     plane_distance_end = min(plane_distance_end, plane_distance_start + maxRayDist);
@@ -120,8 +116,8 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     float upper_distance_sup = (CLOUD_UPPER_TOP_Y - base_pos.y) / (dirYSign * safeY);
     float upper_distance_start = max(min(upper_distance_inf, upper_distance_sup), 0.0);
     float upper_distance_end = max(upper_distance_inf, upper_distance_sup);
-    upper_distance_start = min(upper_distance_start, rayMaxDist);
-    upper_distance_end = min(upper_distance_end, rayMaxDist);
+    upper_distance_start = min(upper_distance_start, maxDist);
+    upper_distance_end = min(upper_distance_end, maxDist);
     float upperMaxRayDist = (CLOUD_UPPER_TOP_Y - CLOUD_UPPER_BASE_Y) * 6.0;
     upper_distance_end = min(upper_distance_end, upper_distance_start + upperMaxRayDist);
     bool upperValid = upper_distance_end > upper_distance_start + 0.001;
@@ -207,7 +203,7 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
 
                 // A altura e a densidade usam o campo filtrado (sem o detalhe/
                 // erosão de alta frequência), senão o topo vira espinhos.
-                float current_value = (cloud_height_field_with_warp(sampleXZ, sampleWarp) - umbral) / max(1.0 - umbral, 0.001);
+                float current_value = (cloud_height_field_with_warp(sampleXZ, sampleWarp) - umbral) / max(1.0 - umbral, 0.35);
                 float shapedValue = cloudShape(clamp(current_value, 0.0, 1.0));
                 float surface_inf = CLOUD_PLANE_CENTER - (shapedValue * dif_inf * CLOUD_INF_SCALE);
                 float surface_sup = CLOUD_PLANE_CENTER + (shapedValue * dif_sup * CLOUD_SUP_SCALE);
@@ -319,7 +315,7 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
             float farDistance = 90.0;
             vec2 farPosXZ = firstPos.xz + lightStep * farDistance;
             vec3 farPos = firstPos + lightDir * farDistance;
-            float farValue = (cloudField(farPosXZ) - umbral) / (1.0 - umbral);
+            float farValue = (cloudField(farPosXZ) - umbral) / max(1.0 - umbral, 0.35);
             float farTop = CLOUD_PLANE_CENTER + cloudShape(farValue) * dif_sup * CLOUD_SUP_SCALE;
             float farBlock = smoothstep(0.0, 28.0, farTop - farPos.y) * step(0.0, farValue);
             shadowAmount = farBlock;
@@ -356,7 +352,7 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
 
             vec2 lightPosXZ = lightPos.xz;
             vec2 lightWarp = cloud_warp(lightPosXZ);
-            float lightField = (cloud_height_field_with_warp(lightPosXZ, lightWarp) - umbral) / max(1.0 - umbral, 0.001);
+            float lightField = (cloud_height_field_with_warp(lightPosXZ, lightWarp) - umbral) / max(1.0 - umbral, 0.35);
             float lightShape = cloudShape(clamp(lightField, 0.0, 1.0));
             float lightTop = CLOUD_PLANE_CENTER + lightShape * dif_sup * CLOUD_SUP_SCALE;
             float lightBottom = CLOUD_PLANE_CENTER - lightShape * dif_inf * CLOUD_INF_SCALE;
