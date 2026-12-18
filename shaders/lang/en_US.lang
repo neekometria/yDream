@@ -1265,8 +1265,6 @@ value.SUN_OCCLUSION_FADE_END.0.95=95% (recommended)
 value.SUN_OCCLUSION_FADE_END.0.98=98%
 value.SUN_OCCLUSION_FADE_END.1.0=100% (no fade)
 # Advanced rain
-option.RAIN_CLOUD_OFFSET=Rain ceiling height
-option.RAIN_CLOUD_OFFSET.comment=Sets how many blocks above the cloud centre the rain and fog stop. Higher values let the rain end higher, so peaks catch sunlight during storms.
 option.RAIN_CLOUD_DENSITY=Cloud density in rain
 option.RAIN_CLOUD_DENSITY.comment=How thick the clouds get during rain. 1.0 keeps the normal look; high values close the sky and hide terrain occlusion.
 value.RAIN_CLOUD_DENSITY.1.0=No boost

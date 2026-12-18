@@ -9,7 +9,7 @@ float cloudShape(float v) {
 #include "/lib/cloud_noise.glsl"
 
 float cloudField(vec2 posXZ) {
-    return cloud_field(posXZ);
+    return cloud_height_field(posXZ);
 }
 
 vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, vec3 base_pos, int samples, float umbral, vec3 cloudColor, vec3 darkCloudColor, vec3 lightDir, float maxDist, float atmosphereFade, out float cloudCoverage) {
@@ -37,23 +37,11 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     float dif_sup = CLOUD_PLANE_SUP - CLOUD_PLANE_CENTER;
     float dif_inf = CLOUD_PLANE_CENTER - CLOUD_PLANE;
 
-    float layerEdgeFade = 10.0;
-    float insideLayer = smoothstep(CLOUD_PLANE - layerEdgeFade, CLOUD_PLANE + layerEdgeFade, base_pos.y) *
-        (1.0 - smoothstep(CLOUD_PLANE_SUP - layerEdgeFade, CLOUD_PLANE_SUP + layerEdgeFade, base_pos.y));
-
     vec2 camPosXZ = base_pos.xz;
     vec2 camWarp = cloud_warp(camPosXZ);
-    // Mesmo ruído de detalhe/erosão da marcha: a superfície que define se a
-    // câmera está dentro da nuvem precisa bater com a superfície visível.
-    float camValue = mix(cloud_field_with_warp(camPosXZ, camWarp),
-        texture2D(YDREAM_CLOUD_NOISE_TEX, (camPosXZ * 0.0016) - (frameTimeCounter * CLOUD_HI_FACTOR * 1.6)).r,
-        CLOUD_DETAIL_WEIGHT);
-    float camErosion = texture2D(YDREAM_CLOUD_NOISE_TEX, (camPosXZ * 0.0049) + vec2(frameTimeCounter * CLOUD_HI_FACTOR * 2.2, 0.37)).r;
-    #ifdef CLOUD_LIGHT_ENHANCED
-    camValue += (camErosion - 0.5) * 0.20 * (1.0 - camValue);
-    #else
-    camValue += (camErosion - 0.5) * 0.12 * (1.0 - camValue);
-    #endif
+    // Mesmo campo suavizado da altura visível: a superfície que define se a
+    // câmera está dentro da nuvem precisa bater com o topo desenhado.
+    float camValue = cloud_height_field_with_warp(camPosXZ, camWarp);
     float cameraField = clamp((camValue - umbral) / max(1.0 - umbral, 0.001), 0.0, 1.0);
     float cameraShape = clamp(cloudShape(cameraField), 0.0, 1.0);
     float cameraSurfaceInf = CLOUD_PLANE_CENTER - cameraShape * dif_inf * CLOUD_INF_SCALE;
@@ -80,7 +68,9 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     // altitude do plano, mesmo sem nenhuma nuvem ali.
     insideCloud *= smoothstep(4.0, 40.0, cameraSurfaceSup - cameraSurfaceInf);
 
-    float interiorAmount = insideLayer * insideCloud;
+    // insideCloud ja limita a altura pelas superficies da coluna (inclui torres),
+    // entao nao depende da faixa nominal CLOUD_PLANE..CLOUD_PLANE_SUP.
+    float interiorAmount = insideCloud;
     #ifdef YDREAM_CLOUD_UPPER
     float camUpper = camColumn.z;
     float camUpperHalf = CLOUD_UPPER_THICKNESS_Y * 0.5 * camUpper;
@@ -96,6 +86,10 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     // cor do cenário na nuvem.
     float interiorMask = smoothstep(0.05, 0.25, interiorAmount);
     horizonFade = mix(horizonFade, 1.0, interiorMask);
+    // Dentro da nuvem a profundidade do terreno/DH nao pode encurtar a marcha:
+    // senao o pixel de DH acumula menos nuvem que o de ceu e o terreno aparece
+    // atraves do interior.
+    float rayMaxDist = mix(maxDist, 1e9, interiorMask);
 
     float safeY = max(abs(eyeDirection.y), 0.001);
     float dirYSign = eyeDirection.y < 0.0 ? -1.0 : 1.0;
@@ -112,8 +106,8 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     float plane_distance_start = max(min(plane_distance_inf, plane_distance_sup), 0.0);
     float plane_distance_end = max(plane_distance_inf, plane_distance_sup);
 
-    plane_distance_start = min(plane_distance_start, maxDist);
-    plane_distance_end = min(plane_distance_end, maxDist);
+    plane_distance_start = min(plane_distance_start, rayMaxDist);
+    plane_distance_end = min(plane_distance_end, rayMaxDist);
 
     float maxRayDist = (CLOUD_PLANE_SUP - CLOUD_PLANE) * 4.0;
     plane_distance_end = min(plane_distance_end, plane_distance_start + maxRayDist);
@@ -126,8 +120,8 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     float upper_distance_sup = (CLOUD_UPPER_TOP_Y - base_pos.y) / (dirYSign * safeY);
     float upper_distance_start = max(min(upper_distance_inf, upper_distance_sup), 0.0);
     float upper_distance_end = max(upper_distance_inf, upper_distance_sup);
-    upper_distance_start = min(upper_distance_start, maxDist);
-    upper_distance_end = min(upper_distance_end, maxDist);
+    upper_distance_start = min(upper_distance_start, rayMaxDist);
+    upper_distance_end = min(upper_distance_end, rayMaxDist);
     float upperMaxRayDist = (CLOUD_UPPER_TOP_Y - CLOUD_UPPER_BASE_Y) * 6.0;
     upper_distance_end = min(upper_distance_end, upper_distance_start + upperMaxRayDist);
     bool upperValid = upper_distance_end > upper_distance_start + 0.001;
@@ -210,21 +204,11 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
             for (int i = 0; i < segSamples; i++) {
                 vec2 sampleXZ = intersection_pos.xz;
                 vec2 sampleWarp = cloud_warp(sampleXZ);
-                float fieldValue = cloud_field_with_warp(sampleXZ, sampleWarp);
-                float detailNoise = texture2D(YDREAM_CLOUD_NOISE_TEX, (sampleXZ * 0.0016) - (frameTimeCounter * CLOUD_HI_FACTOR * 1.6)).r;
-                float current_value = mix(fieldValue, detailNoise, CLOUD_DETAIL_WEIGHT);
 
-                #ifdef CLOUD_LIGHT_ENHANCED
-                float erosionNoise = texture2D(YDREAM_CLOUD_NOISE_TEX, (sampleXZ * 0.0049) + vec2(frameTimeCounter * CLOUD_HI_FACTOR * 2.2, 0.37)).r;
-                current_value += (erosionNoise - 0.5) * 0.20 * (1.0 - current_value);
-                #else
-                float erosionNoise = texture2D(YDREAM_CLOUD_NOISE_TEX, (sampleXZ * 0.0049) + vec2(frameTimeCounter * CLOUD_HI_FACTOR * 2.2, 0.37)).r;
-                current_value += (erosionNoise - 0.5) * 0.12 * (1.0 - current_value);
-                #endif
-
-                current_value = (current_value - umbral) / (1.0 - umbral);
-
-                float shapedValue = cloudShape(current_value);
+                // A altura e a densidade usam o campo filtrado (sem o detalhe/
+                // erosão de alta frequência), senão o topo vira espinhos.
+                float current_value = (cloud_height_field_with_warp(sampleXZ, sampleWarp) - umbral) / max(1.0 - umbral, 0.001);
+                float shapedValue = cloudShape(clamp(current_value, 0.0, 1.0));
                 float surface_inf = CLOUD_PLANE_CENTER - (shapedValue * dif_inf * CLOUD_INF_SCALE);
                 float surface_sup = CLOUD_PLANE_CENTER + (shapedValue * dif_sup * CLOUD_SUP_SCALE);
 
@@ -372,8 +356,8 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
 
             vec2 lightPosXZ = lightPos.xz;
             vec2 lightWarp = cloud_warp(lightPosXZ);
-            float lightField = (cloud_field_with_warp(lightPosXZ, lightWarp) - umbral) / (1.0 - umbral);
-            float lightShape = cloudShape(lightField);
+            float lightField = (cloud_height_field_with_warp(lightPosXZ, lightWarp) - umbral) / max(1.0 - umbral, 0.001);
+            float lightShape = cloudShape(clamp(lightField, 0.0, 1.0));
             float lightTop = CLOUD_PLANE_CENTER + lightShape * dif_sup * CLOUD_SUP_SCALE;
             float lightBottom = CLOUD_PLANE_CENTER - lightShape * dif_inf * CLOUD_INF_SCALE;
 
@@ -496,15 +480,14 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
         cloudCoverage *= distanceFade;
         cloudColor *= atmosphereFade;
         
-        float cameraInCloud = smoothstep(0.1, 0.4, interiorAmount);
+        float cameraInCloud = interiorMask;
         cloudCoverage = mix(cloudCoverage, 1.0, cameraInCloud);
 
         blockColor = mix(blockColor, cloudColor, cloudCoverage);
     } else {
-        if (interiorAmount > 0.01) {
-            float coverage = smoothstep(0.05, 0.35, interiorAmount);
-            cloudCoverage = coverage;
-            blockColor = mix(blockColor, cloudColor * CLOUD_BRIGHTNESS, coverage);
+        if (interiorMask > 0.0) {
+            cloudCoverage = interiorMask;
+            blockColor = mix(blockColor, cloudColor * CLOUD_BRIGHTNESS, cloudCoverage);
         }
     }
 

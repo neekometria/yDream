@@ -1251,8 +1251,6 @@ value.SUN_OCCLUSION_FADE_END.0.95=95%（推奨）
 value.SUN_OCCLUSION_FADE_END.0.98=98%
 value.SUN_OCCLUSION_FADE_END.1.0=100%（フェードなし）
 # 雨の詳細設定
-option.RAIN_CLOUD_OFFSET=雨の終わる高さ
-option.RAIN_CLOUD_OFFSET.comment=雨と霧が消える、雲の中心からの高さ（ブロック単位）を設定します。
 option.RAIN_CLOUD_DENSITY=雨の時の雲の密度
 option.RAIN_CLOUD_DENSITY.comment=雨の間の雲の濃さです。1.0 で通常の見た目、高い値では空が閉ざされ、地形の遮蔽が隠れます。
 value.RAIN_CLOUD_DENSITY.1.0=強化なし

@@ -42,13 +42,14 @@ vec2 cloud_warp(vec2 posXZ) {
 
 // Shaped 0..1 cloud field at a horizontal world position. `warp` is passed in
 // so callers that also sample the column field pay for cloud_warp only once.
-float cloud_field_with_warp(vec2 posXZ, vec2 warp) {
+// `lod` > 0 samples the blurred mip chain, which is what the height map uses.
+float cloud_field_lod(vec2 posXZ, vec2 warp, float lod) {
     float time = frameTimeCounter;
     vec2 p1 = posXZ * CLOUD_NOISE_SCALE + time * CLOUD_HI_FACTOR + warp;
     vec2 p2 = cloud_noise_uv(posXZ) * (CLOUD_NOISE_SCALE * 1.7) + time * CLOUD_LOW_FACTOR * 1.2 + warp;
 
-    float base = texture2DLod(YDREAM_CLOUD_NOISE_TEX, p1, 0.0).r;
-    float detail = texture2DLod(YDREAM_CLOUD_NOISE_TEX, p2, 0.0).r;
+    float base = texture2DLod(YDREAM_CLOUD_NOISE_TEX, p1, lod).r;
+    float detail = texture2DLod(YDREAM_CLOUD_NOISE_TEX, p2, lod).r;
 
     // Combine them smoothly
     float value = mix(base, detail, CLOUD_DETAIL_WEIGHT);
@@ -66,8 +67,23 @@ float cloud_field_with_warp(vec2 posXZ, vec2 warp) {
     return smoothstep(low, high, value);
 }
 
+float cloud_field_with_warp(vec2 posXZ, vec2 warp) {
+    return cloud_field_lod(posXZ, warp, 0.0);
+}
+
+// Height map sample: the crisp texel-level noise drives the full vertical
+// displacement and turns cloud tops into needles/spikes. Blurring it through
+// the mip chain keeps the same banks and openings with soft rounded tops.
+float cloud_height_field_with_warp(vec2 posXZ, vec2 warp) {
+    return cloud_field_lod(posXZ, warp, 3.0);
+}
+
 float cloud_field(vec2 posXZ) {
     return cloud_field_with_warp(posXZ, cloud_warp(posXZ));
+}
+
+float cloud_height_field(vec2 posXZ) {
+    return cloud_height_field_with_warp(posXZ, cloud_warp(posXZ));
 }
 
 // Low-frequency cloud column field. One sample of the same noise drives the
@@ -96,10 +112,12 @@ vec3 cloud_column_field_with_warp(vec2 posXZ, vec2 warp) {
         vec2 upPos = posXZ + vec2(4171.0, 2833.0);
         vec2 up1 = upPos * CLOUD_NOISE_SCALE + time * CLOUD_HI_FACTOR * 0.9 + warp * 1.3;
         vec2 up2 = cloud_noise_uv(upPos) * (CLOUD_NOISE_SCALE * 1.7) + time * CLOUD_LOW_FACTOR * 0.8 + warp * 1.3;
-        float upValue = mix(texture2DLod(YDREAM_CLOUD_NOISE_TEX, up1, 0.0).r,
-            texture2DLod(YDREAM_CLOUD_NOISE_TEX, up2, 0.0).r, CLOUD_DETAIL_WEIGHT);
+        float upValue = mix(texture2DLod(YDREAM_CLOUD_NOISE_TEX, up1, 3.0).r,
+            texture2DLod(YDREAM_CLOUD_NOISE_TEX, up2, 3.0).r, CLOUD_DETAIL_WEIGHT);
         float cut = mix(0.95, 0.12, upperCoverage) * CLOUD_UPPER_SPARSITY - rainAmount * 0.08;
         upper = smoothstep(cut, cut + mix(0.12, 0.26, upperCoverage), upValue);
+        // Na chuva a camada superior fecha o céu inteiro, como um segundo deck.
+        upper = mix(upper, 1.0, smoothstep(0.10, 0.70, rainAmount));
     #endif
 
     return vec3(broad, core, upper);

@@ -1265,8 +1265,6 @@ value.SUN_OCCLUSION_FADE_END.0.95=95% (recomendado)
 value.SUN_OCCLUSION_FADE_END.0.98=98%
 value.SUN_OCCLUSION_FADE_END.1.0=100% (sem esmaecimento)
 # Chuva avançada
-option.RAIN_CLOUD_OFFSET=Altura do fim da chuva
-option.RAIN_CLOUD_OFFSET.comment=Define a altitude em blocos acima do centro das nuvens onde a chuva e a névoa desaparecem.
 option.RAIN_CLOUD_DENSITY=Densidade das nuvens na chuva
 option.RAIN_CLOUD_DENSITY.comment=Quão densa a nuvem fica durante a chuva. 1.0 mantém o visual sem reforço; valores altos fecham o céu e escondem a oclusão do terreno.
 value.RAIN_CLOUD_DENSITY.1.0=Sem reforço

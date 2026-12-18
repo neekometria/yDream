@@ -747,10 +747,6 @@
 #define VIGNETTE_STRENGTH 0.28 // [0.1 0.15 0.2 0.25 0.28 0.3 0.35 0.4 0.45 0.5 0.55 0.6]
 #define RAIN_ATMOSPHERE_STRENGTH 1.0 // [0.5 0.7 0.85 1.0 1.15 1.3 1.5]
 #define RAIN_OPACITY 1.0 // [0.4 0.6 0.8 1.0 1.2 1.4]
-// Altura, em blocos acima do centro das nuvens, em que a chuva termina.
-// Abaixo dela a chuva e a névoa aparecem; acima, somem e o sol volta a atingir picos.
-// Mínimo 15.0: o fade começa em +10.0, então valores até 10.0 quebrariam o smoothstep.
-#define RAIN_CLOUD_OFFSET 30.0 // [15.0 20.0 30.0 40.0 50.0 60.0]
 // Densidade extra das nuvens durante a chuva. 1.0 mantém o visual sem reforço.
 #define RAIN_CLOUD_DENSITY 6.0 // [1.0 2.0 3.0 4.0 6.0 8.0 10.0]
 
@@ -2003,5 +1999,13 @@ const float centerDepthHalflife = 0.66;
     #define FUN_METEOR_EXTRA 0
     #define FUN_METEOR_RATE 1.0
 #endif
-#define getAltitudeRain() (rainStrength * (1.0 - smoothstep(CLOUD_PLANE_CENTER + 20.0, CLOUD_PLANE_CENTER + 70.0, cameraPosition.y)))
-#define getTerrainRain(worldY) (rainStrength * (1.0 - smoothstep(CLOUD_PLANE_CENTER + 20.0, CLOUD_PLANE_CENTER + 70.0, worldY)))
+// Chuva e névoa somem dentro da camada superior de nuvens (ou do topo da
+// camada inferior quando ela não está ativa), em vez de uma altura fixa.
+#ifdef YDREAM_CLOUD_UPPER
+    #define RAIN_FADE_START_Y CLOUD_UPPER_BASE_Y
+#else
+    #define RAIN_FADE_START_Y (CLOUD_PLANE_CENTER + 10.0)
+#endif
+#define RAIN_FADE_END_Y CLOUD_VOLUME_TOP
+#define getAltitudeRain() (rainStrength * (1.0 - smoothstep(RAIN_FADE_START_Y, RAIN_FADE_END_Y, cameraPosition.y)))
+#define getTerrainRain(worldY) (rainStrength * (1.0 - smoothstep(RAIN_FADE_START_Y, RAIN_FADE_END_Y, worldY)))

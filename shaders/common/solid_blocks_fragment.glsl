@@ -31,6 +31,10 @@ uniform float far;
 uniform int dhRenderDistance;
 #endif
 
+#ifdef GBUFFER_WEATHER
+uniform sampler2D ydRainTex;
+#endif
+
 #if defined GBUFFER_ENTITIES
 uniform int entityId;
 uniform vec4 entityColor;
@@ -339,7 +343,13 @@ void main() {
     #endif
 
     #ifdef GBUFFER_WEATHER
-    float rainAltitudeFade = 1.0 - smoothstep(CLOUD_PLANE_CENTER + 10.0, CLOUD_PLANE_CENTER + RAIN_CLOUD_OFFSET, cameraPosition.y);
+    // A chuva vanilla é azulada e a neve é branca; só a chuva usa a textura própria.
+    if (blockColor.b > blockColor.r * 1.35) {
+        blockColor = texture2D(ydRainTex, pomUV);
+    }
+    // Usa a altura do próprio fragmento para a chuva sumir dentro da camada
+    // superior de nuvens, em vez de pela altitude da câmera.
+    float rainAltitudeFade = 1.0 - smoothstep(RAIN_FADE_START_Y, RAIN_FADE_END_Y, terrainWorldY);
     if (rainAltitudeFade <= 0.0) {
         discard;
     }

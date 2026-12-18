@@ -12,9 +12,8 @@ float cloud_shadow_amount(vec3 worldPos, vec3 lightDir) {
     float t = (CLOUD_SHADOW_PLANE_CENTER - worldPos.y) / max(lightDir.y, 0.15);
     vec2 pos = worldPos.xz + lightDir.xz * t;
 
-    float fieldValue = cloud_field(pos);
-    float detailValue = texture2DLod(YDREAM_CLOUD_NOISE_TEX, pos * 0.0016 - (frameTimeCounter * CLOUD_HI_FACTOR * 1.6), 0.0).r;
-    float noiseValue = mix(fieldValue, detailValue, CLOUD_DETAIL_WEIGHT);
+    // Mesmo campo filtrado que define o topo visível das nuvens.
+    float noiseValue = cloud_height_field(pos);
 
     // Mantém a mesma lógica do volumetric_clouds_vertex para alinhar as aberturas
     float umbral = cloud_daily_umbral();
