@@ -34,15 +34,20 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     float insideLayer = smoothstep(CLOUD_PLANE - layerEdgeFade, CLOUD_PLANE + layerEdgeFade, base_pos.y) *
         (1.0 - smoothstep(CLOUD_PLANE_SUP - layerEdgeFade, CLOUD_PLANE_SUP + layerEdgeFade, base_pos.y));
 
-    float cameraField = clamp((cloud_field(base_pos.xz) - umbral) / max(1.0 - umbral, 0.001), 0.0, 1.0);
+    vec2 camPosXZ = base_pos.xz;
+    vec2 camWarp = cloud_warp(camPosXZ);
+    float cameraField = clamp((cloud_field_with_warp(camPosXZ, camWarp) - umbral) / max(1.0 - umbral, 0.001), 0.0, 1.0);
     float cameraShape = clamp(cloudShape(cameraField), 0.0, 1.0);
     float cameraSurfaceInf = CLOUD_PLANE_CENTER - cameraShape * dif_inf * CLOUD_INF_SCALE;
     float cameraSurfaceSup = CLOUD_PLANE_CENTER + cameraShape * dif_sup * CLOUD_SUP_SCALE;
 
-    #if CLOUD_TOWERS == 1
+    #ifdef YDREAM_CLOUD_UPPER
+    vec3 camColumn = cloud_column_field_with_warp(camPosXZ, camWarp);
+    #elif CLOUD_TOWERS == 1
     // Consistencia: se a camera estiver perto/na torre, o shape da camera
     // acompanha a coluna (a bigorna nao afeta o interior da camera).
-    vec2 camTower = cloud_tower_field(base_pos.xz);
+    vec3 camColumn = cloud_column_field_with_warp(camPosXZ, camWarp);
+    vec2 camTower = camColumn.xy;
     if (camTower.y > 0.001) {
         cameraSurfaceSup = max(cameraSurfaceSup, CLOUD_PLANE_CENTER + dif_sup * CLOUD_SUP_SCALE * (1.0 + camTower.y * 2.4));
         cameraSurfaceInf = min(cameraSurfaceInf, CLOUD_PLANE_CENTER - dif_inf * CLOUD_INF_SCALE * (1.0 + camTower.y * 0.6));
@@ -58,6 +63,14 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     insideCloud *= smoothstep(4.0, 40.0, cameraSurfaceSup - cameraSurfaceInf);
 
     float interiorAmount = insideLayer * insideCloud;
+    #ifdef YDREAM_CLOUD_UPPER
+    float camUpper = camColumn.z;
+    float camUpperTop = CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y * camUpper;
+    float camUpperInside = smoothstep(CLOUD_UPPER_BASE_Y - 20.0, CLOUD_UPPER_BASE_Y + 20.0, base_pos.y) *
+        (1.0 - smoothstep(camUpperTop - 20.0, camUpperTop + 20.0, base_pos.y));
+    camUpperInside *= smoothstep(4.0, 40.0, camUpperTop - CLOUD_UPPER_BASE_Y) * smoothstep(0.001, 0.05, camUpper);
+    interiorAmount = max(interiorAmount, camUpperInside);
+    #endif
 
     float safeY = max(abs(eyeDirection.y), 0.001);
     float dirYSign = eyeDirection.y < 0.0 ? -1.0 : 1.0;
@@ -65,7 +78,11 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     float view_y_inv = 1.0 / safeY;
     view_y_inv = min(view_y_inv, 6.0);
     float plane_distance_inf = (CLOUD_PLANE - base_pos.y) / (dirYSign * safeY);
+    #ifdef YDREAM_CLOUD_UPPER
+    float plane_distance_sup = (CLOUD_LOWER_TOP_Y - base_pos.y) / (dirYSign * safeY);
+    #else
     float plane_distance_sup = (CLOUD_PLANE_SUP - base_pos.y) / (dirYSign * safeY);
+    #endif
     
     float plane_distance_start = max(min(plane_distance_inf, plane_distance_sup), 0.0);
     float plane_distance_end = max(plane_distance_inf, plane_distance_sup);
@@ -75,6 +92,26 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
 
     float maxRayDist = (CLOUD_PLANE_SUP - CLOUD_PLANE) * 4.0;
     plane_distance_end = min(plane_distance_end, plane_distance_start + maxRayDist);
+    bool baseValid = plane_distance_end > plane_distance_start + 0.001;
+
+    #ifdef YDREAM_CLOUD_UPPER
+    // A lacuna entre os decks e sempre vazia: o trecho superior comeca direto
+    // em CLOUD_UPPER_BASE_Y.
+    float upper_distance_inf = (CLOUD_UPPER_BASE_Y - base_pos.y) / (dirYSign * safeY);
+    float upper_distance_sup = (CLOUD_UPPER_TOP_Y - base_pos.y) / (dirYSign * safeY);
+    float upper_distance_start = max(min(upper_distance_inf, upper_distance_sup), 0.0);
+    float upper_distance_end = max(upper_distance_inf, upper_distance_sup);
+    upper_distance_start = min(upper_distance_start, maxDist);
+    upper_distance_end = min(upper_distance_end, maxDist);
+    float upperMaxRayDist = (CLOUD_UPPER_TOP_Y - CLOUD_UPPER_BASE_Y) * 6.0;
+    upper_distance_end = min(upper_distance_end, upper_distance_start + upperMaxRayDist);
+    bool upperValid = upper_distance_end > upper_distance_start + 0.001;
+    int upperSamples = samples / 4 < 4 ? 4 : samples / 4;
+    bool upperFirst = upperValid && (!baseValid || upper_distance_start < plane_distance_start);
+    #else
+    bool upperValid = false;
+    bool upperFirst = false;
+    #endif
 
     // CORREÇÃO PARA O REFLEXO: Se for a água (maxDist infinito), não aplicar fade de distância nem de horizonte.
     if (maxDist > 1e8) {
@@ -86,17 +123,14 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
         distanceFade = 1.0;
     }
 
-    if (plane_distance_end > plane_distance_start + 0.001) {
-        
-        vec3 intersection_pos = (eyeDirection * plane_distance_start) + base_pos;
-        vec3 intersection_pos_sup = (eyeDirection * plane_distance_end) + base_pos;
-
-        vec3 increment = (intersection_pos_sup - intersection_pos) / samples;
-
-        float increment_dist = length(increment);
+    if (baseValid || upperValid) {
 
         float dist_aux_coeff = (CLOUD_PLANE_SUP - CLOUD_PLANE) * 0.075;
         float dist_aux_coeff_blur = dist_aux_coeff * 0.3;
+        #ifdef YDREAM_CLOUD_UPPER
+        float upper_dist_aux_coeff = (CLOUD_UPPER_TOP_Y - CLOUD_LOWER_TOP_Y) * 0.075;
+        float upper_dist_aux_coeff_blur = upper_dist_aux_coeff * 0.3;
+        #endif
 
         float opacity_y_factor = mix(view_y_inv, 1.0, interiorAmount);
         float opacity_dist = dist_aux_coeff * 2.0 * opacity_y_factor;
@@ -104,71 +138,132 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
         float cloud_value = 0.0;
         float density = 0.0;
         bool first_contact = true;
-        vec3 firstPos = intersection_pos;
+        vec3 firstPos = eyeDirection * plane_distance_start + base_pos;
         float firstValue = 0.0;
+        #ifdef YDREAM_CLOUD_UPPER
+        firstPos = eyeDirection * (upperFirst ? upper_distance_start : plane_distance_start) + base_pos;
+        float firstLayerUpper = 0.0;
+        #endif
 
-        intersection_pos += (increment * dither);
+        int passCount = 1;
+        #ifdef YDREAM_CLOUD_UPPER
+        passCount = (baseValid && upperValid) ? 2 : 1;
+        #endif
 
-        for (int i = 0; i < samples; i++) {
-            float detailNoise = texture2D(YDREAM_CLOUD_NOISE_TEX, (intersection_pos.xz * 0.0016) - (frameTimeCounter * CLOUD_HI_FACTOR * 1.6)).r;
-            float current_value = mix(cloud_field(intersection_pos.xz), detailNoise, CLOUD_DETAIL_WEIGHT);
-
-            #ifdef CLOUD_LIGHT_ENHANCED
-            float erosionNoise = texture2D(YDREAM_CLOUD_NOISE_TEX, (intersection_pos.xz * 0.0049) + vec2(frameTimeCounter * CLOUD_HI_FACTOR * 2.2, 0.37)).r;
-            current_value += (erosionNoise - 0.5) * 0.20 * (1.0 - current_value);
-            #else
-            float erosionNoise = texture2D(YDREAM_CLOUD_NOISE_TEX, (intersection_pos.xz * 0.0049) + vec2(frameTimeCounter * CLOUD_HI_FACTOR * 2.2, 0.37)).r;
-            current_value += (erosionNoise - 0.5) * 0.12 * (1.0 - current_value);
+        for (int pass = 0; pass < passCount; pass++) {
+            bool useUpper = false;
+            float segStart = plane_distance_start;
+            float segEnd = plane_distance_end;
+            int segSamples = samples;
+            #ifdef YDREAM_CLOUD_UPPER
+            useUpper = upperFirst ? (pass == 0) : (pass == 1);
+            if (!(useUpper ? upperValid : baseValid)) continue;
+            segStart = useUpper ? upper_distance_start : plane_distance_start;
+            segEnd = useUpper ? upper_distance_end : plane_distance_end;
+            segSamples = useUpper ? upperSamples : samples;
             #endif
+            if (cloud_value >= opacity_dist) break;
 
-            current_value = (current_value - umbral) / (1.0 - umbral);
+            vec3 intersection_pos = (eyeDirection * segStart) + base_pos;
+            vec3 intersection_pos_sup = (eyeDirection * segEnd) + base_pos;
+            vec3 increment = (intersection_pos_sup - intersection_pos) / float(segSamples);
+            float increment_dist = length(increment);
+            intersection_pos += (increment * dither);
 
-            float shapedValue = cloudShape(current_value);
-            float surface_inf = CLOUD_PLANE_CENTER - (shapedValue * dif_inf * CLOUD_INF_SCALE);
-            float surface_sup = CLOUD_PLANE_CENTER + (shapedValue * dif_sup * CLOUD_SUP_SCALE);
+            for (int i = 0; i < segSamples; i++) {
+                vec2 sampleXZ = intersection_pos.xz;
+                vec2 sampleWarp = cloud_warp(sampleXZ);
+                float fieldValue = cloud_field_with_warp(sampleXZ, sampleWarp);
+                float detailNoise = texture2D(YDREAM_CLOUD_NOISE_TEX, (sampleXZ * 0.0016) - (frameTimeCounter * CLOUD_HI_FACTOR * 1.6)).r;
+                float current_value = mix(fieldValue, detailNoise, CLOUD_DETAIL_WEIGHT);
 
-            #if CLOUD_TOWERS == 1
-            // Torre de tempestade rara: coluna central muito mais alta e funda
-            // (o cogumelo) + bigorna, um anel largo e fino no topo.
-            vec2 towerF = cloud_tower_field(intersection_pos.xz);
-            if (towerF.x > 0.001) {
-                float towerTop = CLOUD_PLANE_CENTER + dif_sup * CLOUD_SUP_SCALE * (1.0 + towerF.y * 2.4);
-                float towerBot = CLOUD_PLANE_CENTER - dif_inf * CLOUD_INF_SCALE * (1.0 + towerF.y * 0.6);
-                float anvilTop = CLOUD_PLANE_CENTER + dif_sup * CLOUD_SUP_SCALE * (0.75 + 0.55 * towerF.x);
-                float anvilInf = anvilTop - 48.0;
-                surface_sup = max(surface_sup, mix(anvilTop, towerTop, towerF.y));
-                surface_inf = mix(min(surface_inf, anvilInf), towerBot, towerF.y);
-            }
-            #endif
+                #ifdef CLOUD_LIGHT_ENHANCED
+                float erosionNoise = texture2D(YDREAM_CLOUD_NOISE_TEX, (sampleXZ * 0.0049) + vec2(frameTimeCounter * CLOUD_HI_FACTOR * 2.2, 0.37)).r;
+                current_value += (erosionNoise - 0.5) * 0.20 * (1.0 - current_value);
+                #else
+                float erosionNoise = texture2D(YDREAM_CLOUD_NOISE_TEX, (sampleXZ * 0.0049) + vec2(frameTimeCounter * CLOUD_HI_FACTOR * 2.2, 0.37)).r;
+                current_value += (erosionNoise - 0.5) * 0.12 * (1.0 - current_value);
+                #endif
 
-            float current_opacity = 0.0;
-            float cloud_thickness = surface_sup - surface_inf;
+                current_value = (current_value - umbral) / (1.0 - umbral);
 
-            if (intersection_pos.y > surface_inf && intersection_pos.y < surface_sup) {
-                current_opacity = min(increment_dist, cloud_thickness);
-            }
-            else if (cloud_thickness > 0.0 && i > 0) {
-                float distance_aux = min(abs(intersection_pos.y - surface_inf), abs(intersection_pos.y - surface_sup));
-                if (distance_aux < dist_aux_coeff_blur) {
-                    float blur_factor = 1.0 - (distance_aux / dist_aux_coeff_blur);
-                    current_opacity = min(blur_factor * increment_dist, cloud_thickness);
+                float shapedValue = cloudShape(current_value);
+                float surface_inf = CLOUD_PLANE_CENTER - (shapedValue * dif_inf * CLOUD_INF_SCALE);
+                float surface_sup = CLOUD_PLANE_CENTER + (shapedValue * dif_sup * CLOUD_SUP_SCALE);
+
+                #ifndef YDREAM_CLOUD_UPPER
+                #if CLOUD_TOWERS == 1
+                // Torre de tempestade rara: coluna central muito mais alta e funda
+                // (o cogumelo) + bigorna, um anel largo e fino no topo.
+                vec2 towerF = cloud_column_field_with_warp(sampleXZ, sampleWarp).xy;
+                if (towerF.x > 0.001) {
+                    float towerTop = CLOUD_PLANE_CENTER + dif_sup * CLOUD_SUP_SCALE * (1.0 + towerF.y * 2.4);
+                    float towerBot = CLOUD_PLANE_CENTER - dif_inf * CLOUD_INF_SCALE * (1.0 + towerF.y * 0.6);
+                    float anvilTop = CLOUD_PLANE_CENTER + dif_sup * CLOUD_SUP_SCALE * (0.75 + 0.55 * towerF.x);
+                    float anvilInf = anvilTop - 48.0;
+                    surface_sup = max(surface_sup, mix(anvilTop, towerTop, towerF.y));
+                    surface_inf = mix(min(surface_inf, anvilInf), towerBot, towerF.y);
                 }
-            }
+                #endif
+                #endif
 
-            if (current_opacity > 0.0) {
-                cloud_value += current_opacity;
-                if (first_contact) {
-                    first_contact = false;
-                    firstPos = intersection_pos;
-                    firstValue = current_value;
-                    density = (surface_sup - intersection_pos.y) / (CLOUD_PLANE_SUP - CLOUD_PLANE);
+                float baseOpacity = 0.0;
+                float cloud_thickness = surface_sup - surface_inf;
+                if (intersection_pos.y > surface_inf && intersection_pos.y < surface_sup) {
+                    baseOpacity = min(increment_dist, cloud_thickness);
                 }
-                if (cloud_value >= opacity_dist) {
-                    break;
+                else if (cloud_thickness > 0.0 && i > 0) {
+                    float distance_aux = min(abs(intersection_pos.y - surface_inf), abs(intersection_pos.y - surface_sup));
+                    if (distance_aux < dist_aux_coeff_blur) {
+                        float blur_factor = 1.0 - (distance_aux / dist_aux_coeff_blur);
+                        baseOpacity = min(blur_factor * increment_dist, cloud_thickness);
+                    }
                 }
-            }
 
-            intersection_pos += increment;
+                float upperOpacity = 0.0;
+                #ifdef YDREAM_CLOUD_UPPER
+                vec3 column = cloud_column_field_with_warp(sampleXZ, sampleWarp);
+                float upperMask = column.z;
+                float upperTop = CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y * upperMask;
+                float upperThickness = max(upperTop - CLOUD_UPPER_BASE_Y, 0.0);
+
+                if (useUpper && upperMask > 0.001 && upperThickness > 0.0) {
+                    if (intersection_pos.y > CLOUD_UPPER_BASE_Y && intersection_pos.y < upperTop) {
+                        upperOpacity = min(increment_dist * CLOUD_UPPER_DENSITY, upperThickness);
+                    } else if (i > 0) {
+                        float distance_aux = min(abs(intersection_pos.y - CLOUD_UPPER_BASE_Y), abs(intersection_pos.y - upperTop));
+                        if (distance_aux < upper_dist_aux_coeff_blur) {
+                            float blur_factor = 1.0 - (distance_aux / upper_dist_aux_coeff_blur);
+                            upperOpacity = min(blur_factor * increment_dist, upperThickness) * CLOUD_UPPER_DENSITY;
+                        }
+                    }
+                }
+                #endif
+
+                float current_opacity = max(baseOpacity, upperOpacity);
+
+                if (current_opacity > 0.0) {
+                    cloud_value += current_opacity;
+                    if (first_contact) {
+                        first_contact = false;
+                        firstPos = intersection_pos;
+                        firstValue = current_value;
+                        density = (surface_sup - intersection_pos.y) / (CLOUD_PLANE_SUP - CLOUD_PLANE);
+                        #ifdef YDREAM_CLOUD_UPPER
+                        if (upperOpacity > baseOpacity) {
+                            firstValue = upperMask;
+                            firstLayerUpper = 1.0;
+                            density = (upperTop - intersection_pos.y) / max(CLOUD_UPPER_THICKNESS_Y, 1.0);
+                        }
+                        #endif
+                    }
+                    if (cloud_value >= opacity_dist) {
+                        break;
+                    }
+                }
+
+                intersection_pos += increment;
+            }
         }
 
         float rainDensity = mix(1.0, RAIN_CLOUD_DENSITY, rainStrength); 
@@ -195,10 +290,20 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
             float rise = lightDir.y / max(horizontalLength, 0.15);
 
             float farDistance = 90.0;
-            float farValue = (cloudField(firstPos.xz + lightStep * farDistance) - umbral) / (1.0 - umbral);
+            vec2 farPosXZ = firstPos.xz + lightStep * farDistance;
+            vec3 farPos = firstPos + lightDir * farDistance;
+            float farValue = (cloudField(farPosXZ) - umbral) / (1.0 - umbral);
             float farTop = CLOUD_PLANE_CENTER + cloudShape(farValue) * dif_sup * CLOUD_SUP_SCALE;
-            float farBlock = smoothstep(0.0, 28.0, farTop - (firstPos.y + farDistance * rise)) * step(0.0, farValue);
+            float farBlock = smoothstep(0.0, 28.0, farTop - farPos.y) * step(0.0, farValue);
             shadowAmount = farBlock;
+            #ifdef YDREAM_CLOUD_UPPER
+            vec3 farColumn = cloud_column_field(farPosXZ);
+            float farUpper = farColumn.z;
+            float farUpperTop = CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y * farUpper;
+            float farUpperBlock = smoothstep(0.0, 28.0, farUpperTop - farPos.y)
+                * step(CLOUD_UPPER_BASE_Y - 28.0, farPos.y) * step(0.001, farUpper);
+            shadowAmount = max(shadowAmount, farUpperBlock);
+            #endif
         }
         #endif
 
@@ -214,13 +319,24 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
             lightPos += lightDir * stepLength;
             lightReach += stepLength;
 
-            float lightField = (cloudField(lightPos.xz) - umbral) / (1.0 - umbral);
+            vec2 lightPosXZ = lightPos.xz;
+            vec2 lightWarp = cloud_warp(lightPosXZ);
+            float lightField = (cloud_field_with_warp(lightPosXZ, lightWarp) - umbral) / (1.0 - umbral);
             float lightShape = cloudShape(lightField);
             float lightTop = CLOUD_PLANE_CENTER + lightShape * dif_sup * CLOUD_SUP_SCALE;
             float lightBottom = CLOUD_PLANE_CENTER - lightShape * dif_inf * CLOUD_INF_SCALE;
 
             float inside = smoothstep(lightBottom - 3.0, lightBottom + 6.0, lightPos.y) *
                 (1.0 - smoothstep(lightTop - 6.0, lightTop + 3.0, lightPos.y)) * step(0.0, lightField);
+
+            #ifdef YDREAM_CLOUD_UPPER
+            vec3 lightColumn = cloud_column_field_with_warp(lightPosXZ, lightWarp);
+            float lightUpper = lightColumn.z;
+            float lightUpperTop = CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y * lightUpper;
+            float lightUpperInside = smoothstep(CLOUD_UPPER_BASE_Y - 3.0, CLOUD_UPPER_BASE_Y + 6.0, lightPos.y) *
+                (1.0 - smoothstep(lightUpperTop - 6.0, lightUpperTop + 3.0, lightPos.y)) * step(0.001, lightUpper);
+            inside = max(inside, lightUpperInside);
+            #endif
 
             lightOptical += inside * stepLength;
         }
@@ -318,6 +434,10 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
                 * log(1.0 + (cloudPeak - YDR_CLOUD_KNEE) / YDR_CLOUD_SOFT);
             cloudColor *= cloudCompressed / cloudPeak;
         }
+
+        #ifdef YDREAM_CLOUD_UPPER
+        cloudColor *= mix(1.0, CLOUD_UPPER_BRIGHTNESS, firstLayerUpper);
+        #endif
 
         float horizonBleed = (1.0 - smoothstep(0.03, 0.32, eyeDirection.y)) * 0.55 * belowLayer;
         cloudColor = mix(cloudColor, blockColor * 1.15 + cloudColor * 0.15, horizonBleed);

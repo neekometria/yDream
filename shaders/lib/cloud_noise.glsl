@@ -38,11 +38,10 @@ vec2 cloud_warp(vec2 posXZ) {
     return (vec2(a, b) * 2.0 + wobble * 0.5) * CLOUD_WIND_AMP;
 }
 
-// Shaped 0..1 cloud field at a horizontal world position. Requires the
-// `gaux2` sampler (bound per program in shaders.properties).
-float cloud_field(vec2 posXZ) {
+// Shaped 0..1 cloud field at a horizontal world position. `warp` is passed in
+// so callers that also sample the column field pay for cloud_warp only once.
+float cloud_field_with_warp(vec2 posXZ, vec2 warp) {
     float time = frameTimeCounter;
-    vec2 warp = cloud_warp(posXZ);
     vec2 p1 = posXZ * CLOUD_NOISE_SCALE + time * CLOUD_HI_FACTOR + warp;
     vec2 p2 = cloud_noise_uv(posXZ) * (CLOUD_NOISE_SCALE * 1.7) + time * CLOUD_LOW_FACTOR * 1.2 + warp;
 
@@ -60,22 +59,35 @@ float cloud_field(vec2 posXZ) {
     return smoothstep(low, high, value);
 }
 
-// Torreta de tempestade (cumulonimbus): uma unica amostra do ruído em
-// frequência MUITO baixa (blocos*~0.00002) gera regiões enormes e raras. Os
-// dois limiares sobre a MESMA amostra garantem que a coluna central (core)
-// sempre fique dentro da região da bigorna (broad). Deriva com o mesmo vento
-// do campo (warp + CLOUD_LOW_FACTOR), então a torre viaja junto com as nuvens.
-// .x = bigorna/banco largo (0..1), .y = coluna central (0..1)
-vec2 cloud_tower_field(vec2 posXZ) {
+float cloud_field(vec2 posXZ) {
+    return cloud_field_with_warp(posXZ, cloud_warp(posXZ));
+}
+
+// Low-frequency cloud column field. One sample of the same noise drives the
+// old storm tower masks and the optional upper deck.
+// .x = storm anvil/broad bank (0..1), .y = storm core (0..1),
+// .z = upper deck coverage (0..1).
+vec3 cloud_column_field_with_warp(vec2 posXZ, vec2 warp) {
     float time = frameTimeCounter;
-    vec2 warp = cloud_warp(posXZ);
     vec2 p = posXZ * (CLOUD_NOISE_SCALE * 0.085) + time * CLOUD_LOW_FACTOR * 0.5 + warp;
     float n = texture2DLod(YDREAM_CLOUD_NOISE_TEX, p, 0.0).r;
+    float rainAmount = clamp(rainStrength, 0.0, 1.0);
     // Mais frequente com chuva: o sistema de clima "convoca" as torres.
-    float rare = 0.955 - rainStrength * 0.035;
+    float rare = 0.955 - rainAmount * 0.035;
     float broad = smoothstep(rare - 0.075, rare + 0.015, n);
     float core = smoothstep(rare + 0.010, rare + 0.045, n);
-    return vec2(broad, core);
+
+    float upper = 0.0;
+    #ifdef YDREAM_CLOUD_UPPER
+        float upperRare = (0.42 - rainAmount * 0.12) * CLOUD_UPPER_SPARSITY;
+        upper = smoothstep(upperRare - 0.10, upperRare + 0.12, n);
+    #endif
+
+    return vec3(broad, core, upper);
+}
+
+vec3 cloud_column_field(vec2 posXZ) {
+    return cloud_column_field_with_warp(posXZ, cloud_warp(posXZ));
 }
 
 #endif

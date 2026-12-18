@@ -267,6 +267,18 @@
 // campo usa o mesmo ruído/vento das nuvens, então elas viajam com o vento e
 // somem/aparecem devagar. Com chuva elas ficam mais frequentes.
 #define CLOUD_TOWERS 1 // [0 1]
+// Segunda camada de nuvens (opcional, só em Alta+). Configuração manual própria,
+// como as opções da nuvem normal. Desligada ou abaixo de Alta, nada muda.
+#define CLOUD_UPPER_LAYER 1 // [0 1]
+// Distância da base da camada superior acima de CLOUD_LOWER_TOP_Y (topo real
+// da camada inferior), em fração da espessura da camada inferior.
+#define CLOUD_UPPER_GAP 0.22 // [0.10 0.15 0.22 0.30 0.40 0.55]
+// Espessura máxima da camada superior, em fração da espessura da inferior.
+#define CLOUD_UPPER_THICKNESS 0.55 // [0.25 0.35 0.45 0.55 0.70 0.90]
+// Espaçamento entre bancos da camada superior. Valores altos deixam mais lacunas.
+#define CLOUD_UPPER_SPARSITY 1.0 // [0.6 0.7 0.8 0.9 1.0 1.15 1.3 1.45 1.6]
+#define CLOUD_UPPER_DENSITY 1.0 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4]
+#define CLOUD_UPPER_BRIGHTNESS 1.0 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4]
 // #define MOTION_BLUR
 #define MOTION_BLUR_STRENGTH 1.0 // [0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0]
 #define MOTION_BLUR_SAMPLES 4 // [3 4 5 6 7 8]
@@ -1113,6 +1125,12 @@
     #define YDREAM_CLOUD_PASS
 #endif
 
+// Segunda camada: opcional nas opções, mas só efetiva em Alta+ e no Overworld
+// com nuvens volumétricas. Abaixo de Alta o código novo nem é compilado.
+#if CLOUD_UPPER_LAYER == 1 && YDREAM_QUALITY >= 3 && V_CLOUDS != 0 && ATMOSPHERICS_CLOUDS == 0 && !defined UNKNOWN_DIM && !defined THE_END && !defined NETHER && !defined NETHER_CLOSED_ACTIVE && !defined NO_CLOUDY_SKY && !defined NORTHSTAR_DIM && !defined NORTHSTAR_MOON && !defined NORTHSTAR_MARS && !defined NORTHSTAR_MERCURY && !defined NORTHSTAR_VENUS && !defined NORTHSTAR_ORBIT
+    #define YDREAM_CLOUD_UPPER
+#endif
+
 #ifdef CLOUD_ROUNDED
     #define CLOUD_NOISE_BASE 0.00050
     #define CLOUD_SUP_SCALE 0.55
@@ -1736,6 +1754,19 @@
         #define CLOUD_PLANE_SUP (CLOUD_PLANE_CENTER + 215.0)
         #define CLOUD_PLANE (CLOUD_PLANE_CENTER - 56.0)
     #endif
+#endif
+
+#define CLOUD_BASE_THICKNESS ((CLOUD_PLANE_SUP - CLOUD_PLANE_CENTER) * CLOUD_SUP_SCALE + (CLOUD_PLANE_CENTER - CLOUD_PLANE) * CLOUD_INF_SCALE)
+// Topo maximo real da camada inferior (no estilo arredondado e menor que a
+// faixa nominal CLOUD_PLANE_SUP porque CLOUD_SUP_SCALE < 1).
+#define CLOUD_LOWER_TOP_Y (CLOUD_PLANE_CENTER + (CLOUD_PLANE_SUP - CLOUD_PLANE_CENTER) * CLOUD_SUP_SCALE)
+#ifdef YDREAM_CLOUD_UPPER
+    #define CLOUD_UPPER_BASE_Y (CLOUD_LOWER_TOP_Y + CLOUD_UPPER_GAP * CLOUD_BASE_THICKNESS)
+    #define CLOUD_UPPER_THICKNESS_Y (CLOUD_UPPER_THICKNESS * CLOUD_BASE_THICKNESS)
+    #define CLOUD_UPPER_TOP_Y (CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y)
+    #define CLOUD_VOLUME_TOP CLOUD_UPPER_TOP_Y
+#else
+    #define CLOUD_VOLUME_TOP CLOUD_PLANE_SUP
 #endif
 
 #define CLOUD_SPEED 0 // [0 1 2]
