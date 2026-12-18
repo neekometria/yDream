@@ -42,11 +42,11 @@ jobs:
               -o -name 'qa' \
             \) -exec rm -rf -- {} +
 
-          # Find previous 0.6.x tag (alpha cycle)
-          PREVIOUS_TAG="$(git tag --list 'v0.6.*' \
+          # Find previous 0.7.x tag (alpha cycle)
+          PREVIOUS_TAG="$(git tag --list 'v0.7.*' \
             --sort=-version:refname | head -n 1)"
 
-          # Generate automatic version starting at 0.6.0
+          # Generate automatic version starting at 0.7.0
           NEXT_BUILD=0
 
           if [[ -n "$PREVIOUS_TAG" ]]; then
@@ -60,12 +60,12 @@ jobs:
             NEXT_BUILD=$((10#$LAST_BUILD + 1))
           fi
 
-          TAG="v0.6.${NEXT_BUILD}"
+          TAG="v0.7.${NEXT_BUILD}"
           VERSION="${TAG#v}"
           ZIP_NAME="yDream-${TAG}.zip"
 
-          # Changelog baseline: previous 0.6.x tag, or the newest tag of any
-          # scheme (e.g. the last v0.5.x) when this is the first 0.6.x build.
+          # Changelog baseline: previous 0.7.x tag, or the newest tag of any
+          # scheme (e.g. the last v0.6.x) when this is the first 0.7.x build.
           BASE_TAG="$PREVIOUS_TAG"
           if [[ -z "$BASE_TAG" ]]; then
             BASE_TAG="$(git tag --list --sort=-version:refname | head -n 1)"
