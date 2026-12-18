@@ -1235,14 +1235,15 @@
 
 #endif
 
-#if defined NETHER && NETHER_EMBERS == 1
+// Tiers: 0-1 sem particulas; 2 so brasas; 3+ cinzas, wisps e shimmer.
+#if defined NETHER && NETHER_EMBERS == 1 && YDREAM_QUALITY >= 2
     #define NETHER_EMBERS_ACTIVE
 #endif
 
-#if defined NETHER && NETHER_ASH == 1
+#if defined NETHER && NETHER_ASH == 1 && YDREAM_QUALITY >= 3
  #define NETHER_ASH_ACTIVE
 #endif
-#if defined NETHER && NETHER_SOUL_WISPS == 1
+#if defined NETHER && NETHER_SOUL_WISPS == 1 && YDREAM_QUALITY >= 3
  #define NETHER_SOUL_WISPS_ACTIVE
 #endif
 

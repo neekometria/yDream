@@ -552,7 +552,7 @@ void main() {
         blockColor = mix(blockColor, vec4(1.0, .1, 0.0, 1.0), clamp(sqrt(linearDepth * far * 0.125), 0.0, 1.0));
     }
 
- #ifdef NETHER_EMBERS_ACTIVE || defined NETHER_ASH_ACTIVE || defined NETHER_SOUL_WISPS_ACTIVE
+ #if defined NETHER_EMBERS_ACTIVE || defined NETHER_ASH_ACTIVE || defined NETHER_SOUL_WISPS_ACTIVE
 if(isEyeInWater != 2 && d < 0.9999) {
     float netherPixelAngle = 2.0 * pixelSizeY * gbufferProjectionInverse[1].y;
     vec4 netherFarClip = gbufferModelViewInverse * gbufferProjectionInverse * vec4(texcoord * 2.0 - 1.0, 1.0, 1.0);
@@ -585,7 +585,7 @@ if(isEyeInWater != 2 && d < 0.9999) {
     #ifdef NETHER_SOUL_WISPS_ACTIVE
     // N5: a mascara azul vem so do emissivo ja renderizado (mip 5), sem
     // deteccao de bioma. A luz colorida local tambem ja esta no composite.
-    vec3 soulNeighborhood = textureLod(colortex1, texcoord, 5.0).rgb;
+    vec3 soulNeighborhood = texture2DLod(colortex1, texcoord, 5.0).rgb;
     float soulBlue = clamp((soulNeighborhood.b - max(soulNeighborhood.r, soulNeighborhood.g)) * 2.5, 0.0, 1.0);
     float soulBright = smoothstep(0.18, 0.70, dot(soulNeighborhood.rgb, vec3(0.2126, 0.7152, 0.0722)));
     float soulSignal = soulBlue * soulBright;
