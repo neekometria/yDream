@@ -87,8 +87,7 @@ Built upon the fast rendering core of [MakeUp UltraFast](https://github.com/javi
 - ✅ **v0.5 — Screen Space Reflections (SSR) Overhaul**
 - ✅ **v0.6 — Water & Sky Overhaul** (underwater rework, colored voxel lighting, optional Iris Additions layer)
 
-### In progress
-- 🚧 **v0.7 — End & Nether Overhaul** (mythic atmosphere foundation, Nether moods 0–3, End moods 0–2)
+- ✅ **v0.7 — End & Nether Overhaul** (mythic atmosphere foundation, Nether moods 0–3, End moods 0–2)
 
 ### Planned
 - **v0.8 — Fog Overhaul**
@@ -141,7 +140,7 @@ The catalog covers the **500 brightest stars** (down to magnitude ~4) with accur
 
 yDream is complete without [Iris Additions](https://github.com/SpacEagle17/IrisAdditions). With the mod installed you also get:
 
-- **Live sliders.** `shaders/realtime.properties` lists 29 options across water, sky, Nether and End that apply while the world keeps rendering, with no pack reload. Anything that turns a layer on or off stays out of that list, so a realtime change never swaps a program.
+- **Live sliders.** `shaders/realtime.properties` lists 58 sliders and switches across water, sky, Nether, End and accessibility that apply while the world keeps rendering, with no pack reload. Any option read by a shader #if (layer switches, mood presets, structural toggles) stays out of that list, so a realtime change never recompiles a program.
 - **Settings that travel.** The pack's settings are saved silently inside the screenshots you take; dropping such a screenshot, or a settings file, onto the shader pack screen imports them again.
 - **Shorter tooltip delay** on option descriptions.
 
@@ -197,23 +196,20 @@ The Real Star Catalog can cause significant performance degradation
 ### Overworld
 Everything described above.
 
-### The Nether - Need full rework
-- Ember-filled atmosphere with adjustable fog distance.
-- Drifting embers with amount and color modes: **fire orange**, **soul blue**, **crimson**, **warped teal** or **golden**.
-- Glowing haze and adjustable star brightness.
-- Nether clouds follow the same volumetric cloud settings as the overworld.
-- Uses the overworld star layer.
+### The Nether
+- **Four Nether moods** with a strength slider: 0 Cinder Cathedral (preserves the v0.6 look), 1 Soulfrost, 2 Crimson Choir and 3 Warped Veil. Moods tint fog, palette, glow and light without adding passes.
+- **Height fog, open/closed sky modes, ash, sigils, soul wisps, embers**, breath cycle and adjustable star brightness.
+- **Thermal shimmer** near lava (composite pass, disabled by Reduce motion), **lava/magma pulse** in vanilla and Distant Horizons, and subtle **material sheen** on basalt, blackstone, obsidian, soul soil and netherrack.
+- **Fog parity** across vanilla chunks, Distant Horizons terrain/water and Voxy, with the same height-density and fog color contract.
 
-### The End - Need full rework
-A self-contained End atmosphere with:
-
-- **Three sky palettes:** Molten Dusk, Violet Abyss, Ash and Ember.
-- Sky depth, horizon glow, vertical heat.
-- A **planetary core** you can toggle on/off:
-  - Three palettes: Molten Orange, Bright Magma, Deep Mantle.
-  - Adjustable size and intensity.
-  - Optional purple corruption lines (with count and palette).
-  - Warm scene light.
+### The End
+- **Three End moods** with a strength slider: 0 Silent Abyss (preserves the v0.6 look), 1 Shattered Aurora and 2 Molten Genesis.
+- **Ether sea and abyssal horizon:** configurable mist density/ceiling, abyss start/depth and altitude-aware fog shared by vanilla, Distant Horizons and Voxy.
+- **Sky layers:** upgraded planetary Eye with slow pupil, coronal prominences, optional ring and pulse; violet aurora veils; high-altitude rifts; Eye-lit star silt. Layers scale with quality and are disabled below quality 2/3.
+- **Three sky palettes** (Molten Dusk, Violet Abyss, Ash and Ember), sky depth, horizon glow, vertical heat and warm scene light.
+- **Planetary core:** three palettes, adjustable size and intensity, optional corruption lines.
+- **Materials, portals and domain:** subtle sheen on End stone, purpur, obsidian and chorus; slow End portal/frame star-dust bloom; central-island domain tint that never replaces the global atmosphere; optional final-image echo (off by default).
+- **Accessibility:** **Reduce motion** freezes eye, rift, dust, echo and lava pulses and disables thermal shimmer; all pulses are slow (≤3 Hz).
 
 ---
 
