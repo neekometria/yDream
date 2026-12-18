@@ -85,9 +85,12 @@ void main() {
         fogSky = endSky;
 
         vec3 endFull = endSky;
-        #ifdef END_CORE
+        #if END_CORE == 1
             endFull += endCoreLayer(worldDir, endPixelAngle, frameTimeCounter);
         #endif
+        endFull += endVeilLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
+        endFull += endRiftLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
+        endFull += endDustLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
         fullSky = endFull;
     #elif defined NETHER
         vec3 worldDir = normalize((gbufferModelViewInverse * vec4(nfragpos, 0.0)).xyz);

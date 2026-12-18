@@ -369,6 +369,28 @@
 #define END_DOMAIN_STRENGTH 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
 #define END_DOMAIN_RADIUS 256.0 // [128.0 192.0 256.0 320.0 384.0]
 
+// E2 Olho v2: corona/prominencias, pupila lenta e anel opcional.
+#define END_EYE_PUPIL 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
+#define END_EYE_PROMINENCES 1 // [0 1]
+#define END_EYE_RING 0 // [0 1]
+#define END_EYE_PULSE 1 // [0 1]
+
+// E3 Veus magneticos, E4 Fendas e E5 Poeira de Memoria.
+#define END_AURORA 1 // [0 1]
+#define END_AURORA_INTENSITY 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
+#define END_AURORA_SPEED 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
+#define END_AURORA_RAYS 1 // [0 1]
+#define END_RIFTS 1 // [0 1]
+#define END_RIFT_DENSITY 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
+#define END_RIFT_BRIGHTNESS 0.6 // [0.0 0.25 0.4 0.6 0.8 1.0]
+#define END_RIFT_PULSE 1 // [0 1]
+#define END_STAR_SILT 1 // [0 1]
+#define END_STAR_SILT_DENSITY 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
+
+// E10 Eco: pulso lento de final image, opcional e desligado por padrao.
+#define END_ECHO 0 // [0 1]
+#define END_ECHO_STRENGTH 0.35 // [0.0 0.15 0.25 0.35 0.5 0.75]
+
 #if END_SKY_PALETTE == 1
     #define END_BASE_SKY_ZENITH vec3(0.050, 0.020, 0.090)
     #define END_BASE_SKY_HORIZON vec3(0.300, 0.110, 0.240)

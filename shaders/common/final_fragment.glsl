@@ -1,4 +1,7 @@
 #include "/lib/config.glsl"
+#if defined THE_END
+    #include "/lib/mythic_common.glsl"
+#endif
 
 /*
 const int noisetexFormat = RG8;
@@ -93,6 +96,9 @@ uniform float viewWidth;
 uniform float viewHeight;
 uniform int frameCounter;
 uniform int isEyeInWater;
+#if defined THE_END
+uniform float frameTimeCounter;
+#endif
 
 #if YDREAM_LETTERBOX == 1
     uniform float letterboxAmount;
@@ -298,6 +304,20 @@ void main() {
         vec2 vignetteCoord = (texcoord - 0.5) * vec2(1.0, 0.925);
         float vignetteFactor = 1.0 - smoothstep(0.35, 0.95, length(vignetteCoord) * 1.35) * VIGNETTE_STRENGTH;
         blockColor *= vignetteFactor;
+    #endif
+
+    #if defined THE_END
+        // E10 Eco: pulso de luminancia e grao muito lentos, desligado por
+        // padrao e desativado por reduce motion. Nunca passa de ~0.5 Hz.
+        float echoEnable = float(END_ECHO) * (1.0 - float(ACCESS_REDUCE_MOTION));
+        if (echoEnable > 0.0) {
+            float echoSlow = (ydSlowNoise(frameTimeCounter * 0.004, 13.0) * 0.7
+                + ydSlowNoise(frameTimeCounter * 0.011, 4.2) * 0.3) - 0.5;
+            float echoAmount = echoSlow * END_ECHO_STRENGTH * echoEnable;
+            blockColor *= 1.0 + echoAmount * 0.06;
+            float echoGrain = grainHash(texcoord * vec2(173.0, 131.0) + vec2(13.7, 7.1)) - 0.5;
+            blockColor += vec3(echoGrain) * (abs(echoAmount) * 0.018);
+        }
     #endif
 
     #if YDREAM_GRAIN == 1

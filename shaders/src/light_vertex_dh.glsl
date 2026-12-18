@@ -25,7 +25,9 @@ candleColor = CANDLE_BASELIGHT * (candle_luma + sixthPow(illumination.x * 1.17))
 #endif
 candleColor = clamp(candleColor, vec3(0.0), vec3(4.0));
 
-#if defined THE_END || defined NETHER
+#if defined THE_END
+    vec3 astroVector = normalize(gbufferModelView * vec4(normalize(END_CORE_DIR), 0.0)).xyz;
+#elif defined NETHER
     vec3 astroVector = normalize(gbufferModelView * vec4(0.0, 0.89442719, 0.4472136, 0.0)).xyz;
 #else
     vec3 astroVector = normalize(sunPosition);
