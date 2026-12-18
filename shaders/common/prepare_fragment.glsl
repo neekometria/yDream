@@ -91,6 +91,8 @@ void main() {
         endFull += endVeilLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
         endFull += endRiftLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
         endFull += endDustLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
+        // E9 domain: subtle aura near the central island, never a second atmosphere.
+        endFull *= 1.0 + clamp((endDomain - 1.0) * 0.22, 0.0, 0.18);
         fullSky = endFull;
     #elif defined NETHER
         vec3 worldDir = normalize((gbufferModelViewInverse * vec4(nfragpos, 0.0)).xyz);

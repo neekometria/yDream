@@ -28,7 +28,11 @@
 #define ENTITY_FABRIC         10440.0
 #define ENTITY_ORE            10420.0
 #define ENTITY_ORE_BRIGHT     10421.0
+#define ENTITY_END_STONE      10450.0
+#define ENTITY_END_PURPUR     10451.0
 #define ENTITY_OBSIDIAN       10452.0
+#define ENTITY_END_CHORUS     10453.0
+#define ENTITY_END_FRAME      10454.0
 #define ENTITY_NETHER_BASALT  10460.0
 #define ENTITY_SOUL_SOIL      10461.0
 #define ENTITY_NETHERRACK     10462.0
@@ -363,6 +367,11 @@
 #define END_MIST_HEIGHT 160.0 // [96.0 128.0 160.0 192.0 224.0 256.0]
 #define END_ABYSS_START 0.0 // [-32.0 -16.0 0.0 16.0 32.0]
 #define END_ABYSS_DEPTH 64.0 // [32.0 48.0 64.0 96.0 128.0]
+
+// E7/E8: materiais e portais do End.
+#define END_MATERIAL_SHEEN 1 // [0 1]
+#define END_PORTAL_BLOOM 1 // [0 1]
+#define END_PORTAL_BLOOM_STRENGTH 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
 
 // E9: dominio da ilha central.
 #define END_DOMAIN 1 // [0 1]

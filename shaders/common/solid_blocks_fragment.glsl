@@ -302,6 +302,12 @@ void main() {
     vec3 emitAlbedo = blockColor.rgb;
     float emitPeak = max(max(emitAlbedo.r, emitAlbedo.g), emitAlbedo.b);
     float emitMask = isEmissiveEntity * smoothstep(0.22, 0.62, emitPeak) * (0.55 + 0.45 * smoothstep(0.3, 0.9, block_luma));
+        #if defined THE_END && defined GBUFFER_TERRAIN
+    // E7: End rods glow softly; keep them below bloom blow-out.
+    if (terrainMaterial == ENTITY_S_EMMISIVE) {
+        emitMask *= 0.70;
+    }
+        #endif
     #endif
 
     vec3 finalCandleColor = candleColor;
@@ -589,6 +595,21 @@ void main() {
     blockColor.rgb *= mix(realLight, vec3(1.0), nightVision * 0.125);
     blockColor.rgb *= mix(vec3(1.0, 1.0, 1.0), vec3(NV_COLOR_R, NV_COLOR_G, NV_COLOR_B), nightVision);
 
+    #if defined THE_END && defined GBUFFER_TERRAIN && defined MATERIAL_GLOSS && !defined NETHER
+    if (END_MATERIAL_SHEEN == 1) {
+        float endFresnel = pow(1.0 - clamp(dot(normalize(-viewPositionNormalized), normalize(flatNormal)), 0.0, 1.0), 4.0);
+        if (terrainMaterial == ENTITY_OBSIDIAN) {
+            blockColor.rgb += mix(vec3(0.55, 0.38, 0.95), END_CORE_RIM, 0.5) * (endFresnel * 0.14);
+        } else if (terrainMaterial == ENTITY_END_PURPUR) {
+            blockColor.rgb += vec3(0.62, 0.32, 0.95) * (endFresnel * 0.06);
+        } else if (terrainMaterial == ENTITY_END_CHORUS) {
+            blockColor.rgb += END_CORE_LINE_COLOR * (endFresnel * 0.16);
+        } else if (terrainMaterial == ENTITY_END_STONE) {
+            blockColor.rgb *= vec3(0.98, 1.02, 1.00);
+        }
+    }
+    #endif
+
     #if defined NETHER && defined GBUFFER_TERRAIN
     if (NETHER_MATERIAL_SHEEN == 1) {
         vec3 nethN = normalize(netherViewNormal);
@@ -666,6 +687,31 @@ void main() {
     float emitCore = smoothstep(0.70, 1.0, emitPeak);
     emitColor += mix(emitHue, vec3(1.0), 0.6) * (emitCore * 0.22 * EMISSIVE_HOTCORE);
     blockColor.rgb += emitColor * (emitMask * EMISSIVE_STRENGTH * 0.62 * (1.0 + 0.35 * EMISSIVE_NIGHT_BOOST * emitNight) * (1.0 - nightVision * 0.3));
+    #endif
+
+    #if defined THE_END && defined GBUFFER_TERRAIN
+    // E8 Echoing portals: localized star dust and a soft violet bloom seed on
+    // portal blocks and, weaker, on frames. No new colored light.
+    if (END_PORTAL_BLOOM == 1) {
+        float portalAmount = 0.0;
+        if (terrainMaterial == ENTITY_PORTAL) {
+            portalAmount = 1.0;
+        } else if (terrainMaterial == ENTITY_END_FRAME) {
+            portalAmount = 0.20;
+        }
+        if (portalAmount > 0.001) {
+            vec3 pcoord = terrainWorldPos * 2.4 + vec3(0.0, frameTimeCounter * 0.015, 0.0);
+            vec3 pcell = floor(pcoord);
+            vec3 plocal = fract(pcoord) - 0.5;
+            float pseed = ydHash13(pcell);
+            float pstar = (1.0 - smoothstep(0.0, 0.12, length(plocal))) * smoothstep(0.86, 0.99, pseed);
+            float pslow = 0.70 + 0.30 * ydSlowNoise(frameTimeCounter * 0.05 + pseed * 17.0, 8.2);
+            blockColor.rgb += mix(vec3(0.48, 0.34, 1.0), vec3(0.88, 0.96, 1.0), pseed)
+                * (pstar * pslow * portalAmount * END_PORTAL_BLOOM_STRENGTH * 0.55);
+            blockColor.rgb += vec3(0.30, 0.24, 0.62)
+                * (portalAmount * END_PORTAL_BLOOM_STRENGTH * 0.04 * (1.0 - pstar));
+        }
+    }
     #endif
 
     // Correção da Fog ao olhar de cima para baixo (Vanilla)
