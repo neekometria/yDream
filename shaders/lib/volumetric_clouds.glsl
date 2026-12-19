@@ -155,11 +155,11 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
         if (segSamples < 4) segSamples = 4;
         if (segSamples > 96) segSamples = 96;
 
-        // The upper deck is optically thicker than its geometric profile
-        // alone, so its puffs read as solid clouds instead of a veil.
-        float densScale = 1.0;
+        // Both decks share the same optical scale so the lower deck is just
+        // as solid as the upper one when the camera is close to it.
+        float densScale = CLOUD_DECK_DENSITY;
         #ifdef YDREAM_CLOUD_UPPER
-        if (useUpper) densScale = CLOUD_UPPER_DENSITY * 3.0;
+        if (useUpper) densScale = CLOUD_UPPER_DENSITY * CLOUD_DECK_DENSITY;
         #endif
 
         // Fractional dither over the step: this is what TAA averages out.
@@ -216,7 +216,7 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
                             float u0 = cloud_density_layer(upEntry, cloud_column(upEntry.xz, umbralUpper, true), CLOUD_UPPER_BASE_Y, CLOUD_UPPER_TOP_Y, 0.0, false);
                             vec3 upMid = p + lightDir * (tUp + upLen * 0.5);
                             float u1 = cloud_density_layer(upMid, cloud_column(upMid.xz, umbralUpper, true), CLOUD_UPPER_BASE_Y, CLOUD_UPPER_TOP_Y, 0.0, false);
-                            sunDepth += (u0 + u1) * 0.5 * upLen * CLOUD_UPPER_DENSITY * 3.0;
+                            sunDepth += (u0 + u1) * 0.5 * upLen * CLOUD_UPPER_DENSITY * CLOUD_DECK_DENSITY;
                         }
                     }
                 }

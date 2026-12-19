@@ -25,7 +25,6 @@ varying vec3 upVector;
     varying float umbral;
     varying vec3 cloudColor;
     varying vec3 darkCloudColor;
-    varying float cloudLightSign;
 #endif
 
 #if AO == 1
@@ -50,7 +49,6 @@ void main() {
     #endif
 
     #if (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NO_CLOUDY_SKY
-        cloudLightSign = mix(-1.0, 1.0, step(0.5, dayNightMix));
         #include "/lib/volumetric_clouds_vertex.glsl"
     #endif
 }

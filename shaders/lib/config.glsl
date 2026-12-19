@@ -1197,6 +1197,9 @@
 #define CLOUD_EROSION_SCALE (CLOUD_NOISE_SCALE * 3.0)
 #define CLOUD_EROSION_AMOUNT (0.55 * CLOUD_DETAIL_STRENGTH)
 #define CLOUD_EXTINCTION 0.022
+// Escala opaca comum aos dois decks. Antes so a camada superior tinha 3x
+// (para compensar a espessura menor); a inferior ficava translucida de perto.
+#define CLOUD_DECK_DENSITY 3.0
 #define CLOUD_SUN_EXTINCTION 0.026
 #define CLOUD_MARCH_MAX 14000.0
 // Fraction of CLOUD_MARCH_MAX where the ray result starts fading to sky, so the

@@ -185,7 +185,6 @@ uniform vec3 cameraPosition;
     varying float umbral;
     varying vec3 cloudColor;
     varying vec3 darkCloudColor;
-    varying float cloudLightSign;
     uniform sampler2D gaux2;
     uniform int worldTime;
     uniform int worldDay;
@@ -329,7 +328,15 @@ void main() {
         #endif
 
         #ifndef THE_END
-            vec3 cloudLightDir = normalize((gbufferModelViewInverse * vec4(sunPosition, 0.0)).xyz) * cloudLightSign;
+            // A luz direta troca de sol para lua na transicao do crepusculo.
+            // O signo antigo (step em dayNightMix) invertia a direcao de uma
+            // vez e o normalize passava por zero; agora a direcao roda pelo
+            // zênite no meio da transicao, sem salto nem ruido por pixel.
+            vec3 cloudSunDir = normalize((gbufferModelViewInverse * vec4(sunPosition, 0.0)).xyz);
+            float cloudTwilightPhase = clamp(dayNightMix, 0.0, 1.0);
+            vec3 cloudLightRaw = cloudSunDir * (cloudTwilightPhase * 2.0 - 1.0)
+                + vec3(0.0, 0.30 * sin(3.14159265359 * cloudTwilightPhase), 0.0);
+            vec3 cloudLightDir = normalize(cloudLightRaw + vec3(0.0, 1e-4, 0.0));
 
             float atmosphereFade = 1.0;
             #if defined ATMOSPHERE_LAYER
@@ -805,13 +812,20 @@ if(isEyeInWater != 2 && d < 0.9999) {
         bloomOut /= 1.0 + max(max(bloomOut.r, bloomOut.g), bloomOut.b) * 0.16;
         gl_FragData[0] = vec4(bloomOut * (bloomWeight * 0.62), 1.0);
         gl_FragData[1] = blockColor;
-        // g = hit distance normalized by CLOUD_REPROJECT_RANGE, read by the
-        // TAA reprojection so cloud pixels move with the real cloud depth.
-        gl_FragData[2] = vec4(cloudCoverage, clamp(cloudDistance / CLOUD_REPROJECT_RANGE, 0.0, 1.0), 0.0, 1.0);
+        // g,b = hit distance normalized by CLOUD_REPROJECT_RANGE split in two
+        // 8-bit channels (hi/lo), read by the TAA reprojection so cloud pixels
+        // move with the real cloud depth even when the buffer quantizes to 8 bits.
+        cloudDistance = clamp(cloudDistance / CLOUD_REPROJECT_RANGE, 0.0, 1.0) * 255.0;
+        float cloudDistHi = floor(cloudDistance) / 255.0;
+        float cloudDistLo = cloudDistance - floor(cloudDistance);
+        gl_FragData[2] = vec4(cloudCoverage, cloudDistHi, cloudDistLo, 1.0);
     #else
         blockColor = clamp(blockColor, vec4(0.0), vec4(vec3(50.0), 1.0));
         /* RENDERTARGETS: 1,6 */
         gl_FragData[0] = blockColor;
-        gl_FragData[1] = vec4(cloudCoverage, clamp(cloudDistance / CLOUD_REPROJECT_RANGE, 0.0, 1.0), 0.0, 1.0);
+        cloudDistance = clamp(cloudDistance / CLOUD_REPROJECT_RANGE, 0.0, 1.0) * 255.0;
+        float cloudDistHi = floor(cloudDistance) / 255.0;
+        float cloudDistLo = cloudDistance - floor(cloudDistance);
+        gl_FragData[1] = vec4(cloudCoverage, cloudDistHi, cloudDistLo, 1.0);
     #endif
 }

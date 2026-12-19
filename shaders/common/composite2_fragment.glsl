@@ -182,12 +182,19 @@ void main() {
     float cloudMask = 0.0;
     float cloudDist = 0.0;
     #if defined YDREAM_CLOUD_PASS
-        if (isSky > 0.5 && isEyeInWater == 0) {
-            vec2 cloudData = texture2DLod(colortex6, texcoord, 0.0).rg;
+        // Clouds are composited over any pixel (sky or terrain in front of a
+        // near cloud), so the mask is read regardless of depth; a cloud pixel
+        // reprojects along the camera ray at its own finite distance, not at
+        // the ground depth behind it.
+        if (isEyeInWater == 0) {
+            vec4 cloudData = texture2DLod(colortex6, texcoord, 0.0);
             cloudMask = cloudData.r;
-            // Only pixels that actually have cloud reproject at a finite
-            // distance; clear sky stays rotation-only.
-            if (cloudMask > 0.01) cloudDist = cloudData.g * CLOUD_REPROJECT_RANGE;
+            if (cloudMask > 0.01) {
+                float distCode = floor(cloudData.g * 255.0 + 0.5) + cloudData.b;
+                cloudDist = distCode / 255.0 * CLOUD_REPROJECT_RANGE;
+                isSky = 1.0;
+                motionDistance = cloudDist;
+            }
         }
     #endif
 

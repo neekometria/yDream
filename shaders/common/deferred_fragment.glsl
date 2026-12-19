@@ -73,7 +73,6 @@ varying vec3 upVector;
     varying float umbral;
     varying vec3 cloudColor;
     varying vec3 darkCloudColor;
-    varying float cloudLightSign;
 #endif
 
 #if AO == 1

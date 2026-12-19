@@ -50,7 +50,6 @@ uniform vec3 cameraPosition;
     varying float umbral;
     varying vec3 cloudColor;
     varying vec3 darkCloudColor;
-    varying float cloudLightSign;
     uniform int worldTime;
     uniform int worldDay;
     #include "/lib/cloud_coverage.glsl"
@@ -64,7 +63,6 @@ void main() {
     texcoord = gl_MultiTexCoord0.xy;
 
     #if defined YDREAM_CLOUD_PASS
-        cloudLightSign = mix(-1.0, 1.0, step(0.5, dayNightMix));
         #include "/lib/volumetric_clouds_vertex.glsl"
     #endif
 

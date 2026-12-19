@@ -84,6 +84,9 @@ float cloud_daily_umbral() {
 #else
     float t = cloud_threshold_from_coverage(clamp(0.62 / CLOUD_SPARSITY, 0.0, 1.0));
 #endif
-    return mix(t, 0.08, cloud_rain_close());
+    // The lower deck keeps openings even in heavy rain: the upper deck closes
+    // to overcast and fills the gaps, so the sky reads as layered storm cloud
+    // instead of one flat 100%-covered slab.
+    return mix(t, 0.42, cloud_rain_close());
 }
 #endif
