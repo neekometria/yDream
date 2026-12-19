@@ -85,7 +85,8 @@ varying float fogSunScatter;
 
 // Antes de water_dh.glsl: water_compose usa estas variaveis/macro na janela de Snell.
 #if defined CLOUD_REFLECTION && (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NO_CLOUDY_SKY
-    uniform sampler2D gaux2;
+    uniform sampler2D ydCloudNoise;
+    #define YDREAM_CLOUD_NOISE_TEX ydCloudNoise
     #include "/lib/volumetric_clouds.glsl"
     // Cores de nuvem do reflexo. O palette e incluido dentro do main: ele tem
     // atribuicoes, que nao sao validas em escopo global.
@@ -215,12 +216,13 @@ void main() {
         #include "/src/cloud_palette.glsl"
         if (isEyeInWater == 0) {
             float reflectCoverage;
+            float reflectDistance;
             vec3 worldReflectDir = normalize(mat3(gbufferModelViewInverse) * reflectWaterVector);
             vec3 cloudReflect = get_cloud(worldReflectDir, skyColorReflect, 0.0, dither,
                 position.xyz + cameraPosition, int(CLOUD_STEPS_AVG * 0.8), umbral,
                 cloudColor, darkCloudColor,
                 normalize((gbufferModelViewInverse * vec4(sunPosition, 0.0)).xyz) *
-                    mix(-1.0, 1.0, step(0.5, dayNightMix)), 1e9, 1.0, reflectCoverage);
+                    mix(-1.0, 1.0, step(0.5, dayNightMix)), 1e9, 1.0, reflectCoverage, reflectDistance);
             skyColorReflect = max(cloudReflect, vec3(0.0));
         }
     #endif

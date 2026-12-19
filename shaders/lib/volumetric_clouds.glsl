@@ -1,491 +1,296 @@
-float cloudShape(float v) {
-    #ifdef CLOUD_ROUNDED
-    return sqrt(max(v, 0.0));
-    #else
-    return v;
-    #endif
-}
-
 #include "/lib/cloud_noise.glsl"
 
-float cloudField(vec2 posXZ) {
-    return cloud_height_field(posXZ);
+// Volumetric cloud march: density is integrated with Beer-Lambert
+// emission/absorption, lit by a short march toward the sun. Shape comes from
+// cloud_noise.glsl (flat base, erosion-billowed top); everything here is the
+// transport, not the shape.
+
+float cloud_layer_entry(float baseY, float topY, vec3 origin, vec3 dir, float maxDist,
+    out float tEnter, out float tExit) {
+    float t0 = (baseY - origin.y) / dir.y;
+    float t1 = (topY - origin.y) / dir.y;
+    tEnter = max(min(t0, t1), 0.0);
+    // Cap at CLOUD_MARCH_MAX so a near-horizontal ray (or a reflection with
+    // maxDist = 1e9) does not march tens of thousands of blocks.
+    tExit = min(min(max(t0, t1), maxDist), CLOUD_MARCH_MAX);
+    return tExit - tEnter;
 }
 
-vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, vec3 base_pos, int samples, float umbral, vec3 cloudColor, vec3 darkCloudColor, vec3 lightDir, float maxDist, float atmosphereFade, out float cloudCoverage) {
+// Henyey-Greenstein phase with the isotropic blend that keeps the back-lit
+// side from going black.
+float cloud_phase(float cosTheta) {
+    float g = CLOUD_PHASE_G;
+    float hg = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * cosTheta, 1.5);
+    return mix(0.25, hg, CLOUD_PHASE_STRENGTH) * 0.25;
+}
+
+vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, vec3 base_pos, int samples, float umbral, vec3 cloudColor, vec3 darkCloudColor, vec3 lightDir, float maxDist, float atmosphereFade, out float cloudCoverage, out float cloudDistance) {
     cloudCoverage = 0.0;
+    cloudDistance = 0.0;
 
     #if VOL_LIGHT == 0
     if (maxDist > 1e8) blockColor.rgb *= clamp(bright + ((dither - .5) * .1), 0.0, 1.0) * .3 + 1.0;
     #endif
 
-    umbral = clamp(umbral / CLOUD_DENSITY, 0.0, 0.99);
-
-    float belowLayer = 1.0 - smoothstep(CLOUD_PLANE - 20.0, CLOUD_PLANE + 5.0, base_pos.y);
+    float umbralLower = clamp(umbral / CLOUD_DENSITY, 0.0, 0.99);
     #ifdef YDREAM_CLOUD_UPPER
-    // Entre as camadas, olhar para cima e ver a superior de baixo: aplica o
-    // mesmo fade de horizonte de quem esta abaixo. Olhando para baixo (inferior
-    // vista de cima) ou acima do topo, o horizonte fica cheio.
-    float belowUpper = 1.0 - smoothstep(CLOUD_UPPER_BASE_Y - 20.0, CLOUD_UPPER_BASE_Y + 5.0, base_pos.y);
-    belowLayer = max(belowLayer, belowUpper * step(0.0, eyeDirection.y));
-    #endif
-    float horizonFade = mix(1.0, clamp((eyeDirection.y - 0.06) * 5.0, 0.0, 1.0), belowLayer);
-    if (maxDist > 1e8) {
-        horizonFade = 1.0;
-    }
-    
-    float dif_sup = CLOUD_PLANE_SUP - CLOUD_PLANE_CENTER;
-    float dif_inf = CLOUD_PLANE_CENTER - CLOUD_PLANE;
-
-    vec2 camPosXZ = base_pos.xz;
-    vec2 camWarp = cloud_warp(camPosXZ);
-    // Mesmo campo suavizado da altura visível: a superfície que define se a
-    // câmera está dentro da nuvem precisa bater com o topo desenhado.
-    float camValue = cloud_height_field_with_warp(camPosXZ, camWarp);
-    float cameraField = clamp((camValue - umbral) / max(1.0 - umbral, 0.35), 0.0, 1.0);
-    float cameraShape = clamp(cloudShape(cameraField), 0.0, 1.0);
-    float cameraSurfaceInf = CLOUD_PLANE_CENTER - cameraShape * dif_inf * CLOUD_INF_SCALE;
-    float cameraSurfaceSup = CLOUD_PLANE_CENTER + cameraShape * dif_sup * CLOUD_SUP_SCALE;
-
-    #ifdef YDREAM_CLOUD_UPPER
-    vec3 camColumn = cloud_column_field_with_warp(camPosXZ, camWarp);
-    #elif CLOUD_TOWERS == 1
-    // Consistencia: se a camera estiver perto/na torre, o shape da camera
-    // acompanha a coluna (a bigorna nao afeta o interior da camera).
-    vec3 camColumn = cloud_column_field_with_warp(camPosXZ, camWarp);
-    vec2 camTower = camColumn.xy;
-    if (camTower.y > 0.001) {
-        cameraSurfaceSup = max(cameraSurfaceSup, CLOUD_PLANE_CENTER + dif_sup * CLOUD_SUP_SCALE * (1.0 + camTower.y * 2.4));
-        cameraSurfaceInf = min(cameraSurfaceInf, CLOUD_PLANE_CENTER - dif_inf * CLOUD_INF_SCALE * (1.0 + camTower.y * 0.6));
-    }
-    #endif
-    float insideCloud = smoothstep(cameraSurfaceInf - 20.0, cameraSurfaceInf + 20.0, base_pos.y) *
-        (1.0 - smoothstep(cameraSurfaceSup - 20.0, cameraSurfaceSup + 20.0, base_pos.y));
-
-    // Em um buraco entre nuvens cameraShape == 0 e as duas superficies colapsam
-    // em CLOUD_PLANE_CENTER. Sem este gate o smoothstep vira um degrau de 40
-    // blocos e interiorAmount = 1 pinta a tela inteira de nuvem ao cruzar a
-    // altitude do plano, mesmo sem nenhuma nuvem ali.
-    insideCloud *= smoothstep(4.0, 40.0, cameraSurfaceSup - cameraSurfaceInf);
-
-    // insideCloud ja limita a altura pelas superficies da coluna (inclui torres),
-    // entao nao depende da faixa nominal CLOUD_PLANE..CLOUD_PLANE_SUP.
-    float interiorAmount = insideCloud;
-    #ifdef YDREAM_CLOUD_UPPER
-    float camUpper = camColumn.z;
-    float camUpperHalf = CLOUD_UPPER_THICKNESS_Y * 0.5 * camUpper;
-    float camUpperBaseY = CLOUD_UPPER_MID_Y - camUpperHalf;
-    float camUpperTopY = CLOUD_UPPER_MID_Y + camUpperHalf;
-    float camUpperInside = smoothstep(camUpperBaseY - 20.0, camUpperBaseY + 20.0, base_pos.y) *
-        (1.0 - smoothstep(camUpperTopY - 20.0, camUpperTopY + 20.0, base_pos.y));
-    camUpperInside *= smoothstep(4.0, 40.0, camUpperTopY - camUpperBaseY) * smoothstep(0.001, 0.05, camUpper);
-    interiorAmount = max(interiorAmount, camUpperInside);
-    #endif
-
-    // Dentro de um deck o horizonte some: sem mistura da cor do cenário na nuvem.
-    // Limiares altos: perto da borda (camera acima/abaixo do topo local) nao
-    // pode forçar nuvem na tela toda nem ignorar o depth do terreno/DH.
-    float interiorMask = smoothstep(0.10, 0.40, interiorAmount);
-
-    float safeY = max(abs(eyeDirection.y), 0.001);
-    float dirYSign = eyeDirection.y < 0.0 ? -1.0 : 1.0;
-    
-    float view_y_inv = 1.0 / safeY;
-    view_y_inv = min(view_y_inv, 6.0);
-    float plane_distance_inf = (CLOUD_PLANE - base_pos.y) / (dirYSign * safeY);
-    #ifdef YDREAM_CLOUD_UPPER
-    float plane_distance_sup = (CLOUD_LOWER_TOP_Y - base_pos.y) / (dirYSign * safeY);
+    float umbralUpper = cloud_upper_umbral() / CLOUD_DENSITY;
     #else
-    float plane_distance_sup = (CLOUD_PLANE_SUP - base_pos.y) / (dirYSign * safeY);
-    #endif
-    
-    float plane_distance_start = max(min(plane_distance_inf, plane_distance_sup), 0.0);
-    float plane_distance_end = max(plane_distance_inf, plane_distance_sup);
-
-    plane_distance_start = min(plane_distance_start, maxDist);
-    plane_distance_end = min(plane_distance_end, maxDist);
-
-    float maxRayDist = (CLOUD_PLANE_SUP - CLOUD_PLANE) * 4.0;
-    plane_distance_end = min(plane_distance_end, plane_distance_start + maxRayDist);
-    bool baseValid = plane_distance_end > plane_distance_start + 0.001;
-
-    #ifdef YDREAM_CLOUD_UPPER
-    // A lacuna entre os decks e sempre vazia: o trecho superior comeca direto
-    // em CLOUD_UPPER_BASE_Y.
-    float upper_distance_inf = (CLOUD_UPPER_BASE_Y - base_pos.y) / (dirYSign * safeY);
-    float upper_distance_sup = (CLOUD_UPPER_TOP_Y - base_pos.y) / (dirYSign * safeY);
-    float upper_distance_start = max(min(upper_distance_inf, upper_distance_sup), 0.0);
-    float upper_distance_end = max(upper_distance_inf, upper_distance_sup);
-    upper_distance_start = min(upper_distance_start, maxDist);
-    upper_distance_end = min(upper_distance_end, maxDist);
-    float upperMaxRayDist = (CLOUD_UPPER_TOP_Y - CLOUD_UPPER_BASE_Y) * 6.0;
-    upper_distance_end = min(upper_distance_end, upper_distance_start + upperMaxRayDist);
-    bool upperValid = upper_distance_end > upper_distance_start + 0.001;
-    int upperSamples = samples / 4 < 4 ? 4 : samples / 4;
-    bool upperFirst = upperValid && (!baseValid || upper_distance_start < plane_distance_start);
-    #else
-    bool upperValid = false;
-    bool upperFirst = false;
+    float umbralUpper = 1.0;
     #endif
 
-    // CORREÇÃO PARA O REFLEXO: Se for a água (maxDist infinito), não aplicar fade de distância nem de horizonte.
-    if (maxDist > 1e8) {
-        horizonFade = 1.0;
-    }
-    float distToCloud = plane_distance_start;
-    #ifdef YDREAM_CLOUD_UPPER
-    if (upperValid && (!baseValid || upperFirst)) {
-        distToCloud = upper_distance_start;
-    }
-    #endif
-    float fadeStart = 10000.0;
-    float fadeEnd = 15000.0;
-    #ifdef YDREAM_CLOUD_UPPER
-    float heightBoost = max(CLOUD_VOLUME_TOP - 515.0, 0.0) * 2.5;
-    fadeStart += heightBoost;
-    fadeEnd += heightBoost * 1.5;
-    #endif
-    float distanceFade = 1.0 - smoothstep(fadeStart, fadeEnd, distToCloud);
-    if (maxDist > 1e8) {
-        distanceFade = 1.0;
-    }
-
-    if (baseValid || upperValid) {
-
-        float dist_aux_coeff = (CLOUD_PLANE_SUP - CLOUD_PLANE) * 0.075;
-        float dist_aux_coeff_blur = dist_aux_coeff * 0.3;
+    // Layer bounds. The camera inside a deck must still see the part of the
+    // deck in front of it: clamp the entry to the camera's own height when it
+    // sits between base and top. Rays that miss the bands entirely are empty.
+    float tEnterLower, tExitLower, tEnterUpper, tExitUpper;
+    float lenLower = 0.0;
+    float lenUpper = 0.0;
+    if (abs(eyeDirection.y) > 0.0001) {
+        lenLower = cloud_layer_entry(CLOUD_PLANE, CLOUD_LOWER_TOP_Y, base_pos, eyeDirection, maxDist, tEnterLower, tExitLower);
         #ifdef YDREAM_CLOUD_UPPER
-        float upper_dist_aux_coeff = (CLOUD_UPPER_TOP_Y - CLOUD_LOWER_TOP_Y) * 0.075;
-        float upper_dist_aux_coeff_blur = upper_dist_aux_coeff * 0.3;
+        lenUpper = cloud_layer_entry(CLOUD_UPPER_BASE_Y, CLOUD_UPPER_TOP_Y, base_pos, eyeDirection, maxDist, tEnterUpper, tExitUpper);
         #endif
-
-        float opacity_y_factor = mix(view_y_inv, 1.0, interiorAmount);
-        float opacity_dist = dist_aux_coeff * 2.0 * opacity_y_factor;
-
-        float cloud_value = 0.0;
-        float density = 0.0;
-        bool first_contact = true;
-        vec3 firstPos = eyeDirection * plane_distance_start + base_pos;
-        float firstValue = 0.0;
-        #ifdef YDREAM_CLOUD_UPPER
-        firstPos = eyeDirection * (upperFirst ? upper_distance_start : plane_distance_start) + base_pos;
-        float firstLayerUpper = 0.0;
-        #endif
-
-        int passCount = 1;
-        #ifdef YDREAM_CLOUD_UPPER
-        passCount = (baseValid && upperValid) ? 2 : 1;
-        #endif
-
-        for (int pass = 0; pass < passCount; pass++) {
-            bool useUpper = false;
-            float segStart = plane_distance_start;
-            float segEnd = plane_distance_end;
-            int segSamples = samples;
-            #ifdef YDREAM_CLOUD_UPPER
-            useUpper = upperFirst ? (pass == 0) : (pass == 1);
-            if (!(useUpper ? upperValid : baseValid)) continue;
-            segStart = useUpper ? upper_distance_start : plane_distance_start;
-            segEnd = useUpper ? upper_distance_end : plane_distance_end;
-            segSamples = useUpper ? upperSamples : samples;
-            #endif
-            if (cloud_value >= opacity_dist) break;
-
-            vec3 intersection_pos = (eyeDirection * segStart) + base_pos;
-            vec3 intersection_pos_sup = (eyeDirection * segEnd) + base_pos;
-            vec3 increment = (intersection_pos_sup - intersection_pos) / float(segSamples);
-            float increment_dist = length(increment);
-            intersection_pos += (increment * dither);
-
-            for (int i = 0; i < segSamples; i++) {
-                vec2 sampleXZ = intersection_pos.xz;
-                vec2 sampleWarp = cloud_warp(sampleXZ);
-
-                // A altura e a densidade usam o campo filtrado (sem o detalhe/
-                // erosão de alta frequência), senão o topo vira espinhos.
-                float current_value = (cloud_height_field_with_warp(sampleXZ, sampleWarp) - umbral) / max(1.0 - umbral, 0.35);
-                float shapedValue = cloudShape(clamp(current_value, 0.0, 1.0));
-                float surface_inf = CLOUD_PLANE_CENTER - (shapedValue * dif_inf * CLOUD_INF_SCALE);
-                float surface_sup = CLOUD_PLANE_CENTER + (shapedValue * dif_sup * CLOUD_SUP_SCALE);
-
-                #ifndef YDREAM_CLOUD_UPPER
-                #if CLOUD_TOWERS == 1
-                // Torre de tempestade rara: coluna central muito mais alta e funda
-                // (o cogumelo) + bigorna, um anel largo e fino no topo.
-                vec2 towerF = cloud_column_field_with_warp(sampleXZ, sampleWarp).xy;
-                if (towerF.x > 0.001) {
-                    float towerTop = CLOUD_PLANE_CENTER + dif_sup * CLOUD_SUP_SCALE * (1.0 + towerF.y * 2.4);
-                    float towerBot = CLOUD_PLANE_CENTER - dif_inf * CLOUD_INF_SCALE * (1.0 + towerF.y * 0.6);
-                    float anvilTop = CLOUD_PLANE_CENTER + dif_sup * CLOUD_SUP_SCALE * (0.75 + 0.55 * towerF.x);
-                    float anvilInf = anvilTop - 48.0;
-                    surface_sup = max(surface_sup, mix(anvilTop, towerTop, towerF.y));
-                    surface_inf = mix(min(surface_inf, anvilInf), towerBot, towerF.y);
-                }
-                #endif
-                #endif
-
-                float baseOpacity = 0.0;
-                float cloud_thickness = surface_sup - surface_inf;
-                if (intersection_pos.y > surface_inf && intersection_pos.y < surface_sup) {
-                    baseOpacity = min(increment_dist, cloud_thickness);
-                }
-                else if (cloud_thickness > 0.0 && i > 0) {
-                    float distance_aux = min(abs(intersection_pos.y - surface_inf), abs(intersection_pos.y - surface_sup));
-                    if (distance_aux < dist_aux_coeff_blur) {
-                        float blur_factor = 1.0 - (distance_aux / dist_aux_coeff_blur);
-                        baseOpacity = min(blur_factor * increment_dist, cloud_thickness);
-                    }
-                }
-
-                float upperOpacity = 0.0;
-                #ifdef YDREAM_CLOUD_UPPER
-                float upperMask = 0.0;
-                float upperTopY = 0.0;
-                if (useUpper) {
-                    vec3 column = cloud_column_field_with_warp(sampleXZ, sampleWarp);
-                    upperMask = column.z;
-                    float upperHalf = CLOUD_UPPER_THICKNESS_Y * 0.5 * upperMask;
-                    float upperBaseY = CLOUD_UPPER_MID_Y - upperHalf;
-                    upperTopY = CLOUD_UPPER_MID_Y + upperHalf;
-                    float upperThickness = max(upperTopY - upperBaseY, 0.0);
-
-                    if (upperMask > 0.001 && upperThickness > 0.0) {
-                        if (intersection_pos.y > upperBaseY && intersection_pos.y < upperTopY) {
-                            upperOpacity = min(increment_dist * CLOUD_UPPER_DENSITY, upperThickness);
-                        } else if (i > 0) {
-                            float distance_aux = min(abs(intersection_pos.y - upperBaseY), abs(intersection_pos.y - upperTopY));
-                            if (distance_aux < upper_dist_aux_coeff_blur) {
-                                float blur_factor = 1.0 - (distance_aux / upper_dist_aux_coeff_blur);
-                                upperOpacity = min(blur_factor * increment_dist, upperThickness) * CLOUD_UPPER_DENSITY;
-                            }
-                        }
-                    }
-                }
-                #endif
-
-                float current_opacity = max(baseOpacity, upperOpacity);
-
-                if (current_opacity > 0.0) {
-                    cloud_value += current_opacity;
-                    if (first_contact) {
-                        first_contact = false;
-                        firstPos = intersection_pos;
-                        firstValue = current_value;
-                        density = (surface_sup - intersection_pos.y) / (CLOUD_PLANE_SUP - CLOUD_PLANE);
-                        #ifdef YDREAM_CLOUD_UPPER
-                        if (upperOpacity > baseOpacity) {
-                            firstValue = upperMask;
-                            firstLayerUpper = 1.0;
-                            density = (upperTopY - intersection_pos.y) / max(CLOUD_UPPER_THICKNESS_Y, 1.0);
-                        }
-                        #endif
-                    }
-                    if (cloud_value >= opacity_dist) {
-                        break;
-                    }
-                }
-
-                intersection_pos += increment;
-            }
-        }
-
-        float rainDensity = mix(1.0, RAIN_CLOUD_DENSITY, rainStrength); 
-        // O boost de densidade interna so vale quando o primeiro contato do raio
-        // e profundo (camera de verdade dentro do material). Nuvens vistas como
-        // forma (contato raso, de cima) mantêm cloud_value < 1, preservando o
-        // thinEdge (bordas iluminadas) perto da camera.
-        float boostWeight = smoothstep(0.35, 0.75, density);
-        float interiorBoost = mix(1.0, CLOUD_INTERIOR_DENSITY, interiorAmount * 0.5 * boostWeight) * rainDensity;
-        cloud_value = clamp(cloud_value / opacity_dist * interiorBoost, 0.0, 1.0);
-
-        density = mix(density, 0.5, interiorAmount * 0.6);
-        density = clamp(density, 0.0001, 1.0);
-
-        float sunSide = clamp(bright, 0.0, 1.0);
-        float cloud_value_approx = sqrt(sqrt(cloud_value));
-
-        float shadowAmount = 0.0;
-        #if defined CLOUD_SELF_SHADOW && !defined CLOUD_LIGHT_ENHANCED
-        if (cloud_value > 0.02) {
-            vec2 lightHorizontal = lightDir.xz;
-            float horizontalLength = max(length(lightHorizontal), 0.001);
-            vec2 lightStep = lightHorizontal / horizontalLength;
-            float rise = lightDir.y / max(horizontalLength, 0.15);
-
-            float farDistance = 90.0;
-            vec2 farPosXZ = firstPos.xz + lightStep * farDistance;
-            vec3 farPos = firstPos + lightDir * farDistance;
-            float farValue = (cloudField(farPosXZ) - umbral) / max(1.0 - umbral, 0.35);
-            float farTop = CLOUD_PLANE_CENTER + cloudShape(farValue) * dif_sup * CLOUD_SUP_SCALE;
-            float farBlock = smoothstep(0.0, 28.0, farTop - farPos.y) * step(0.0, farValue);
-            shadowAmount = farBlock;
-
-        }
-        #endif
-
-        // Espessura da camada superior ao longo da luz, vista do primeiro
-        // contato: e ela que sombreia a camada inferior quando o sol esta acima.
-        float upperShadowPath = 0.0;
-        #ifdef YDREAM_CLOUD_UPPER
-        if (lightDir.y > 0.05) {
-            float tUpperLight = (CLOUD_UPPER_MID_Y - firstPos.y) / lightDir.y;
-            if (tUpperLight > 0.0) {
-                vec2 upperLightXZ = firstPos.xz + lightDir.xz * tUpperLight;
-                float upperLightMask = cloud_column_field(upperLightXZ).z;
-                float upperLightHalf = CLOUD_UPPER_THICKNESS_Y * 0.5 * upperLightMask;
-                float upperLightBase = CLOUD_UPPER_MID_Y - upperLightHalf;
-                float upperLightTop = CLOUD_UPPER_MID_Y + upperLightHalf;
-                upperShadowPath = max(upperLightTop - max(upperLightBase, firstPos.y), 0.0) * step(0.001, upperLightMask);
-            }
-        }
-        #endif
-
-        #ifdef CLOUD_LIGHT_ENHANCED
-        float lightOptical = 0.0;
-        vec3 lightPos = firstPos;
-
-        for (int j = 0; j < 4; j++) {
-            if (cloud_value < 0.02) break;
-
-            float stepLength = 10.0 + float(j) * 9.0;
-            lightPos += lightDir * stepLength;
-
-            vec2 lightPosXZ = lightPos.xz;
-            vec2 lightWarp = cloud_warp(lightPosXZ);
-            float lightField = (cloud_height_field_with_warp(lightPosXZ, lightWarp) - umbral) / max(1.0 - umbral, 0.35);
-            float lightShape = cloudShape(clamp(lightField, 0.0, 1.0));
-            float lightTop = CLOUD_PLANE_CENTER + lightShape * dif_sup * CLOUD_SUP_SCALE;
-            float lightBottom = CLOUD_PLANE_CENTER - lightShape * dif_inf * CLOUD_INF_SCALE;
-
-            float inside = smoothstep(lightBottom - 3.0, lightBottom + 6.0, lightPos.y) *
-                (1.0 - smoothstep(lightTop - 6.0, lightTop + 3.0, lightPos.y)) * step(0.0, lightField);
-
-            lightOptical += inside * stepLength;
-        }
-
-        #ifdef YDREAM_CLOUD_UPPER
-        lightOptical += upperShadowPath / max(lightDir.y, 0.25) * CLOUD_UPPER_DENSITY;
-        #endif
-
-        float lightTrans = exp(-lightOptical * 0.120 * CLOUD_SHADOW_STRENGTH);
-        float multiScatter = mix(pow(lightTrans, 0.85), pow(lightTrans, 0.30), 0.42);
-
-        float sunForward = pow(clamp(dot(eyeDirection, lightDir) * 0.5 + 0.5, 0.0, 1.0), 10.0);
-        
-        float phaseBoost = 1.0 + 0.50 * sunForward * STYLE_CLOUD_CONTRAST * (1.0 - getAltitudeRain());
-
-        float heightLift = (1.0 - sqrt(density)) * 0.16;
-        float baseLight = clamp((multiScatter * 0.90 + heightLift) * phaseBoost, 0.0, 1.0);
-        float thickFactor = smoothstep(0.05, 0.80, clamp(firstValue, 0.0, 1.0));
-        thickFactor = mix(thickFactor, 0.85, interiorAmount * 0.7);
-        float lightAmount = max(pow(mix(1.0, baseLight, thickFactor * 0.95), 1.0 + 0.28 * STYLE_CLOUD_CONTRAST), 0.08);
-        #else
-        shadowAmount = max(shadowAmount, smoothstep(0.0, 24.0, upperShadowPath));
-        float topLit = 1.0 - clamp(sqrt(density) * CLOUD_SHADOW_STRENGTH, 0.0, 1.0);
-        float directLit = 1.0 - shadowAmount;
-        float baseLight = clamp(topLit * (0.30 + 0.70 * directLit) + directLit * (0.16 * STYLE_CLOUD_CONTRAST), 0.0, 1.0);
-
-        float thickFactor = smoothstep(0.05, 0.80, clamp(firstValue, 0.0, 1.0));
-        thickFactor = mix(thickFactor, 0.85, interiorAmount * 0.7);
-        float lightContrast = 1.0 + 0.30 * STYLE_CLOUD_CONTRAST;
-        float lightAmount = max(pow(mix(1.0, baseLight, thickFactor * 0.90), lightContrast), 0.10);
-        #endif
-        
-        float topViewBoost = smoothstep(0.0, -0.8, eyeDirection.y) * mix(0.4, 0.8, rainStrength);
-        topViewBoost *= (1.0 - smoothstep(0.1, 0.5, interiorAmount));
-        // Nuvens grossas de perto ja saem com o topo 100% iluminado (density ~ 0
-        // no primeiro contato de cima); o boost gratuito sobre elas era o que
-        // estourava o brilho. Aplica so em material fino/distante.
-        topViewBoost *= 1.0 - clamp(cloud_value, 0.0, 1.0) * 0.8;
-        lightAmount = clamp(lightAmount + topViewBoost, 0.0, 1.0);
-        lightAmount *= mix(1.0, 0.75, interiorAmount);
-
-        // Gradiente direcional do sol: pista de volume para nuvens vistas de
-        // cima. A densidade no primeiro contato nao diferencia o lado voltado
-        // ao sol do lado oposto (tudo fica 100% iluminado); este termo escurece
-        // a metade anti-solar de acordo com o alinhamento horizontal entre
-        // visao e sol. So atua em material denso (bordas finas ficam).
-        float viewSunCos = 0.5;
-        {
-            vec2 viewH = eyeDirection.xz;
-            vec2 sunH = lightDir.xz;
-            float viewHLen = length(viewH);
-            float sunHLen = length(sunH);
-            if (viewHLen > 0.05 && sunHLen > 0.001) {
-                viewSunCos = clamp(dot(viewH / viewHLen, sunH / sunHLen) * 0.5 + 0.5, 0.0, 1.0);
-            }
-        }
-        float downView = smoothstep(-0.10, -0.70, eyeDirection.y);
-        float volumeGradient = mix(1.0, mix(0.45, 1.0, viewSunCos),
-            downView * (1.0 - smoothstep(0.1, 0.5, interiorAmount)) * clamp(cloud_value, 0.0, 1.0));
-        lightAmount *= volumeGradient;
-
-        vec3 undersideColor = darkCloudColor * mix(1.0, 0.5, rainStrength) + cloudColor * (0.08 + 0.10 * (1.0 - eyeDirection.y));
-        vec3 shadedCloud = mix(undersideColor, cloudColor, lightAmount);
-
-        float thinEdge = 1.0 - cloud_value_approx;
-        float rimGlow = thinEdge * thinEdge * sunSide * (1.0 - getAltitudeRain());
-
-        float edgeBoostMask = 1.0 - smoothstep(0.4, 0.9, interiorAmount);
-
-        // O boost de 1.4x valia para qualquer nuvem vista de cima; nuvens
-        // grossas de perto ficavam estouradas. Fino/distante mantém 1.4,
-        // material denso de perto cai para ~1.05.
-        float topBoost = mix(1.0, mix(1.4, 1.05, clamp(cloud_value, 0.0, 1.0)), smoothstep(-0.1, -0.8, eyeDirection.y));
-        
-        // O rim glow multiplicava a cor já quente do pôr do sol por até ~4.7x.
-        // Somado ao teto, isso achatava tudo num laranja sem gradiente. Boost
-        // saturante: no máximo 1x a cor da nuvem, então o silver lining
-        // continua visível e o sombreamento sobrevive dentro do teto.
-        float rimBoost = rimGlow * (1.8 + 1.6 * sunSide) * STYLE_CLOUD_GLOW_MULT * edgeBoostMask;
-        rimBoost = rimBoost / (1.0 + rimBoost);
-
-        cloudColor = (shadedCloud + cloudColor * rimBoost) * CLOUD_BRIGHTNESS * topBoost;
-        
-        float silverLining = thinEdge * thinEdge * thinEdge * sunSide * (1.0 - getAltitudeRain());
-        
-        cloudColor += cloudColor * (silverLining * 1.1 * STYLE_CLOUD_GLOW_MULT * edgeBoostMask
-                                  + sunSide * 0.10 * lightAmount * edgeBoostMask);
-
-        // Corte por canal em 1.8 achatava tudo que passava do teto: a nuvem
-        // perdia o sombreamento e o matiz virava um laranja chapado no
-        // entardecer. Compressão logarítmica acima do joelho, com derivada
-        // contínua em 1 no joelho: diferente de um teto exponencial, ela nunca
-        // zera o gradiente, então não existe a borda dura onde a cor "para".
-        // YDR_CLOUD_SOFT controla o quanto comprime; menor = mais dura.
-        const float YDR_CLOUD_KNEE = 0.9;
-        const float YDR_CLOUD_SOFT = 0.6;
-        float cloudPeak = max(max(cloudColor.r, cloudColor.g), cloudColor.b);
-        if (cloudPeak > YDR_CLOUD_KNEE) {
-            float cloudCompressed = YDR_CLOUD_KNEE + YDR_CLOUD_SOFT
-                * log(1.0 + (cloudPeak - YDR_CLOUD_KNEE) / YDR_CLOUD_SOFT);
-            cloudColor *= cloudCompressed / cloudPeak;
-        }
-
-        #ifdef YDREAM_CLOUD_UPPER
-        cloudColor *= mix(1.0, CLOUD_UPPER_BRIGHTNESS, firstLayerUpper);
-        #endif
-
-        float horizonBleed = (1.0 - smoothstep(0.03, 0.32, eyeDirection.y)) * 0.55 * belowLayer * (1.0 - interiorMask);
-        cloudColor = mix(cloudColor, blockColor * 1.15 + cloudColor * 0.15, horizonBleed);
-
-        float nightCloudSheer = 1.0 - 0.34 * (1.0 - smoothstep(-0.18, 0.02, sunElevation)) * (1.0 - cloud_value) * (1.0 - getAltitudeRain());
-        
-        cloudCoverage = clamp(cloud_value * nightCloudSheer * horizonFade, 0.0, 1.0);
-        
-        cloudCoverage *= distanceFade;
-        cloudColor *= atmosphereFade;
-        
-        float cameraInCloud = interiorMask;
-        cloudCoverage = mix(cloudCoverage, 1.0, cameraInCloud);
-
-        blockColor = mix(blockColor, cloudColor, cloudCoverage);
     } else {
+        tEnterLower = 0.0; tExitLower = 0.0; tEnterUpper = 0.0; tExitUpper = 0.0;
+    }
+    // Camera inside a deck and looking along it (near-horizontal ray): there
+    // is no plane intersection, so march from the camera to the far bound.
+    if (base_pos.y > CLOUD_PLANE && base_pos.y < CLOUD_LOWER_TOP_Y && abs(eyeDirection.y) <= 0.0001) {
+        tEnterLower = 0.0; tExitLower = CLOUD_MARCH_MAX; lenLower = CLOUD_MARCH_MAX;
+    }
+    #ifdef YDREAM_CLOUD_UPPER
+    if (base_pos.y > CLOUD_UPPER_BASE_Y && base_pos.y < CLOUD_UPPER_TOP_Y && abs(eyeDirection.y) <= 0.0001) {
+        tEnterUpper = 0.0; tExitUpper = CLOUD_MARCH_MAX; lenUpper = CLOUD_MARCH_MAX;
+    }
+    #endif
+
+    // A grazing ray can stay inside the thin upper deck for many thicknesses;
+    // cap its span there so the step stays below the cloud feature scale.
+    bool upperClipped = false;
+    #ifdef YDREAM_CLOUD_UPPER
+    float upperSpanMax = CLOUD_UPPER_THICKNESS_Y * CLOUD_UPPER_SPAN;
+    if (lenUpper > upperSpanMax) {
+        tExitUpper = tEnterUpper + upperSpanMax;
+        lenUpper = upperSpanMax;
+        upperClipped = true;
+    }
+    #endif
+
+    bool lowerValid = lenLower > 0.001;
+    bool upperValid = lenUpper > 0.001;
+
+    // Camera inside a cloud (fogging the view): use the real 3D density at
+    // the camera, not just the XZ column. In a gap, or above the actual
+    // eroded top of the column, there is no whiteout.
+    float camDensity = cloud_density_at(base_pos, umbralLower, umbralUpper, true);
+    float interiorMask = smoothstep(0.08, 0.45, camDensity);
+
+    if (!lowerValid && !upperValid) {
         if (interiorMask > 0.0) {
             cloudCoverage = interiorMask;
+            cloudDistance = 8.0;
             blockColor = mix(blockColor, cloudColor * CLOUD_BRIGHTNESS, cloudCoverage);
         }
+        return blockColor;
     }
 
+    // Push the data past the layer ends so samples at the boundary have
+    // density, and blend the result over the scene by (1 - transmittance).
+    float cosTheta = dot(eyeDirection, lightDir);
+    float phase = cloud_phase(cosTheta);
+
+    vec3 accumLight = vec3(0.0);
+    float transmittance = 1.0;
+    float cloudCoverageRaw = 0.0;
+    float weightedDist = 0.0;
+    bool lowerFirst = !upperValid || !lowerValid || tEnterLower <= tEnterUpper;
+
+    // Upper-deck bounds live in locals so the density calls compile when the
+    // upper layer is off (End/Nether/other dimensions).
+    float upperBaseY = 0.0;
+    float upperTopY = 0.0;
+    #ifdef YDREAM_CLOUD_UPPER
+        upperBaseY = CLOUD_UPPER_BASE_Y;
+        upperTopY = CLOUD_UPPER_TOP_Y;
+    #endif
+
+    int passCount = (lowerValid && upperValid) ? 2 : 1;
+
+    for (int pass = 0; pass < passCount; pass++) {
+        #ifdef YDREAM_CLOUD_UPPER
+        bool useUpper = upperValid && (!lowerValid || (passCount == 2 && ((pass == 0) ? !lowerFirst : lowerFirst)));
+        #else
+        bool useUpper = false;
+        #endif
+        float tA = tEnterLower;
+        float tB = tExitLower;
+        if (useUpper) {
+            tA = tEnterUpper;
+            tB = tExitUpper;
+        }
+        if (!useUpper && !lowerValid) continue;
+
+        float span = tB - tA;
+        if (span <= 0.001) continue;
+
+        float layerTop = CLOUD_LOWER_TOP_Y;
+        float layerBase = CLOUD_PLANE;
+        #ifdef YDREAM_CLOUD_UPPER
+        if (useUpper) { layerTop = upperTopY; layerBase = upperBaseY; }
+        #endif
+        float layerHeight = max(layerTop - layerBase, 1.0);
+
+        // Sample count follows the path/height ratio: when a shallow ray stays
+        // inside the deck for many thicknesses, the same 10 samples would step
+        // over whole puffs and reveal the LOD terrain behind the upper deck.
+        // Only the upper deck adapts; cap keeps grazing pixels affordable.
+        int segSamples = samples;
+        #ifdef YDREAM_CLOUD_UPPER
+        if (useUpper) {
+            int need = int(ceil(span / max(layerHeight * 0.25, 1.0)));
+            if (need > 64) need = 64;
+            if (need > segSamples) segSamples = need;
+        }
+        #endif
+        if (segSamples < 4) segSamples = 4;
+        if (segSamples > 96) segSamples = 96;
+
+        // The upper deck is optically thicker than its geometric profile
+        // alone, so its puffs read as solid clouds instead of a veil.
+        float densScale = 1.0;
+        #ifdef YDREAM_CLOUD_UPPER
+        if (useUpper) densScale = CLOUD_UPPER_DENSITY * 3.0;
+        #endif
+
+        // Fractional dither over the step: this is what TAA averages out.
+        float jitter = fract(dither + 0.5);
+
+        for (int i = 0; i < segSamples; i++) {
+            float f = (float(i) + jitter) / float(segSamples);
+            // Pack samples near the camera for grazing rays; power 1 is
+            // uniform for steep ones.
+            float fDist = mix(f, pow(f, CLOUD_STEP_POW), clamp(1.0 - abs(eyeDirection.y) * 1.5, 0.0, 1.0));
+            float t = tA + span * fDist;
+            vec3 p = base_pos + eyeDirection * t;
+            float stepLen = span / float(segSamples) * mix(1.0, CLOUD_STEP_POW * pow(max(f, 0.001), CLOUD_STEP_POW - 1.0), clamp(1.0 - abs(eyeDirection.y) * 1.5, 0.0, 1.0));
+            stepLen = min(stepLen, span);
+
+            float dens = cloud_density_layer(p, cloud_column(p.xz, umbralLower, false), CLOUD_PLANE, CLOUD_LOWER_TOP_Y, 0.0, true);
+            #ifdef YDREAM_CLOUD_UPPER
+            if (useUpper) {
+                dens = cloud_density_layer(p, cloud_column(p.xz, umbralUpper, true), upperBaseY, upperTopY, 0.0, true);
+            }
+            #endif
+            dens *= densScale;
+            if (dens <= 0.001) continue;
+
+            // Light march toward the sun: self-shadowing inside the same
+            // column, plus the upper deck shadowing the lower one.
+            float sunDepth = 0.0;
+            if (lightDir.y > 0.02) {
+                float toSunTop = (layerTop - p.y) / lightDir.y;
+                float cap = min(toSunTop, 300.0);
+                const int LIGHT_STEPS = 4;
+                for (int j = 0; j < LIGHT_STEPS; j++) {
+                    float fj = (float(j) + 0.5) / float(LIGHT_STEPS);
+                    vec3 lp = p + lightDir * (cap * fj);
+                    if (lp.y < layerBase) break;
+                    float ld = cloud_density_layer(lp, cloud_column(lp.xz, umbralLower, false), CLOUD_PLANE, CLOUD_LOWER_TOP_Y, 0.0, false);
+                    #ifdef YDREAM_CLOUD_UPPER
+                    if (useUpper) {
+                        ld = cloud_density_layer(lp, cloud_column(lp.xz, umbralUpper, true), upperBaseY, upperTopY, 0.0, false);
+                    }
+                    #endif
+                    sunDepth += ld * densScale * (cap / float(LIGHT_STEPS));
+                }
+                #ifdef YDREAM_CLOUD_UPPER
+                // The upper deck shadows the lower one when the sun is above it.
+                if (!useUpper && CLOUD_UPPER_BASE_Y > p.y) {
+                    float tUp = (CLOUD_UPPER_BASE_Y - p.y) / lightDir.y;
+                    if (tUp > 0.0 && tUp < 9000.0) {
+                        vec3 upEntry = p + lightDir * tUp;
+                        float upTopT = (CLOUD_UPPER_TOP_Y - p.y) / lightDir.y;
+                        float upLen = min(upTopT - tUp, 400.0);
+                        if (upLen > 0.0) {
+                            // 2 taps through the upper deck along the sun ray.
+                            float u0 = cloud_density_layer(upEntry, cloud_column(upEntry.xz, umbralUpper, true), CLOUD_UPPER_BASE_Y, CLOUD_UPPER_TOP_Y, 0.0, false);
+                            vec3 upMid = p + lightDir * (tUp + upLen * 0.5);
+                            float u1 = cloud_density_layer(upMid, cloud_column(upMid.xz, umbralUpper, true), CLOUD_UPPER_BASE_Y, CLOUD_UPPER_TOP_Y, 0.0, false);
+                            sunDepth += (u0 + u1) * 0.5 * upLen * CLOUD_UPPER_DENSITY * 3.0;
+                        }
+                    }
+                }
+                #endif
+            }
+
+            // Sun is the real light source: the light march gives the
+            // top-lit/bottom-dark gradient and the internal self-shadow;
+            // darkCloudColor is the sky fill that keeps the shadow side
+            // readable. The phase term drives the silver lining near the sun.
+            float sunTrans = exp(-sunDepth * CLOUD_SUN_EXTINCTION * CLOUD_SHADOW_STRENGTH);
+            float multi = mix(sunTrans, pow(sunTrans, 0.35), 0.50);
+            float sunUp = smoothstep(0.0, 0.10, lightDir.y);
+            float relY = clamp((p.y - layerBase) / layerHeight, 0.0, 1.0);
+            float skyFill = mix(0.45, 1.0, smoothstep(0.0, 0.85, relY));
+            float heightSun = mix(0.55, 1.0, smoothstep(0.0, 0.90, relY));
+            float scatter = clamp(multi * (0.65 + 3.0 * phase), 0.0, 1.9) * sunUp;
+            vec3 sampleColor = darkCloudColor * (0.55 + 0.55 * skyFill)
+                + cloudColor * (scatter * heightSun * 0.95);
+            sampleColor += cloudColor * (pow(max(cosTheta, 0.0), 12.0) * 0.35 * multi * sunUp);
+
+            // If the span cap stopped the ray while the deck is still visible,
+            // dissolve the tail into the sky so the cap is not a band.
+            float endFade = 1.0;
+            #ifdef YDREAM_CLOUD_UPPER
+            if (useUpper && upperClipped) {
+                endFade = 1.0 - smoothstep(0.70, 1.0, fDist);
+            }
+            #endif
+            float stepDens = dens * stepLen * CLOUD_EXTINCTION * mix(1.0, RAIN_CLOUD_DENSITY, pow(clamp(rainStrength, 0.0, 1.0), 0.8) * 0.6);
+            float stepTrans = exp(-stepDens);
+            float alpha = (1.0 - stepTrans) * endFade;
+
+            accumLight += transmittance * alpha * sampleColor;
+            cloudCoverageRaw += transmittance * alpha;
+            weightedDist += transmittance * alpha * t;
+            transmittance *= stepTrans;
+
+            if (transmittance < 0.02) break;
+        }
+        if (transmittance < 0.02) break;
+    }
+
+    float cloudOpacity = clamp(1.0 - transmittance, 0.0, 1.0);
+    if (cloudOpacity <= 0.0005) {
+        if (interiorMask > 0.0) {
+            cloudCoverage = interiorMask;
+            cloudDistance = 8.0;
+            blockColor = mix(blockColor, cloudColor * CLOUD_BRIGHTNESS, cloudCoverage);
+        }
+        return blockColor;
+    }
+
+    vec3 cloudResult = accumLight / max(cloudOpacity, 0.001);
+    // Transmittance-weighted mean hit distance. The TAA reprojection uses it
+    // as the depth of the cloud pixel, so translation parallax is right.
+    cloudDistance = weightedDist / max(cloudCoverageRaw, 0.001);
+
+    // Night density: thin cloud is dimmer against the bright moon sky.
+    float nightCloudSheer = 1.0 - 0.34 * (1.0 - smoothstep(-0.18, 0.02, sunElevation)) * (1.0 - cloudOpacity) * (1.0 - getAltitudeRain());
+    // The ray ends at CLOUD_MARCH_MAX (inside a deck / grazing ray), so the hit
+    // distance, not the entry, must dissolve the far end into the sky.
+    float marchFade = 1.0 - smoothstep(CLOUD_MARCH_MAX * CLOUD_MARCH_FADE, CLOUD_MARCH_MAX, cloudDistance);
+    cloudCoverage = clamp(cloudOpacity * nightCloudSheer * marchFade, 0.0, 1.0);
+    if (maxDist > 1e8) cloudCoverage = clamp(cloudOpacity * marchFade, 0.0, 1.0);
+
+    // Aerial perspective: distant cloud fades toward the sky colour already in
+    // blockColor, which is what dissolves the far edge into the horizon haze.
+    float aerial = 1.0 - exp(-cloudDistance / CLOUD_AERIAL_DISTANCE);
+    cloudResult = mix(cloudResult, blockColor, clamp(aerial, 0.0, 0.85) * (maxDist > 1e8 ? 0.0 : 1.0));
+
+    cloudResult *= CLOUD_BRIGHTNESS * atmosphereFade;
+
+    cloudCoverage = mix(cloudCoverage, 1.0, interiorMask);
+    blockColor = mix(blockColor, cloudResult, cloudCoverage);
     return blockColor;
 }

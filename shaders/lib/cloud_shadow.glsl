@@ -12,27 +12,24 @@ float cloud_shadow_amount(vec3 worldPos, vec3 lightDir) {
     float t = (CLOUD_SHADOW_PLANE_CENTER - worldPos.y) / max(lightDir.y, 0.15);
     vec2 pos = worldPos.xz + lightDir.xz * t;
 
-    // Mesmo campo filtrado que define o topo visível das nuvens.
-    float noiseValue = cloud_height_field(pos);
+    float umbral = cloud_daily_umbral() / CLOUD_DENSITY;
 
-    // Mantém a mesma lógica do volumetric_clouds_vertex para alinhar as aberturas
-    float umbral = cloud_daily_umbral();
-    umbral /= CLOUD_DENSITY;
-
-    float coverage = smoothstep(umbral, umbral + 0.14, noiseValue);
+    // Same soft column coverage the sky march uses, so the openings on the
+    // ground line up with the openings in the cloud layer.
+    float coverage = cloud_coverage_at(pos, umbral, false);
     #ifdef YDREAM_CLOUD_UPPER
-        float upperPlaneY = CLOUD_UPPER_MID_Y;
+        float upperPlaneY = CLOUD_UPPER_BASE_Y;
         float tUpper = (upperPlaneY - worldPos.y) / max(lightDir.y, 0.15);
         if (tUpper > 0.0) {
             vec2 upperPos = worldPos.xz + lightDir.xz * tUpper;
-            vec3 upperCol = cloud_column_field(upperPos);
-            float upperCov = clamp(upperCol.z * CLOUD_UPPER_DENSITY, 0.0, 1.0) * 0.75;
+            float upperCov = cloud_coverage_at(upperPos, cloud_upper_umbral() / CLOUD_DENSITY, true)
+                * CLOUD_UPPER_DENSITY * 0.75;
             coverage = max(coverage, upperCov);
         }
     #endif
-    float amount = coverage * (float(CLOUD_GROUND_SHADOWS) * 0.01) * smoothstep(0.08, 0.30, lightDir.y);
+    float amount = coverage * (float(CLOUD_GROUND_SHADOWS) * 0.01) * 1.6 * smoothstep(0.02, 0.22, lightDir.y);
 
-    return clamp(amount, 0.0, 1.0);
+    return clamp(amount, 0.0, 0.9);
 }
 #endif
 

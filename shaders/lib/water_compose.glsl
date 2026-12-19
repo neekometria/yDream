@@ -88,12 +88,13 @@ vec3 ydr_water_compose(
             // ser a mesma do ceu de cima.
             #ifdef YDR_WATER_WINDOW_CLOUDS
                 float windowCloudCoverage;
+                float windowCloudDistance;
                 transmittedSky = max(get_cloud(windowWorldDir,
                     transmittedSky, 0.0, rDither(gl_FragCoord.xy), cameraPosition,
                     int(CLOUD_STEPS_AVG * 0.5), umbral, cloudColor, darkCloudColor,
                     normalize((gbufferModelViewInverse * vec4(sunPosition, 0.0)).xyz) *
                         mix(-1.0, 1.0, step(0.5, dayNightMix)), 1e9, 1.0,
-                    windowCloudCoverage), vec3(0.0));
+                    windowCloudCoverage, windowCloudDistance), vec3(0.0));
             #endif
 
             // gaux4 so carrega ceu: sem isto a janela escondia o terreno acima

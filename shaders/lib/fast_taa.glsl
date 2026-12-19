@@ -119,6 +119,7 @@ void taa_resolve(
     bool previousValid,
     float historyAge,
     float viewDistance,
+    float cloudMask,
     out vec3 outLinear,
     out vec3 outHistory,
     out float outAge
@@ -172,6 +173,11 @@ void taa_resolve(
     // em objetos que se movem. 0.85 perto / 1.10 longe mantém a resposta rápida
     // onde o usuário percebe mais detalhe e um pouco mais de estabilidade longe.
     float gamma = mix(0.85, 1.10, taa_linear_step(0.25, 1.0, distanceFactor));
+    // A marcha de nuvens é ruidosa por construção (dither + pasos): o
+    // histórico precisa continuar válido entre frames para o ruído virar
+    // gradiente suave. Sem alargar o clip, o AABB rejeitava o histórico e o
+    // dither ficava visível como pontilhado.
+    gamma = mix(gamma, 2.2, clamp(cloudMask * 2.5, 0.0, 1.0));
 
     minColor = max(minColor, mu - gamma * sigma);
     maxColor = min(maxColor, mu + gamma * sigma);
@@ -202,6 +208,9 @@ void taa_resolve(
         // fica preso em ~0.05/0.10), e a resposta fica lenta. mix(0.15, 0.08)
         // corresponde a ~7 frames perto e ~13 longe, mais responsivo.
         float blendWeight = mix(0.15, 0.08, distanceFactor);
+        // Nuvens acumulam mais frames (peso menor) para suprimir o ruído da
+        // marcha sem borrar o contorno.
+        blendWeight = mix(blendWeight, 0.06, clamp(cloudMask * 2.0, 0.0, 1.0));
         float alpha = max(1.0 / pixelAge, blendWeight);
 
 #if AA_MODE == 5

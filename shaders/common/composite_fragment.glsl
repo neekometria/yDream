@@ -259,6 +259,7 @@ float ydr_waterline_band(vec2 uv) {
 
 void main() {
     float cloudCoverage = 0.0;
+    float cloudDistance = 0.0;
     vec2 sceneUV = texcoord;
     #if defined NETHER
         // N2 Miragem Termica: desloca somente a cena opaca perto de lava,
@@ -343,7 +344,7 @@ void main() {
                 #if defined NORTHSTAR_MARS
                     northstarCloudUmbral = max(umbral, 0.84 - 0.34 * clamp(NORTHSTAR_MARS_CLOUD_DENSITY, 0.05, 0.50));
                 #endif
-                blockColor.rgb = get_cloud(cloudEyeDirection, blockColor.rgb, cloudBright, cloudDither, cameraPosition, CLOUD_STEPS_AVG, northstarCloudUmbral, cloudColor, darkCloudColor, cloudLightDir, sceneDist, atmosphereFade, cloudCoverage);
+                blockColor.rgb = get_cloud(cloudEyeDirection, blockColor.rgb, cloudBright, cloudDither, cameraPosition, CLOUD_STEPS_AVG, northstarCloudUmbral, cloudColor, darkCloudColor, cloudLightDir, sceneDist, atmosphereFade, cloudCoverage, cloudDistance);
             #endif
         #endif
     }
@@ -804,11 +805,13 @@ if(isEyeInWater != 2 && d < 0.9999) {
         bloomOut /= 1.0 + max(max(bloomOut.r, bloomOut.g), bloomOut.b) * 0.16;
         gl_FragData[0] = vec4(bloomOut * (bloomWeight * 0.62), 1.0);
         gl_FragData[1] = blockColor;
-        gl_FragData[2] = vec4(cloudCoverage, 0.0, 0.0, 1.0);
+        // g = hit distance normalized by CLOUD_REPROJECT_RANGE, read by the
+        // TAA reprojection so cloud pixels move with the real cloud depth.
+        gl_FragData[2] = vec4(cloudCoverage, clamp(cloudDistance / CLOUD_REPROJECT_RANGE, 0.0, 1.0), 0.0, 1.0);
     #else
         blockColor = clamp(blockColor, vec4(0.0), vec4(vec3(50.0), 1.0));
         /* RENDERTARGETS: 1,6 */
         gl_FragData[0] = blockColor;
-        gl_FragData[1] = vec4(cloudCoverage, 0.0, 0.0, 1.0);
+        gl_FragData[1] = vec4(cloudCoverage, clamp(cloudDistance / CLOUD_REPROJECT_RANGE, 0.0, 1.0), 0.0, 1.0);
     #endif
 }

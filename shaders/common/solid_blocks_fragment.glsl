@@ -33,6 +33,7 @@ uniform int dhRenderDistance;
 
 #ifdef GBUFFER_WEATHER
 uniform sampler2D ydRainTex;
+#include "/lib/mythic_common.glsl"
 #endif
 
 #if defined GBUFFER_ENTITIES
@@ -348,12 +349,21 @@ void main() {
         blockColor = texture2D(ydRainTex, pomUV);
     }
     // Usa a altura do próprio fragmento para a chuva sumir dentro da camada
-    // superior de nuvens, em vez de pela altitude da câmera.
-    float rainAltitudeFade = 1.0 - smoothstep(RAIN_FADE_START_Y, RAIN_FADE_END_Y, terrainWorldY);
+    // superior de nuvens, em vez de pela altitude da câmera. Células de chuva
+    // (ruído espacial) fazem o topo e a base da coluna variarem em XZ e com a
+    // intensidade, então o limite deixa de ser um plano horizontal.
+    float rainIntensity = clamp(rainStrength, 0.0, 1.0);
+    float rainHeight = RAIN_FADE_END_Y - RAIN_FADE_START_Y;
+    float cellA = ydNoise3(vec3(terrainWorldPos.xz * 0.0022 + frameTimeCounter * 0.02, 3.1));
+    float cellB = ydNoise3(vec3(terrainWorldPos.xz * 0.0075 - frameTimeCounter * 0.05, 7.7));
+    float rainBump = (cellA * 0.7 + cellB * 0.3) - 0.5;
+    float rainTop = RAIN_FADE_START_Y + rainHeight * (mix(0.55, 1.0, rainIntensity) + rainBump * 0.30);
+    float rainBottom = RAIN_FADE_START_Y - rainHeight * (0.12 + 0.16 * rainIntensity + rainBump * 0.22);
+    float rainAltitudeFade = 1.0 - smoothstep(rainBottom, rainTop, terrainWorldY);
     if (rainAltitudeFade <= 0.0) {
         discard;
     }
-    blockColor.a *= 0.42 * RAIN_OPACITY * rainAltitudeFade;
+    blockColor.a *= 0.42 * RAIN_OPACITY * rainAltitudeFade * mix(0.35, 1.0, rainIntensity);
     blockColor.rgb *= vec3(0.86, 0.93, 1.0);
     #endif
 

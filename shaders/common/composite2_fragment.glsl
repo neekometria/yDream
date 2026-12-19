@@ -45,6 +45,9 @@ uniform sampler2D colortex1;
     uniform sampler2D colortex3;
     uniform int frameCounter;
     uniform int isEyeInWater;
+    #ifdef YDREAM_CLOUD_PASS
+        uniform sampler2D colortex6;
+    #endif
 #endif
 
 #ifdef YDREAM_C2_DEPTH
@@ -104,11 +107,21 @@ varying vec2 texcoord;
         return -c2_view_from_depth(projInv, c2_ndc_unjittered(uv), depth).z;
     }
 
-    vec2 c2_previous_uv(vec2 ndc, float depth, float isLod, float isSky) {
+    vec2 c2_previous_uv(vec2 ndc, float depth, float isLod, float isSky, float cloudDist) {
         if (isSky > 0.5) {
             vec4 dirClip = gbufferProjectionInverse * vec4(ndc, 1.0, 1.0);
             vec3 viewDir = normalize(dirClip.xyz / dirClip.w);
             vec3 worldDir = mat3(gbufferModelViewInverse) * viewDir;
+            // Cloud pixels live at a finite distance (written to colortex6.g
+            // by get_cloud), so translation matters: project the actual 3D
+            // cloud hit through the previous camera. Clear sky stays
+            // rotation-only (infinitely far).
+            if (cloudDist > 0.0) {
+                vec3 prevPos = cameraPosition + worldDir * cloudDist - previousCameraPosition;
+                vec4 prevClip = gbufferPreviousProjection * (gbufferPreviousModelView * vec4(prevPos, 1.0));
+                if (abs(prevClip.w) < 1e-6) return vec2(-10.0);
+                return prevClip.xy / prevClip.w * 0.5 + 0.5;
+            }
             vec3 prevDir = mat3(gbufferPreviousModelView) * worldDir;
             vec4 prevClip = gbufferPreviousProjection * vec4(prevDir, 0.0);
             if (abs(prevClip.w) < 1e-6) return vec2(-10.0);
@@ -166,9 +179,21 @@ void main() {
         #endif
     }
 
+    float cloudMask = 0.0;
+    float cloudDist = 0.0;
+    #if defined YDREAM_CLOUD_PASS
+        if (isSky > 0.5 && isEyeInWater == 0) {
+            vec2 cloudData = texture2DLod(colortex6, texcoord, 0.0).rg;
+            cloudMask = cloudData.r;
+            // Only pixels that actually have cloud reproject at a finite
+            // distance; clear sky stays rotation-only.
+            if (cloudMask > 0.01) cloudDist = cloudData.g * CLOUD_REPROJECT_RANGE;
+        }
+    #endif
+
     vec2 currentUnjitteredUV = texcoord - 0.5 * taaOffset;
     vec2 currentUnjitteredNDC = c2_ndc_unjittered(texcoord);
-    vec2 previousUnjitteredUV = c2_previous_uv(currentUnjitteredNDC, motionDepth, motionLod, isSky);
+    vec2 previousUnjitteredUV = c2_previous_uv(currentUnjitteredNDC, motionDepth, motionLod, isSky, cloudDist);
     vec2 motion = previousUnjitteredUV - currentUnjitteredUV;
     vec2 previousUV = previousUnjitteredUV + 0.5 * taaOffsetPrevious;
 
@@ -207,7 +232,7 @@ void main() {
     vec3 outHistory;
     float outAge;
 
-    taa_resolve(blockColor.rgb, texcoord, previousUV, previousValid, historyAge, motionDistance, outLinear, outHistory, outAge);
+    taa_resolve(blockColor.rgb, texcoord, previousUV, previousValid, historyAge, motionDistance, cloudMask, outLinear, outHistory, outAge);
 
     /* DRAWBUFFERS:13 */
     #if YDREAM_TAA_DEBUG == 0

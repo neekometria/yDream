@@ -1186,6 +1186,38 @@
 // shadows follow the shape that is actually drawn in the sky.
 #define CLOUD_DETAIL_WEIGHT (0.18 * CLOUD_DETAIL_STRENGTH)
 
+// Volumetric cloud march. The density is integrated with emission/absorption
+// (Beer-Lambert), so these are physical scales rather than look knobs:
+//   CLOUD_EXTINCTION     optical depth per block of full density
+//   CLOUD_SUN_EXTINCTION same, along the light ray (a bit higher: the sun path
+//                        crosses more of the same column than the view path)
+//   CLOUD_EROSION_*      3D billows that break the silhouette and the top
+//   CLOUD_MARCH_MAX      farthest march distance; past it the cloud is already
+//                        blended into the sky by CLOUD_AERIAL_DISTANCE
+#define CLOUD_EROSION_SCALE (CLOUD_NOISE_SCALE * 3.0)
+#define CLOUD_EROSION_AMOUNT (0.55 * CLOUD_DETAIL_STRENGTH)
+#define CLOUD_EXTINCTION 0.022
+#define CLOUD_SUN_EXTINCTION 0.026
+#define CLOUD_MARCH_MAX 14000.0
+// Fraction of CLOUD_MARCH_MAX where the ray result starts fading to sky, so the
+// cap never becomes a visible band when the camera is inside a deck.
+#define CLOUD_MARCH_FADE 0.60
+// Longest path a grazing ray may travel inside the thin upper deck, in deck
+// thicknesses. The lower deck gets the full CLOUD_MARCH_MAX; the upper deck is
+// sampled densely over this shorter span instead of sparsely over 14 km.
+#define CLOUD_UPPER_SPAN 16.0
+// Step distribution: t = tEnter + span * pow(f, p). p > 1 packs samples near
+// the camera, where a grazing ray crosses the whole layer.
+#define CLOUD_STEP_POW 1.6
+#define CLOUD_AERIAL_DISTANCE 7000.0
+// Normalization range for the per-pixel cloud hit distance written to
+// colortex6.g and read by the TAA reprojection (must cover CLOUD_MARCH_MAX).
+#define CLOUD_REPROJECT_RANGE 16000.0
+// Henyey-Greenstein forward lobe and how much of it replaces the isotropic
+// phase. The lobe is what makes the silver lining exist at all.
+#define CLOUD_PHASE_G 0.65
+#define CLOUD_PHASE_STRENGTH 0.75
+
 #if CLOUD_GROUND_SHADOWS > 0 && V_CLOUDS != 0 && !defined THE_END && !defined NETHER && !defined UNKNOWN_DIM
     #define CLOUD_SHADOWS_ON
 #endif
@@ -1600,7 +1632,7 @@
     #define PERF_PCT 45
 #endif
 
-#define PERF_STEPS(n, slider) max(1, ((n) * PERF_PCT * (slider) + 5000) / 10000)
+#define PERF_STEPS(n, slider) int(max(1.0, floor((float(n) * float(PERF_PCT) * float(slider) + 5000.0) / 10000.0)))
 
 #if PERFORMANCE_MODE >= 2 && YDREAM_QUALITY != 5
     #define BLOOM_SAMPLES min(YDREAM_BLOOM_SAMPLES, 2.0)

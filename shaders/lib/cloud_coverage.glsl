@@ -57,16 +57,33 @@ float cloud_daily_coverage() {
 #endif
 }
 
+// Raw field threshold for a target sky coverage. Measured from the mixed
+// cloud field (mean ~0.49, std ~0.11) at coverage quantiles, so a target of
+// 30% covers about 30% of the sky instead of saturating.
+float cloud_threshold_from_coverage(float coverage) {
+    coverage = clamp(coverage, 0.0, 1.0);
+    if (coverage < 0.25) return mix(0.72, 0.585, coverage / 0.25);
+    if (coverage < 0.50) return mix(0.585, 0.484, (coverage - 0.25) / 0.25);
+    if (coverage < 0.75) return mix(0.484, 0.415, (coverage - 0.50) / 0.25);
+    return mix(0.415, 0.27, (coverage - 0.75) / 0.25);
+}
+
+// Rain closes the sky: the field threshold drops toward the bottom of the
+// noise range, so the same field used by sky and shadows becomes overcast.
+float cloud_rain_close() {
+    // Gradual over the whole intensity range: the old 0.05..0.45 window
+    // saturated both decks at moderate rain with no further growth.
+    return pow(clamp(rainStrength, 0.0, 1.0), 0.8);
+}
+
 // Cloud field threshold before CLOUD_DENSITY, shared by get_cloud and the
-// cloud shadows. The curve is calibrated to the noise texture so the target
-// percentage is close to the covered sky fraction.
+// cloud shadows.
 float cloud_daily_umbral() {
 #if CLOUD_DAILY_VARIATION == 1
-    float coverage = cloud_daily_coverage();
-    float x = clamp(1.0 - coverage / 0.62, 0.0, 1.0);
-    return 0.99 * x * x;
+    float t = cloud_threshold_from_coverage(cloud_daily_coverage());
 #else
-    return CLOUD_BASE_UMBRAL;
+    float t = cloud_threshold_from_coverage(clamp(0.62 / CLOUD_SPARSITY, 0.0, 1.0));
 #endif
+    return mix(t, 0.08, cloud_rain_close());
 }
 #endif

@@ -29,7 +29,8 @@ uniform mat4 gbufferModelView;
 #endif
 
 #if defined CLOUD_SHADOWS_ON && DH_CLOUD_SHADOWS == 1 && !defined NETHER && !defined THE_END
-uniform sampler2D gaux2;
+uniform sampler2D ydCloudNoise;
+#define YDREAM_CLOUD_NOISE_TEX ydCloudNoise
 uniform int worldTime;
 uniform int worldDay;
     #if DH_TERRAIN_NORMALS != 1
@@ -188,11 +189,13 @@ void main() {
     }
     #endif
 
+    float cloudShade = 0.0;
     #if defined CLOUD_SHADOWS_ON && DH_CLOUD_SHADOWS == 1 && !defined NETHER && !defined THE_END
         if (dhSpecialLight < 0.5) {
             vec3 sunDirWorld = normalize((gbufferModelViewInverse * vec4(sunPosition, 0.0)).xyz);
             vec3 cloudLightDir = sunDirWorld * mix(-1.0, 1.0, step(0.5, dayNightMix));
-            directStrength *= 1.0 - cloud_shadow_amount(position.xyz + cameraPosition, cloudLightDir);
+            cloudShade = cloud_shadow_amount(position.xyz + cameraPosition, cloudLightDir);
+            directStrength *= 1.0 - cloudShade;
         }
     #endif
 
@@ -230,7 +233,7 @@ void main() {
     #endif
 
     vec3 realLight =
-        omniLight +
+        omniLight * (1.0 - cloudShade * 0.35) +
         (shadowValue * directLightColor * directStrength) * (1.0 - (terrainRain * 0.55)) +
         finalCandleColor;
 
