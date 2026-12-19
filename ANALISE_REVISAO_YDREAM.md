@@ -95,3 +95,65 @@ toda perto da borda. Removido `rayMaxDist` (volta o limite `maxDist`), removido 
   `dh_water` OK; `dh_terrain` mantém só os erros pré-existentes de macro.
 - **Não testado em jogo:** visual dos espinhos, opacidade do interior da nuvem
   sobre DH, textura de chuva e camada superior sob chuva.
+
+## 7. Ciclo das nuvens (Fases 0–6) — base/topo independentes, horizonte e custo
+
+Plano completo em `PLANEJAMENTO_NUVENS.md`. Resumo de causa/decisão por fase;
+verificação foi estática em todas (sem teste in-game, por instrução).
+
+- **Fase 1 — base e topo independentes.** Causa: um único escalar por coluna
+  expandia a nuvem simetricamente do centro (`surface_inf/sup` com o mesmo
+  `shapedValue`), então toda coluna ocupava a faixa inteira. Correção:
+  `cloud_field_pair_lod`/`cloud_height_pair_with_warp` (`cloud_noise.glsl`)
+  expõem as duas oitavas já amostradas — `.x` campo misto (topo, inalterado),
+  `.y` oitava de detalhe sozinha (espessura) — sem fetch novo; `cloud_column_field`
+  virou `vec4` (`.w` = espessura base superior). Aplicado nos 5 pontos que
+  calculam superfícies (câmera, marcha, marcha de luz, camada superior ×2;
+  auto-sombra segue só no topo, que é o que ela testa) via `cloudSurfaces`:
+  a base pende do topo (`topo - espessura >= 4`), em vez de ancorar no plano
+  médio, que partia a coluna numa altitude fixa; colunas vazias colapsam.
+  shortcut: espessura limitada à faixa nominal, então distâncias de plano seguem válidas.
+- **Fase 2 — perfil vertical suave.** Densidade dentro da coluna deixou de ser
+  laje sólida: peso `0.35 + 0.65*sin(πt)` entre base e topo, nos dois ramos.
+  Erosão de alta frequência pulada (sem teste in-game não há corte calibrável;
+  o topo já usa campo filtrado, §1).
+- **Fase 3 — cor no horizonte.** Causa: termos com `eyeDirection.y`/`view_y_inv`
+  na opacidade e na cor. Correção: alvo de opacidade fixo, sem fator de pitch
+  (a marcha acumula o comprimento real do raio, então o ângulo raso satura
+  sozinho); termo de pitch da cor de baixo virou constante 0.13; o ramo
+  entre-camadas da superior mantém o `step(0, eyeDirection.y)` (não força o
+  gate olhando para baixo entre os decks). **Gate de horizonte revertido para o
+  plano nominal:** usar a superfície local da câmera acendia o fade ao chegar
+  no nível das nuvens e desenhava uma linha no meio da tela separando as cores
+  da nuvem. Restam só usos intencionais de `eyeDirection.y` (fade de horizonte,
+  geometria, termos de vista de cima).
+- **Fase 4 — desempenho (revertida após teste em jogo).** O early-out de coluna
+  vazia abria um buraco circular em volta da câmera ao voar no nível das nuvens
+  (coluna de entrada vazia não implica raio vazio); o cache de warp a cada 4
+  passos causava descontinuidade no campo (faixas/listras). Ambos removidos;
+  passos adaptativos, LOD por distância e meia-resolução seguem pulados e
+  registrados no plano.
+- **Fase 5 — QA estática.** Compilação dos estágios tocados idêntica à baseline
+  da Fase 0 (composite/água limpos; `solid_dh_water` só o `#` solto pré-existente);
+  grep final sem escalar único residual nem early-out/cache de warp; bordas
+  (cobertura 0%/100%, chuva, torres, camada superior, Nether/End/planetas) lidas
+  por construção, caindo em ramos existentes.
+- **Fase 6 — fechamento.** Nenhum slider novo: `CLOUD_INF_SCALE`/`CLOUD_SUP_SCALE`
+  seguem como a exposição do desenho novo (nada em `config.glsl`/
+  `shaders.properties`/lang). Nenhum define de debug deixado para trás.
+
+**Não testado em jogo (Fases 0–6):** forma final das colunas finas/suspensas,
+matiz no horizonte após a normalização nova, custo real por perfil. O que se
+garante por construção: compilação, contratos dos chamadores e invariantes —
+não o julgamento estético.
+
+## 6. Nota sobre sombra de nuvens no DH
+
+`solid_dh_blocks_fragment.glsl` e `solid_dh_water_fragment.glsl` passaram a
+declarar `uniform sampler2D ydCloudNoise`, ligado por
+`customTexture.ydCloudNoise = textures/clouds_natural_512_R_8bit.png` em
+`shaders.properties`. Isso contorna `gaux2` sem binding e `texture.dh_*`
+ignorado. Risco: se esta versão do Iris também ignorar `customTexture` no
+estágio DH (como fez com nomes arbitrários de sampler), a sombra de nuvem no
+LOD volta a não aparecer; o `noisetex` (`texture.noise`) é o fallback garantido,
+mas usa a textura de água e não bate com o padrão do céu.
