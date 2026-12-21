@@ -16,7 +16,7 @@
     uniform vec2 taaOffset;
 #endif
 
-#if SUN_REFLECTION == 1
+#if SUN_REFLECTION == 1 && YDREAM_WATER_REFLECT_ACTIVE
     #if !defined NETHER && !defined THE_END
         float sun_reflection(vec3 reflectedDir) {
             vec3 astroDir = normalize(mix(moonPosition, sunPosition, step(0.5, dayNightMix)));
@@ -76,17 +76,20 @@ vec3 water_shader_dh(
     // regra do water.glsl). Screen UV vem de gl_FragCoord.
     vec2 screenUV = gl_FragCoord.xy * vec2(pixelSizeX, pixelSizeY);
     float surfaceDepth = ydr_water_surface_distance(fragpos);
+    float baseDepth = texture2D(depthtex1, screenUV).r;
     float bedDepth = 1e8;
+    float baseDH = 1.0;
     #ifdef DISTANT_HORIZONS
         float dh = texture2D(dhDepthTex1, screenUV).r;
         if (dh > 0.000001 && dh < 0.999999) {
             bedDepth = ydr_water_linear_depth_dh(dh);
         }
+        baseDH = dh;
+        if (baseDH <= 0.000001) baseDH = texture2D(dhDepthTex0, screenUV).r;
     #endif
     if (bedDepth >= 1e8) {
-        float d = texture2D(depthtex1, screenUV).r;
-        if (d < 0.999999) {
-            bedDepth = ydr_water_linear_depth_standard(d);
+        if (baseDepth < 0.999999) {
+            bedDepth = ydr_water_linear_depth_standard(baseDepth);
         }
     }
     float thickness = ydr_water_surface_thickness(bedDepth, surfaceDepth);
@@ -99,14 +102,15 @@ vec3 water_shader_dh(
     #endif
     vec2 refractUV = clamp(screenUV + offset, vec2(pixelSizeX, pixelSizeY),
         vec2(1.0) - vec2(pixelSizeX, pixelSizeY));
-    float baseDepth = texture2D(depthtex1, screenUV).r;
-    float destinationDepth = texture2D(depthtex1, refractUV).r;
-    bool refractValid = destinationDepth < 0.999999 && destinationDepth >= baseDepth - 0.00005;
+    float destinationDepth = baseDepth;
+    bool refractValid = baseDepth < 0.999999;
+    if (offset.x != 0.0 || offset.y != 0.0) {
+        destinationDepth = texture2D(depthtex1, refractUV).r;
+        refractValid = destinationDepth < 0.999999 && destinationDepth >= baseDepth - 0.00005;
+    }
     float destDHDepth = 1.0;
     #ifdef DISTANT_HORIZONS
-        float baseDH = texture2D(dhDepthTex1, screenUV).r;
-        if (baseDH <= 0.000001) baseDH = texture2D(dhDepthTex0, screenUV).r;
-        destDHDepth = texture2D(dhDepthTex1, refractUV).r;
+        destDHDepth = refractUV == screenUV ? baseDH : texture2D(dhDepthTex1, refractUV).r;
         if (destDHDepth <= 0.000001) destDHDepth = texture2D(dhDepthTex0, refractUV).r;
         if (!refractValid && baseDH > 0.000001 && baseDH < 0.999999) {
             refractValid = destDHDepth > 0.000001 && destDHDepth < 0.999999 &&
@@ -130,7 +134,7 @@ vec3 water_shader_dh(
         thickness, fresnel, visibleSky, lightColor);
 
     if (isEyeInWater == 0) {
-        #if SUN_REFLECTION == 1 && !defined NETHER && !defined THE_END
+        #if SUN_REFLECTION == 1 && !defined NETHER && !defined THE_END && YDREAM_WATER_REFLECT_ACTIVE
             result += vec3(sun_reflection(reflect(normalize(fragpos), normal))) *
                 lightColor * visibleSky * (1.0 - rainStrength) * 0.35;
         #endif

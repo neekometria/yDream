@@ -197,7 +197,7 @@ void main() {
 
     skyColorReflect = xyzToRgb(skyColorReflect);
 
-    #if !defined NETHER && !defined THE_END
+    #if !defined NETHER && !defined THE_END && YDREAM_WATER_REFLECT_ACTIVE
         if(isEyeInWater == 0) {
             vec3 reflectAstro = normalize(mix(moonPosition, sunPosition, step(0.5, dayNightMix)));
             float reflectAlign = max(dot(normalizedReflectWaterVector, reflectAstro), 0.0);
@@ -207,22 +207,17 @@ void main() {
         }
     #endif
 
-    // Nuvens no reflexo: get_cloud do mesmo campo que o ceu e a agua vanilla
-    // usam, entao a nuvem refletida e exatamente a que esta em cima da agua —
-    // nada de gradiente ou mancha. maxDist infinito = sem fade de distancia,
-    // igual ao reflexo da agua vanilla.
-    #if defined CLOUD_REFLECTION && (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NO_CLOUDY_SKY
+    // Nuvens no reflexo: mesmo campo do ceu, amostrado de forma barata (uma
+    // coluna por camada em vez de um raymarch completo por pixel de agua).
+    #if defined YDREAM_WATER_CLOUD_REFLECT && (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NO_CLOUDY_SKY
         umbral = cloud_daily_umbral();
         #include "/src/cloud_palette.glsl"
         if (isEyeInWater == 0) {
-            float reflectCoverage;
-            float reflectDistance;
             vec3 worldReflectDir = normalize(mat3(gbufferModelViewInverse) * reflectWaterVector);
-            vec3 cloudReflect = get_cloud(worldReflectDir, skyColorReflect, 0.0, dither,
-                position.xyz + cameraPosition, int(CLOUD_STEPS_AVG * 0.8), umbral,
-                cloudColor, darkCloudColor,
+            vec3 cloudReflect = get_cloud_reflection(worldReflectDir, skyColorReflect,
+                position.xyz + cameraPosition, umbral, cloudColor, darkCloudColor,
                 normalize((gbufferModelViewInverse * vec4(sunPosition, 0.0)).xyz) *
-                    mix(-1.0, 1.0, step(0.5, dayNightMix)), 1e9, 1.0, reflectCoverage, reflectDistance);
+                    mix(-1.0, 1.0, step(0.5, dayNightMix)));
             skyColorReflect = max(cloudReflect, vec3(0.0));
         }
     #endif

@@ -1,4 +1,4 @@
-#if SUN_REFLECTION == 1
+#if SUN_REFLECTION == 1 && YDREAM_WATER_REFLECT_ACTIVE
     #if !defined NETHER && !defined THE_END
         float sun_reflection(vec3 fragpos, vec2 lmcoord) {
         vec3 astroLightPos = worldTime > 12900 ? moonPosition : sunPosition;
@@ -109,7 +109,7 @@ vec4 cristal_shader_voxy(
 
     color.a = mix(color.a, 1.0, fresnel * .9);
 
-    #if SUN_REFLECTION == 1
+    #if SUN_REFLECTION == 1 && YDREAM_WATER_REFLECT_ACTIVE
         #ifndef NETHER
         #ifndef THE_END
             return color + vec4(

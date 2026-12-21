@@ -12,7 +12,7 @@ float cloud_shadow_amount(vec3 worldPos, vec3 lightDir) {
     float t = (CLOUD_SHADOW_PLANE_CENTER - worldPos.y) / max(lightDir.y, 0.15);
     vec2 pos = worldPos.xz + lightDir.xz * t;
 
-    float umbral = cloud_daily_umbral() / CLOUD_DENSITY;
+    float umbral = cloud_umbral_with_density(cloud_daily_umbral());
 
     // Same soft column coverage the sky march uses, so the openings on the
     // ground line up with the openings in the cloud layer.
@@ -22,7 +22,7 @@ float cloud_shadow_amount(vec3 worldPos, vec3 lightDir) {
         float tUpper = (upperPlaneY - worldPos.y) / max(lightDir.y, 0.15);
         if (tUpper > 0.0) {
             vec2 upperPos = worldPos.xz + lightDir.xz * tUpper;
-            float upperCov = cloud_coverage_at(upperPos, cloud_upper_umbral() / CLOUD_DENSITY, true)
+            float upperCov = cloud_coverage_at(upperPos, cloud_umbral_with_density(cloud_upper_umbral()), true)
                 * CLOUD_UPPER_DENSITY * 0.75;
             coverage = max(coverage, upperCov);
         }

@@ -89,4 +89,11 @@ float cloud_daily_umbral() {
     // instead of one flat 100%-covered slab.
     return mix(t, 0.42, cloud_rain_close());
 }
+
+// CLOUD_DENSITY controls opacity/extinction first; the threshold shift is small
+// and clamped so the field never leaves its useful range (old umbral / density
+// pushed it to 0.99 or below the noise floor at the slider ends).
+float cloud_umbral_with_density(float umbral) {
+    return clamp(umbral - (CLOUD_DENSITY - 1.0) * 0.04, 0.05, 0.84);
+}
 #endif

@@ -32,9 +32,9 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     if (maxDist > 1e8) blockColor.rgb *= clamp(bright + ((dither - .5) * .1), 0.0, 1.0) * .3 + 1.0;
     #endif
 
-    float umbralLower = clamp(umbral / CLOUD_DENSITY, 0.0, 0.99);
+    float umbralLower = cloud_umbral_with_density(umbral);
     #ifdef YDREAM_CLOUD_UPPER
-    float umbralUpper = cloud_upper_umbral() / CLOUD_DENSITY;
+    float umbralUpper = cloud_umbral_with_density(cloud_upper_umbral());
     #else
     float umbralUpper = 1.0;
     #endif
@@ -157,9 +157,11 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
 
         // Both decks share the same optical scale so the lower deck is just
         // as solid as the upper one when the camera is close to it.
-        float densScale = CLOUD_DECK_DENSITY;
+        // CLOUD_DENSITY scales extinction/opacity directly; the threshold shift
+        // in cloud_umbral_with_density stays contained.
+        float densScale = CLOUD_DECK_DENSITY * CLOUD_DENSITY;
         #ifdef YDREAM_CLOUD_UPPER
-        if (useUpper) densScale = CLOUD_UPPER_DENSITY * CLOUD_DECK_DENSITY;
+        if (useUpper) densScale = CLOUD_UPPER_DENSITY * CLOUD_DECK_DENSITY * CLOUD_DENSITY;
         #endif
 
         // Fractional dither over the step: this is what TAA averages out.
@@ -175,10 +177,10 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
             float stepLen = span / float(segSamples) * mix(1.0, CLOUD_STEP_POW * pow(max(f, 0.001), CLOUD_STEP_POW - 1.0), clamp(1.0 - abs(eyeDirection.y) * 1.5, 0.0, 1.0));
             stepLen = min(stepLen, span);
 
-            float dens = cloud_density_layer(p, cloud_column(p.xz, umbralLower, false), CLOUD_PLANE, CLOUD_LOWER_TOP_Y, 0.0, true);
+            float dens = cloud_layer_density(p, CLOUD_PLANE, CLOUD_LOWER_TOP_Y, umbralLower, true);
             #ifdef YDREAM_CLOUD_UPPER
             if (useUpper) {
-                dens = cloud_density_layer(p, cloud_column(p.xz, umbralUpper, true), upperBaseY, upperTopY, 0.0, true);
+                dens = cloud_layer_density(p, upperBaseY, upperTopY, umbralUpper, true);
             }
             #endif
             dens *= densScale;
@@ -195,10 +197,10 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
                     float fj = (float(j) + 0.5) / float(LIGHT_STEPS);
                     vec3 lp = p + lightDir * (cap * fj);
                     if (lp.y < layerBase) break;
-                    float ld = cloud_density_layer(lp, cloud_column(lp.xz, umbralLower, false), CLOUD_PLANE, CLOUD_LOWER_TOP_Y, 0.0, false);
+                    float ld = cloud_layer_density(lp, CLOUD_PLANE, CLOUD_LOWER_TOP_Y, umbralLower, false);
                     #ifdef YDREAM_CLOUD_UPPER
                     if (useUpper) {
-                        ld = cloud_density_layer(lp, cloud_column(lp.xz, umbralUpper, true), upperBaseY, upperTopY, 0.0, false);
+                        ld = cloud_layer_density(lp, upperBaseY, upperTopY, umbralUpper, false);
                     }
                     #endif
                     sunDepth += ld * densScale * (cap / float(LIGHT_STEPS));
@@ -213,10 +215,10 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
                         float upLen = min(upTopT - tUp, 400.0);
                         if (upLen > 0.0) {
                             // 2 taps through the upper deck along the sun ray.
-                            float u0 = cloud_density_layer(upEntry, cloud_column(upEntry.xz, umbralUpper, true), CLOUD_UPPER_BASE_Y, CLOUD_UPPER_TOP_Y, 0.0, false);
+                            float u0 = cloud_layer_density(upEntry, CLOUD_UPPER_BASE_Y, CLOUD_UPPER_TOP_Y, umbralUpper, false);
                             vec3 upMid = p + lightDir * (tUp + upLen * 0.5);
-                            float u1 = cloud_density_layer(upMid, cloud_column(upMid.xz, umbralUpper, true), CLOUD_UPPER_BASE_Y, CLOUD_UPPER_TOP_Y, 0.0, false);
-                            sunDepth += (u0 + u1) * 0.5 * upLen * CLOUD_UPPER_DENSITY * CLOUD_DECK_DENSITY;
+                            float u1 = cloud_layer_density(upMid, CLOUD_UPPER_BASE_Y, CLOUD_UPPER_TOP_Y, umbralUpper, false);
+                            sunDepth += (u0 + u1) * 0.5 * upLen * CLOUD_UPPER_DENSITY * CLOUD_DECK_DENSITY * CLOUD_DENSITY;
                         }
                     }
                 }
@@ -293,4 +295,65 @@ vec3 get_cloud(vec3 eyeDirection, vec3 blockColor, float bright, float dither, v
     cloudCoverage = mix(cloudCoverage, 1.0, interiorMask);
     blockColor = mix(blockColor, cloudResult, cloudCoverage);
     return blockColor;
+}
+
+// Lightweight cloud reflection for water. Samples the same cloud field as the
+// sky at the mid-height of each deck (one coverage column instead of a 12-step
+// march with 4 light taps per step). Water ripples blur the reflection, so the
+// full sky march is wasted GPU work over large ocean surfaces.
+vec3 get_cloud_reflection(vec3 eyeDirection, vec3 blockColor, vec3 base_pos,
+    float umbral, vec3 cloudColor, vec3 darkCloudColor, vec3 lightDir) {
+    if (eyeDirection.y <= 0.0001) return blockColor;
+
+    vec3 accum = vec3(0.0);
+    float transmittance = 1.0;
+    float cosTheta = dot(eyeDirection, lightDir);
+    float phase = cloud_phase(cosTheta);
+    float sunUp = smoothstep(0.0, 0.10, lightDir.y);
+    float umbralLower = cloud_umbral_with_density(umbral);
+    #ifdef YDREAM_CLOUD_UPPER
+        float umbralUpper = cloud_umbral_with_density(cloud_upper_umbral());
+    #endif
+
+    for (int pass = 0; pass < 2; pass++) {
+        bool upper = pass == 1;
+        #ifndef YDREAM_CLOUD_UPPER
+        if (upper) break;
+        #endif
+        float baseY = CLOUD_PLANE;
+        float topY = CLOUD_LOWER_TOP_Y;
+        float layerUmbral = umbralLower;
+        float densityScale = CLOUD_DECK_DENSITY * CLOUD_DENSITY;
+        #ifdef YDREAM_CLOUD_UPPER
+        if (upper) {
+            baseY = CLOUD_UPPER_BASE_Y;
+            topY = CLOUD_UPPER_TOP_Y;
+            layerUmbral = umbralUpper;
+            densityScale = CLOUD_UPPER_DENSITY * CLOUD_DECK_DENSITY * CLOUD_DENSITY;
+        }
+        #endif
+        float tMid = ((baseY + topY) * 0.5 - base_pos.y) / eyeDirection.y;
+        if (tMid <= 0.0 || tMid > CLOUD_MARCH_MAX) continue;
+
+        vec3 p = base_pos + eyeDirection * tMid;
+        float cov = cloud_coverage_at(p.xz, layerUmbral, upper);
+        if (cov <= 0.001) continue;
+        float opacity = clamp(cov * densityScale * 0.45, 0.0, 1.0);
+
+        float sunTrans = exp(-cov * 0.9 * CLOUD_SHADOW_STRENGTH);
+        float multi = mix(sunTrans, pow(sunTrans, 0.35), 0.5);
+        float scatter = clamp(multi * (0.65 + 3.0 * phase), 0.0, 1.9) * sunUp;
+        vec3 sampleColor = darkCloudColor * (0.55 + 0.55 * 0.72)
+            + cloudColor * (scatter * 0.80 * 0.95);
+        sampleColor += cloudColor * (pow(max(cosTheta, 0.0), 12.0) * 0.35 * multi * sunUp);
+
+        accum += transmittance * opacity * sampleColor;
+        transmittance *= 1.0 - opacity;
+        if (transmittance < 0.02) break;
+    }
+
+    float cloudOpacity = clamp(1.0 - transmittance, 0.0, 1.0);
+    if (cloudOpacity <= 0.0005) return blockColor;
+    vec3 cloudResult = accum / max(cloudOpacity, 0.001) * CLOUD_BRIGHTNESS;
+    return mix(blockColor, cloudResult, cloudOpacity);
 }

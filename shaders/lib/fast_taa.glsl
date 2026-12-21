@@ -210,7 +210,7 @@ void taa_resolve(
         float blendWeight = mix(0.15, 0.08, distanceFactor);
         // Nuvens acumulam mais frames (peso menor) para suprimir o ruído da
         // marcha sem borrar o contorno.
-        blendWeight = mix(blendWeight, 0.06, clamp(cloudMask * 2.0, 0.0, 1.0));
+        blendWeight = mix(blendWeight, 0.025, clamp(cloudMask * 2.0, 0.0, 1.0));
         float alpha = max(1.0 / pixelAge, blendWeight);
 
 #if AA_MODE == 5

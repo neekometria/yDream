@@ -86,10 +86,10 @@
 // ausente a opcao desligada (padrao 0) nao muda nada; ligada sem o mod, apenas
 // desliga as nuvens da shader.
 #define ATMOSPHERICS_CLOUDS 0 // [0 1]
-#define CLOUD_GROUND_SHADOWS 50 // [0 25 50 75 100]
+#define CLOUD_GROUND_SHADOWS 100 // [0 25 50 75 100]
 // Altura do centro da camada de nuvens por dimensão, em blocos (1 bloco ~ 1 m).
 // Overworld: cúmulos 1 a 2 km (NASA/NOAA). Nether: 400 (padrão do pack). Marte: nuvens de gelo de água 20 a 40 km. Vênus: nuvens de ácido sulfúrico 45 a 70 km.
-#define CLOUD_HEIGHT_OVERWORLD 300.0 // [200.0 300.0 400.0 600.0 800.0 1000.0 1250.0 1500.0 2000.0 2500.0 3000.0 4000.0 5000.0 6000.0]
+#define CLOUD_HEIGHT_OVERWORLD 400.0 // [200.0 300.0 400.0 600.0 800.0 1000.0 1250.0 1500.0 2000.0 2500.0 3000.0 4000.0 5000.0 6000.0]
 #define CLOUD_HEIGHT_NETHER 400.0 // [100.0 150.0 200.0 300.0 400.0 500.0 600.0 800.0 1000.0]
 #define CLOUD_HEIGHT_MARS 500.0 // [100.0 200.0 300.0 400.0 500.0 600.0 800.0 1000.0 1500.0 2000.0 3000.0 5000.0 10000.0 20000.0 30000.0 40000.0 50000.0 60000.0]
 #define CLOUD_HEIGHT_VENUS 600.0 // [200.0 300.0 400.0 500.0 600.0 800.0 1000.0 1500.0 2000.0 3000.0 5000.0 10000.0 20000.0 30000.0 45000.0 50000.0 55000.0 57000.0 60000.0 65000.0 70000.0]
@@ -120,7 +120,7 @@
 #define GODRAY_SPREAD 1.0 // [0.5 0.75 1.0 1.5 2.0]
 #define GODRAY_SHARPNESS 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 #define PERFORMANCE_MODE 2 // [0 1 2 3]
-#define PERF_CLOUDS 100 // [50 75 100 125 150 175 200 300 400 1000 3000 10000]
+#define PERF_CLOUDS 150 // [50 75 100 125 150 175 200 300 400 1000 3000 10000]
 #define PERF_GODRAYS 100 // [50 75 100 125 150]
 #define PERF_REFLECTIONS 100 // [25 35 50 65 75 85 100 125 150]
 #define PERF_AO 100 // [50 75 100 125 150]
@@ -262,9 +262,7 @@
 #define COLORED_LIGHT_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 #define COLORED_LIGHT_RADIUS 8.0 // [4.0 6.0 8.0 10.0 12.0 16.0]
 #define CLOUD_LIGHTING 0 // [0 1 2]
-// Torres de tempestade raras (cumulonimbus com bigorna, tipo cogumelo). O
-// campo usa o mesmo ruído/vento das nuvens, então elas viajam com o vento e
-// somem/aparecem devagar. Com chuva elas ficam mais frequentes.
+// MORTO (compatibilidade): nenhum shader lê CLOUD_TOWERS hoje; escondido da UI.
 #define CLOUD_TOWERS 1 // [0 1]
 // Segunda camada de nuvens (opcional, só em Alta+). Configuração manual própria,
 // como as opções da nuvem normal. Desligada ou abaixo de Alta, nada muda.
@@ -277,6 +275,7 @@
 // Espaçamento entre bancos da camada superior. Valores altos deixam mais lacunas.
 #define CLOUD_UPPER_SPARSITY 1.0 // [0.6 0.7 0.8 0.9 1.0 1.15 1.3 1.45 1.6]
 #define CLOUD_UPPER_DENSITY 1.0 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4]
+// MORTO (compatibilidade): a cor da camada superior usa CLOUD_BRIGHTNESS; escondido da UI.
 #define CLOUD_UPPER_BRIGHTNESS 1.0 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4]
 // #define MOTION_BLUR
 #define MOTION_BLUR_STRENGTH 1.0 // [0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0]
@@ -676,6 +675,7 @@
 #define YDREAM_HAZE 1.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5]
 #define CLOUD_BRIGHTNESS 1.0 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4]
 #define CLOUD_DENSITY 1.0 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4]
+// MORTO (compatibilidade): a câmera dentro da nuvem usa a densidade real do campo; escondido da UI.
 #define CLOUD_INTERIOR_DENSITY 2.0 // [1.0 1.25 1.5 2.0 2.5 3.0 4.0]
 #define CLOUD_SHADOW_STRENGTH 1.0 // [0.0 0.2 0.4 0.6 0.8 1.0 1.2 1.4 1.6 1.8 2.0]
 // How sparse the cloud field is. Higher values leave larger gaps between the
@@ -1195,7 +1195,7 @@
 //   CLOUD_MARCH_MAX      farthest march distance; past it the cloud is already
 //                        blended into the sky by CLOUD_AERIAL_DISTANCE
 #define CLOUD_EROSION_SCALE (CLOUD_NOISE_SCALE * 3.0)
-#define CLOUD_EROSION_AMOUNT (0.55 * CLOUD_DETAIL_STRENGTH)
+#define CLOUD_EROSION_AMOUNT (0.32 * CLOUD_DETAIL_STRENGTH)
 #define CLOUD_EXTINCTION 0.022
 // Escala opaca comum aos dois decks. Antes so a camada superior tinha 3x
 // (para compensar a espessura menor); a inferior ficava translucida de perto.
@@ -1530,6 +1530,8 @@
     #define WATER_REFLECT_STRENGTH 0.60
 #endif
 
+#define YDREAM_WATER_REFLECT_ACTIVE (WATER_REFLECTIONS > 0)
+
 // Compatibilidade com arquivos antigos; o pipeline de buffer não é mais usado.
 #define WATER_REFLECT_BUFFER 0
 #define WATER_REFLECT_TARGET 10
@@ -1604,6 +1606,13 @@
     #define YDREAM_CLOUD_STEPS_AVG 10
     #define MATERIAL_GLOSS
     #define CLOUD_REFLECTION
+#endif
+
+// Cloud reflections belong to the water reflection modes that reflect the
+// scene (Beautiful/Cinematic/Alternative). OFF and Fast skip them without
+// disabling the shared cloud include (still used by the Snell window).
+#if defined CLOUD_REFLECTION && WATER_REFLECTIONS >= 2
+    #define YDREAM_WATER_CLOUD_REFLECT
 #endif
 
 
@@ -1836,27 +1845,32 @@
 
 #define CLOUD_SPEED 0 // [0 1 2]
 
+// Speeds are 1/3 of the old values: the layers now drift slowly like real
+// wind instead of sliding across the sky. CLOUD_SPEED still scales it 1x/10x/100x.
+// CLOUD_VOL_STYLE fica sempre em 0 nos estilos atuais: o ramo ==1 abaixo e a
+// geometria compacta (CLOUD_PLANE_CENTER +/- ...) são legado morto, mantidos só
+// para não quebrar overrides antigos de quem edita config.glsl.
 #if CLOUD_VOL_STYLE == 1
     #if CLOUD_SPEED == 0
-        #define CLOUD_HI_FACTOR 0.001388888888888889
-        #define CLOUD_LOW_FACTOR 0.0002777777777777778
+        #define CLOUD_HI_FACTOR 0.000462962962962963
+        #define CLOUD_LOW_FACTOR 0.0000925925925925926
     #elif CLOUD_SPEED == 1
-        #define CLOUD_HI_FACTOR 0.01388888888888889
-        #define CLOUD_LOW_FACTOR 0.002777777777777778
+        #define CLOUD_HI_FACTOR 0.00462962962962963
+        #define CLOUD_LOW_FACTOR 0.000925925925925926
     #elif CLOUD_SPEED == 2
-        #define CLOUD_HI_FACTOR 0.1388888888888889
-        #define CLOUD_LOW_FACTOR 0.02777777777777778
+        #define CLOUD_HI_FACTOR 0.0462962962962963
+        #define CLOUD_LOW_FACTOR 0.00925925925925926
     #endif
 #else
     #if CLOUD_SPEED == 0
-        #define CLOUD_HI_FACTOR 0.0016666666666666666
-        #define CLOUD_LOW_FACTOR 0.0002777777777777778
+        #define CLOUD_HI_FACTOR 0.0005555555555555556
+        #define CLOUD_LOW_FACTOR 0.0000925925925925926
     #elif CLOUD_SPEED == 1
-        #define CLOUD_HI_FACTOR 0.016666666666666666
-        #define CLOUD_LOW_FACTOR 0.002777777777777778
+        #define CLOUD_HI_FACTOR 0.005555555555555556
+        #define CLOUD_LOW_FACTOR 0.000925925925925926
     #elif CLOUD_SPEED == 2
-        #define CLOUD_HI_FACTOR 0.16666666666666666
-        #define CLOUD_LOW_FACTOR 0.02777777777777778
+        #define CLOUD_HI_FACTOR 0.05555555555555556
+        #define CLOUD_LOW_FACTOR 0.00925925925925926
     #endif
 #endif
 
@@ -1864,9 +1878,9 @@
 // wobble a little differently from each other while the layer keeps moving as one.
 // 0 gives back the original uniform drift.
 #define CLOUD_WIND_VARIATION 0.35 // [0.0 0.1 0.2 0.35 0.5 0.75 1.0]
-#define CLOUD_WIND_AMP (0.08 * CLOUD_WIND_VARIATION)
+#define CLOUD_WIND_AMP (0.05 * CLOUD_WIND_VARIATION)
 #define CLOUD_WIND_SCALE (CLOUD_NOISE_SCALE * 0.35)
-#define CLOUD_WIND_TIME 0.02
+#define CLOUD_WIND_TIME 0.007 // [0.003 0.005 0.007 0.01 0.02]
 
 // #define COLOR_BLINDNESS
 #define COLOR_BLIND_MODE 0 // [0 1 2]
