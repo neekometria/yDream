@@ -54,6 +54,12 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
 
     #if defined THE_END || defined NETHER
         vec3 omniLight = LIGHT_DAY_COLOR * omniStrength;
+        #ifdef NETHER
+            // Mesmo omni/hemisfério do terreno vanilla/DH no Nether.
+            float netherHemisphere = dot(normal, normalize(mat3(vxModelView)[1].xyz)) * 0.5 + 0.5;
+            omniLight = (LIGHT_DAY_COLOR * omniStrength + ZENITH_DAY_COLOR * 0.6) * mix(1.15, 0.85, netherHemisphere);
+            omniLight += netherLightHue(fogColor) * (NETHER_FILL * (1.0 - netherHemisphere));
+        #endif
     #else
         directLightColor = mix(directLightColor, ZENITH_SKY_RAIN_COLOR * luma(directLightColor) * 0.4, rainStrength);
 
@@ -64,7 +70,8 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
         vec3 omniColorMin = omniColor * lumaRatio;
         omniColor = max(omniColor, omniColorMin);
 
-        vec3 omniLight = mix(omniColorMin, omniColor, visibleSky) * omniStrength * (AMBIENT_STRENGTH * STYLE_AMBIENT_MULT);
+        float hemisphere = dot(normal, normalize(mat3(vxModelView)[1].xyz)) * 0.5 + 0.5;
+        vec3 omniLight = mix(omniColorMin, omniColor, visibleSky) * omniStrength * mix(0.86, 1.05, hemisphere) * (AMBIENT_STRENGTH * STYLE_AMBIENT_MULT);
     #endif
 
     #if !defined THE_END && !defined NETHER

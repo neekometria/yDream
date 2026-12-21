@@ -16,8 +16,8 @@ visibleSky = clamp(illumination.y, 0.0, 1.0);
 dhVisibleSky = visibleSky;
 dhSpecialLight = 0.0;
 
-float candle_luma = illumination.x * sqrt(illumination.x);
-candleColor = CANDLE_BASELIGHT * (candle_luma + sixthPow(illumination.x * 1.17));
+float blockLightLevel = clamp(illumination.x, 0.0, 1.0);
+candleColor = ydreamBlockLightTint(blockLightLevel, CANDLE_BASELIGHT) * ydreamBlockLightCurve(blockLightLevel);
 #ifdef NETHER
     // Mesmo reforco de luz de bloco do terreno vanilla: sem ele o LOD fica
     // visivelmente mais escuro que os chunks ao lado.
@@ -74,8 +74,8 @@ directLightStrength = clamp(directLightStrength, 0.0, 1.0);
         omniLight += netherLightHue(fogColor) * (NETHER_FILL * (1.0 - netherHemisphere));
     #endif
 #else
-    // USANDO O VERTEX RAIN DO BLOCO DO DH
-    directLightColor = mix(directLightColor, ZENITH_SKY_RAIN_COLOR * luma(directLightColor) * 0.4, vertexRain);
+    // USANDO O VERTEX RAIN DO BLOCO DO DH (mesmo fator 0.72 do terreno vanilla)
+    directLightColor = mix(directLightColor, ZENITH_SKY_RAIN_COLOR * luma(directLightColor) * 0.4, vertexRain * 0.72);
 
     vec3 omniColor = mix(ZenithSkyColorRGB, directLightColor * 0.45, OMNI_TINT);
     float omniColorLuma = colorAverage(omniColor);
@@ -85,7 +85,8 @@ directLightStrength = clamp(directLightStrength, 0.0, 1.0);
     vec3 omniColorMin = omniColor * lumaRatio;
     omniColor = max(omniColor, omniColorMin);
 
-    omniLight = mix(omniColorMin, omniColor, visibleSky) * omniStrength * (AMBIENT_STRENGTH * STYLE_AMBIENT_MULT);
+    float hemisphere = dot(normal, normalize(gbufferModelView[1].xyz)) * 0.5 + 0.5;
+    omniLight = mix(omniColorMin, omniColor, visibleSky) * omniStrength * mix(0.86, 1.05, hemisphere) * (AMBIENT_STRENGTH * STYLE_AMBIENT_MULT);
 #endif
 
 if (isEyeInWater == 0) {

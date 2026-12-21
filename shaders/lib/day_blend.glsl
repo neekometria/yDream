@@ -28,10 +28,10 @@ vec3 dayBlendVoxy(vec3 sunset, vec3 day, vec3 night, float dayMixerV, float nigh
 
 float dayBlendFloatVoxy(float sunset, float day, float night, float dayMixerV, float nightMixerV, float dayMomentV) {
 
-    float dayValue = mix(sunset, day, dayMixer);
-    float nightValue = mix(sunset, night, nightMixer);
+    float dayValue = mix(sunset, day, dayMixerV);
+    float nightValue = mix(sunset, night, nightMixerV);
 
-    return mix(dayValue, nightValue, step(0.5, dayMoment));
+    return mix(dayValue, nightValue, step(0.5, dayMomentV));
 }
 
 float skyDayAmount() {
