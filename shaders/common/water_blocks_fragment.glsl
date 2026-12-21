@@ -62,13 +62,13 @@ uniform float blindness;
     uniform float darknessLightFactor;
 #endif
 
-#if SHADOW_LOCK > 0 && defined SHADOW_CASTING
+#if SHADOW_SNAP_GRID > 0 && defined SHADOW_CASTING
     uniform mat4 shadowModelView;
     uniform mat4 shadowProjection;
     uniform vec3 shadowLightPosition;
 #endif
 
-#if defined THE_END || (SHADOW_LOCK > 0 && defined SHADOW_CASTING && !defined NETHER)
+#if defined THE_END || (SHADOW_SNAP_GRID > 0 && defined SHADOW_CASTING && !defined NETHER)
     uniform mat4 gbufferModelView;
 #endif
 
@@ -98,7 +98,7 @@ varying vec3 horizonSkyColor;
     varying float shadowDiffuse;
 #endif
 
-#if defined SHADOW_CASTING && SHADOW_LOCK > 0 && !defined NETHER
+#if defined SHADOW_CASTING && SHADOW_SNAP_GRID > 0 && !defined NETHER
     varying vec3 vWorldPos;
     varying vec3 vNormal;
     varying vec3 vBias;
@@ -132,14 +132,14 @@ varying vec3 horizonSkyColor;
 
 #include "/lib/luma.glsl"
 
-#if defined SHADOW_CASTING && SHADOW_LOCK > 0 && !defined NETHER
+#if defined SHADOW_CASTING && SHADOW_SNAP_GRID > 0 && !defined NETHER
     #include "/lib/shadow_vertex.glsl"
 #endif
 
 void main() {
     vec2 eyeBrightSmoothFloat = vec2(eyeBrightnessSmooth);
 
-    #if SHADOW_TYPE == 1 || defined DISTANT_HORIZONS || (defined CLOUD_REFLECTION && (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NETHER)
+    #if SHADOW_FILTER == 1 || defined DISTANT_HORIZONS || (defined CLOUD_REFLECTION && (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NETHER)
         #if AA_TYPE > 0
             float dither = shiftedRDither(gl_FragCoord.xy);
         #else
@@ -217,10 +217,10 @@ void main() {
         #ifdef VANILLA_WATER
             blockColor = texture2D(tex, texcoord);
             #if defined SHADOW_CASTING && !defined NETHER
-                #if SHADOW_LOCK > 0
+                #if SHADOW_SNAP_GRID > 0
                     vec3 offsetVector = vNormal * 0.002;
                     vec3 preSnapPos = vWorldPos + offsetVector;
-                    float texelSize = SHADOW_LOCK;
+                    float texelSize = float(SHADOW_SNAP_GRID);
                     vec3 absPos = preSnapPos + cameraPosition;
 
                     vec3 snappedAbsolute = floor(absPos * texelSize) / texelSize;
@@ -241,6 +241,9 @@ void main() {
                 float shadowValue = abs((dayNightMix * 2.0) - 1.0);
             #endif
 
+            #if defined SHADOW_CASTING && !defined NETHER
+                shadowValue = shadowBlocklightCoupling(shadowValue, candleColor);
+            #endif
             float fresnelTex = luma(blockColor.rgb);
 
             realLight = omniLight +
@@ -318,6 +321,9 @@ void main() {
             float shadowValue = abs((dayNightMix * 2.0) - 1.0);
         #endif
 
+        #if defined SHADOW_CASTING && !defined NETHER
+            shadowValue = shadowBlocklightCoupling(shadowValue, candleColor);
+        #endif
         realLight = omniLight +
             (directLightStrength * shadowValue * directLightColor) * (1.0 - rainStrength * 0.55) +
             candleColor;

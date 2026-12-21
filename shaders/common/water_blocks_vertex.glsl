@@ -74,7 +74,7 @@ varying vec3 upVector;
 varying vec3 zenithSkyColor;
 varying vec3 horizonSkyColor;
 
-#if defined SHADOW_CASTING && SHADOW_LOCK > 0 && !defined NETHER
+#if defined SHADOW_CASTING && SHADOW_SNAP_GRID > 0 && !defined NETHER
     varying vec3 vWorldPos;
     varying vec3 vNormal;
     varying vec3 vBias;
@@ -150,7 +150,7 @@ void main() {
         #include "/lib/volumetric_clouds_vertex.glsl"
     #endif
 
-    #if defined SHADOW_CASTING && SHADOW_LOCK > 0 && !defined NETHER
+    #if defined SHADOW_CASTING && SHADOW_SNAP_GRID > 0 && !defined NETHER
         vNormal = shadowWorldNormal;
         vBias = bias;
     #endif

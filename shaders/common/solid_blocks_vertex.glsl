@@ -86,7 +86,7 @@ varying vec3 netherViewNormal;
 varying vec3 netherViewDir;
 #endif
 
-#if defined SHADOW_CASTING && SHADOW_LOCK > 0 && !defined NETHER
+#if defined SHADOW_CASTING && SHADOW_SNAP_GRID > 0 && !defined NETHER
     varying vec3 vWorldPos;
     varying vec3 vNormal;
     varying vec3 vBias;
@@ -378,7 +378,7 @@ void main() {
         vlWorldNormal = mat3(gbufferModelViewInverse) * normal;
     #endif
 
-    #if defined SHADOW_CASTING && SHADOW_LOCK > 0 && !defined NETHER
+    #if defined SHADOW_CASTING && SHADOW_SNAP_GRID > 0 && !defined NETHER
         vNormal = shadowWorldNormal;
         vBias = bias;
     #endif

@@ -232,6 +232,10 @@ void main() {
     }
     #endif
 
+    #if defined SHADOW_CASTING && !defined NETHER
+    shadowValue = shadowBlocklightCoupling(shadowValue, finalCandleColor);
+    #endif
+
     vec3 realLight =
         omniLight * (1.0 - cloudShade * 0.35) +
         (shadowValue * directLightColor * directStrength) * (1.0 - (terrainRain * 0.55)) +

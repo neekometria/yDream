@@ -9,6 +9,6 @@ gl_FogFragCoord = length(viewSpacePos4D.xyz);
     gl_Position.xy += taaOffset * gl_Position.w;
 #endif
 
-#if defined SHADOW_CASTING && SHADOW_LOCK > 0 && !defined NETHER
+#if defined SHADOW_CASTING && SHADOW_SNAP_GRID > 0 && !defined NETHER
     vWorldPos = position.xyz;
 #endif

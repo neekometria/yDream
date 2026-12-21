@@ -73,6 +73,6 @@ gl_Position = gl_ModelViewProjectionMatrix * gl_Vertex;
     #endif
 #endif
 
-#if defined SHADOW_CASTING && SHADOW_LOCK > 0 && !defined NETHER && !defined GBUFFER_BASIC && !defined GBUFFER_CLOUDS && !defined GBUFFER_ARMOR_GLINT && !defined GBUFFER_SPIDEREYES
+#if defined SHADOW_CASTING && SHADOW_SNAP_GRID > 0 && !defined NETHER && !defined GBUFFER_BASIC && !defined GBUFFER_CLOUDS && !defined GBUFFER_ARMOR_GLINT && !defined GBUFFER_SPIDEREYES
     vWorldPos = position.xyz;
 #endif

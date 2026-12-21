@@ -51,6 +51,7 @@ uniform sampler2DShadow shadowtex0;
 uniform sampler2D shadowcolor0;
     #endif
 #endif
+#include "/lib/shadow_frag.glsl"
 
 uniform float blindness;
 
@@ -244,6 +245,9 @@ void main() {
     if(blockType < DH_BLOCK_WATER + 0.5 && blockType > DH_BLOCK_WATER - 0.5) {
     #ifdef VANILLA_WATER
         float shadowValue = abs((dayNightMix * 2.0) - 1.0);
+        #if defined SHADOW_CASTING && !defined NETHER
+        shadowValue = shadowBlocklightCoupling(shadowValue, candleColor);
+        #endif
 
         float fresnelTex = luma(blockColor.rgb);
 
@@ -307,6 +311,9 @@ void main() {
         blockColor = tintColor;
 
         float shadowValue = abs((dayNightMix * 2.0) - 1.0);
+        #if defined SHADOW_CASTING && !defined NETHER
+        shadowValue = shadowBlocklightCoupling(shadowValue, candleColor);
+        #endif
 
         realLight = omniLight +
             (directLightStrength * shadowValue * directLightColor) * (1.0 - getAltitudeRain() * 0.55) +

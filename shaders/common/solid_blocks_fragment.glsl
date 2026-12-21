@@ -83,17 +83,17 @@ uniform float wetness;
 varying float skyExposure;
 #endif
 
-#if SHADOW_LOCK > 0 && defined SHADOW_CASTING
+#if SHADOW_SNAP_GRID > 0 && defined SHADOW_CASTING
 uniform mat4 shadowModelView;
 uniform mat4 shadowProjection;
 uniform vec3 shadowLightPosition;
 #endif
 
-#if defined THE_END || (SHADOW_LOCK > 0 && defined SHADOW_CASTING && !defined NETHER)
+#if defined THE_END || (SHADOW_SNAP_GRID > 0 && defined SHADOW_CASTING && !defined NETHER)
 uniform mat4 gbufferModelView;
 #endif
 
-#if SHADOW_LOCK > 0 && defined SHADOW_CASTING && !defined NETHER
+#if SHADOW_SNAP_GRID > 0 && defined SHADOW_CASTING && !defined NETHER
 uniform mat4 gbufferModelViewInverse;
 #endif
 
@@ -114,7 +114,7 @@ varying vec3 netherViewNormal;
 varying vec3 netherViewDir;
 #endif
 
-#if defined SHADOW_CASTING && SHADOW_LOCK > 0 && !defined NETHER
+#if defined SHADOW_CASTING && SHADOW_SNAP_GRID > 0 && !defined NETHER
 varying vec3 vWorldPos;
 varying vec3 vNormal;
 varying vec3 vBias;
@@ -183,7 +183,7 @@ varying float lumaPower;
     #include "/lib/material_gloss_fragment.glsl"
 #endif
 
-#if defined SHADOW_CASTING && SHADOW_LOCK > 0 && !defined NETHER
+#if defined SHADOW_CASTING && SHADOW_SNAP_GRID > 0 && !defined NETHER
     #include "/lib/shadow_vertex.glsl"
 #endif
 
@@ -397,7 +397,7 @@ void main() {
     #endif
 
     #if defined SHADOW_CASTING && !defined NETHER
-        #if SHADOW_LOCK > 0
+        #if SHADOW_SNAP_GRID > 0
     vec3 offsetNormal = vNormal;
     vec3 offsetBias = vBias;
             #if defined GBUFFER_ENTITIES
@@ -408,7 +408,7 @@ void main() {
             #endif
     vec3 offsetVector = offsetNormal * 0.002;
     vec3 preSnapPos = vWorldPos + offsetVector;
-    float texelSize = SHADOW_LOCK;
+    float texelSize = float(SHADOW_SNAP_GRID);
     vec3 absPos = preSnapPos + cameraPosition;
 
     vec3 snappedAbsolute = floor(absPos * texelSize) / texelSize;
@@ -440,6 +440,10 @@ void main() {
         #endif
     #else
     float shadowValue = abs((dayNightMix * 2.0) - 1.0);
+    #endif
+
+    #if defined SHADOW_CASTING && !defined NETHER
+    shadowValue = shadowBlocklightCoupling(shadowValue, finalCandleColor);
     #endif
 
     #if defined GBUFFER_ENTITIES

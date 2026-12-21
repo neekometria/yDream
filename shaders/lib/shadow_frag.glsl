@@ -1,8 +1,4 @@
-#if SHADOW_TYPE == 2
-    #define SHADOW_SAMPLE_TYPE 0
-#else
-    #define SHADOW_SAMPLE_TYPE SHADOW_TYPE
-#endif
+#include "/lib/shadow_math.glsl"
 
 float get_shadow(vec3 the_shadow_pos, float dither) {
     float shadow_sample = 1.0;
@@ -10,25 +6,25 @@ float get_shadow(vec3 the_shadow_pos, float dither) {
     // Bias de profundidade do receiver: z*0.2 comprime a faixa de depth do
     // shadow map; sem offset a superficie compara contra o proprio depth
     // dela (acne em faixas no chao plano). ~2e-4 em NDC.
-    the_shadow_pos.z -= 0.0002;
+    the_shadow_pos.z -= SHADOW_Z_BIAS;
 
-    #if SHADOW_SAMPLE_TYPE == 0
+    #if SHADOW_FILTER == 0
         shadow_sample = shadow2D(shadowtex1, the_shadow_pos).r;
-    #elif SHADOW_SAMPLE_TYPE == 2
+    #elif SHADOW_FILTER == 2
         float pixelGrid = float(shadowMapResolution) / PIXELATED_SHADOW_SCALE;
         vec2 quantized = floor(the_shadow_pos.xy * pixelGrid) / pixelGrid;
         shadow_sample = shadow2D(shadowtex1, vec3(quantized, the_shadow_pos.z)).r;
-    #elif SHADOW_SAMPLE_TYPE == 1
+    #elif SHADOW_FILTER == 1
         float current_radius = dither;
         dither *= 6.283185307179586;
         float dither_2 = dither + 1.5707963267948966;
 
         shadow_sample = 0.0;
 
-        vec2 offset = (vec2(cos(dither), sin(dither)) * current_radius * SHADOW_BLUR) / shadowMapResolution;
-        vec2 offset2 = (vec2(cos(dither_2), sin(dither_2)) * (1.0 - current_radius) * SHADOW_BLUR) / shadowMapResolution;
+        vec2 offset = (vec2(cos(dither), sin(dither)) * current_radius * SHADOW_BLUR_EFF) / shadowMapResolution;
+        vec2 offset2 = (vec2(cos(dither_2), sin(dither_2)) * (1.0 - current_radius) * SHADOW_BLUR_EFF) / shadowMapResolution;
 
-        float z_bias = 0.0002 + dither * 0.00002;
+        float z_bias = SHADOW_Z_BIAS + dither * 0.00002;
 
         shadow_sample += shadow2D(shadowtex1, vec3(the_shadow_pos.xy + offset, the_shadow_pos.z - z_bias)).r;
         shadow_sample += shadow2D(shadowtex1, vec3(the_shadow_pos.xy - offset, the_shadow_pos.z - z_bias)).r;
@@ -41,17 +37,35 @@ float get_shadow(vec3 the_shadow_pos, float dither) {
     return shadow_sample;
 }
 
+
+// Acoplamento sombra solar <-> luz de bloco, aplicado uma vez nos receptores
+// (bloco/agua/DH/entidade). Onde ha sombra, a luz de bloco so levanta um piso
+// de 35% tingido por ela em vez de "furar" a sombra com brilho chapado.
+#if SHADOW_BLOCKLIGHT_COUPLING == 1
+vec3 shadowBlocklightCoupling(vec3 shadowVis, vec3 blockLight) {
+    vec3 bl = clamp(blockLight, vec3(0.0), vec3(1.0));
+    return max(shadowVis, bl * (1.0 - shadowVis) * 0.35);
+}
+float shadowBlocklightCoupling(float shadowVis, vec3 blockLight) {
+    float bl = clamp(max(max(blockLight.r, blockLight.g), blockLight.b), 0.0, 1.0);
+    return max(shadowVis, bl * (1.0 - shadowVis) * 0.35);
+}
+#else
+vec3 shadowBlocklightCoupling(vec3 shadowVis, vec3 blockLight) { return shadowVis; }
+float shadowBlocklightCoupling(float shadowVis, vec3 blockLight) { return shadowVis; }
+#endif
+
 #if defined COLORED_SHADOW
 
     vec3 get_colored_shadow(vec3 the_shadow_pos, float dither) {
-        #if SHADOW_SAMPLE_TYPE == 0
+        #if SHADOW_FILTER == 0
             float shadow_detector = 1.0;
             float shadow_black = 1.0;
             vec4 shadowColor = vec4(1.0);
 
             float alpha_complement;
 
-            the_shadow_pos.z -= 0.0002;
+            the_shadow_pos.z -= SHADOW_Z_BIAS;
 
             shadow_detector = shadow2D(shadowtex0, vec3(the_shadow_pos.xy, the_shadow_pos.z)).r;
             if (shadow_detector < 1.0) {
@@ -69,8 +83,8 @@ float get_shadow(vec3 the_shadow_pos, float dither) {
 
             return shadowColor.rgb;
 
-        #elif SHADOW_SAMPLE_TYPE == 2
-            the_shadow_pos.z -= 0.0002;
+        #elif SHADOW_FILTER == 2
+            the_shadow_pos.z -= SHADOW_Z_BIAS;
 
             float pixelGrid = float(shadowMapResolution) / PIXELATED_SHADOW_SCALE;
             vec2 quantized = floor(the_shadow_pos.xy * pixelGrid) / pixelGrid;
@@ -97,7 +111,7 @@ float get_shadow(vec3 the_shadow_pos, float dither) {
 
             return shadowColor.rgb;
 
-        #elif SHADOW_SAMPLE_TYPE == 1
+        #elif SHADOW_FILTER == 1
             float shadow_detector_a = 1.0;
             float shadow_black_a = 1.0;
             vec4 shadow_color_a = vec4(1.0);
@@ -120,10 +134,10 @@ float get_shadow(vec3 the_shadow_pos, float dither) {
             dither *= 6.283185307179586;
             float dither_2 = dither + 1.5707963267948966;
 
-            vec2 offset = (vec2(cos(dither), sin(dither)) * current_radius * SHADOW_BLUR) / shadowMapResolution;
-            vec2 offset2 = (vec2(cos(dither_2), sin(dither_2)) * (1.0 - current_radius) * SHADOW_BLUR) / shadowMapResolution;
+            vec2 offset = (vec2(cos(dither), sin(dither)) * current_radius * SHADOW_BLUR_EFF) / shadowMapResolution;
+            vec2 offset2 = (vec2(cos(dither_2), sin(dither_2)) * (1.0 - current_radius) * SHADOW_BLUR_EFF) / shadowMapResolution;
 
-            float z_bias = 0.0002 + dither * 0.00002;
+            float z_bias = SHADOW_Z_BIAS + dither * 0.00002;
 
             shadow_detector_a = shadow2D(shadowtex0, vec3(the_shadow_pos.xy + offset, the_shadow_pos.z - z_bias)).r;
             shadow_detector_b = shadow2D(shadowtex0, vec3(the_shadow_pos.xy - offset, the_shadow_pos.z - z_bias)).r;

@@ -1,4 +1,5 @@
 #include "/lib/config.glsl"
+#include "/lib/shadow_math.glsl"
 
 uniform mat4 shadowProjection;
 uniform mat4 shadowProjectionInverse;
@@ -100,17 +101,13 @@ void main() {
         }
     #endif
 
-    float dist = length(gl_Position.xy);
-    float distortFactor = dist * SHADOW_DIST + (1.0 - SHADOW_DIST);
-
-    gl_Position.xy *= 1.0 / distortFactor;
-    gl_Position.z = gl_Position.z * 0.2;
+    gl_Position = get_shadow_clip(gl_Position);
 
     is_noshadow = 0.0;
     // O tapete de neve (camadas de 1/16) projeta sombra na propria superficie
     // logo abaixo e vira manchas/bandas em neve; a sombra real dele e
     // desprezivel. A neve continua RECEBENDO sombra normalmente.
-    if (mc_Entity.x == ENTITY_NO_SHADOW_FIRE || mc_Entity.x == ENTITY_F_EMMISIVE || mc_Entity.x == ENTITY_SNOW_LAYER) {
+    if (mc_Entity.x == ENTITY_NO_SHADOW_FIRE || mc_Entity.x == ENTITY_F_EMMISIVE || mc_Entity.x == ENTITY_SNOW_LAYER || mc_Entity.x == ENTITY_NO_SHADOW_SMALL) {
         is_noshadow = 1.0;
     }
 

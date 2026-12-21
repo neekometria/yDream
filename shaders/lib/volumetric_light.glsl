@@ -1,15 +1,12 @@
-#if VOL_LIGHT == 2
+#include "/lib/shadow_math.glsl"
 
-    #define diagonal3(m) vec3((m)[0].x, (m)[1].y, m[2].z)
+#if VOL_LIGHT == 2
 
     vec3 get_volumetric_pos(vec3 shadowPos) {
         shadowPos = mat3(shadowModelView) * shadowPos + shadowModelView[3].xyz;
-        shadowPos = diagonal3(shadowProjection) * shadowPos + shadowProjection[3].xyz;
-        float distb = length(shadowPos.xy);
-        float distortion = distb * SHADOW_DIST + (1.0 - SHADOW_DIST);
-
-        shadowPos.xy /= distortion;
-        shadowPos.z *= 0.2;
+        shadowPos = vec3(shadowProjection[0].x, shadowProjection[1].y, shadowProjection[2].z) * shadowPos + shadowProjection[3].xyz;
+        shadowPos.xy /= get_shadow_distortion(shadowPos.xy);
+        shadowPos.z *= SHADOW_Z_SCALE;
 
         return shadowPos * 0.5 + 0.5;
     }

@@ -1,3 +1,4 @@
+#include "/lib/shadow_math.glsl"
 float giNoise(vec2 fragCoord) {
     return fract(52.9829189 * fract(dot(fragCoord, vec2(0.06711056, 0.00583715))));
 }
@@ -52,7 +53,7 @@ vec4 giGather(vec2 uv, float depthValue, float noise) {
     vec3 shadowPos = mat3(shadowModelView) * receiver + shadowModelView[3].xyz;
     shadowPos = vec3(shadowProjection[0].x, shadowProjection[1].y, shadowProjection[2].z) * shadowPos + shadowProjection[3].xyz;
 
-    float distortion = length(shadowPos.xy) * SHADOW_DIST + (1.0 - SHADOW_DIST);
+    float distortion = get_shadow_distortion(shadowPos.xy);
     vec2 shadowUV = shadowPos.xy / distortion * 0.5 + 0.5;
 
     if (shadowUV.x < 0.02 || shadowUV.x > 0.98 || shadowUV.y < 0.02 || shadowUV.y > 0.98) {
