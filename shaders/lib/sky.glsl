@@ -1299,7 +1299,8 @@ vec3 realHeroStars(vec3 worldDir, float pixelAngle, float time) {
     float cullRadius = max(pixelAngle * 60.0, 0.020);
     float cullCos = cos(cullRadius);
     float nightSeed = floor(worldTime / 24000.0);
-    int maxStars = min(int(REAL_STAR_DENSITY + 0.5), NUM_HERO_STARS);
+    int maxStars = int(REAL_STAR_DENSITY + 0.5);
+    if (maxStars > NUM_HERO_STARS) maxStars = NUM_HERO_STARS;
     float horizonFactor = 1.0 - smoothstep(0.0, 0.5, worldDir.y);
     float twinkleStrength = REAL_STAR_TWINKLE * (0.4 + 0.6 * horizonFactor);
 
