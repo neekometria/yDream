@@ -1015,7 +1015,7 @@
     #define STYLE_FOAM 1
     #define STYLE_GLITTER 1
     #define STYLE_DEPTH_TINT 1.0
-    #define STYLE_WATER_COLOR vec3(0.02, 0.16, 0.30)
+    #define STYLE_WATER_COLOR vec3(0.018, 0.145, 0.26)
     #define STYLE_STARS 1
     #define STYLE_AURORA 1
     #define STYLE_SHOOTING 1
@@ -1054,13 +1054,15 @@
     #define STYLE_ANAMORPHIC_MULT 1.4
     #define STYLE_BLOOM_TINT vec3(1.0, 0.82, 0.66)
     #define STYLE_TONEMAP 3
-    #define STYLE_AMBIENT_MULT 0.95
+    #define STYLE_AMBIENT_MULT 0.98
     #define STYLE_GODRAY_MULT 1.45
     #define STYLE_GROUND_FOG 1
     #define STYLE_FOG_MULT 1.0
-    #define STYLE_SPLIT_SHADOW vec3(0.05, 0.16, 0.24)
-    #define STYLE_SPLIT_HIGH vec3(0.26, 0.15, 0.06)
-    #define STYLE_SPLIT_STRENGTH 0.30
+    // O split-tone do grade final é multiplicativo e age com metade da força
+    // nominal; estes valores tingem sem levantar pretos nem lavar altas luzes.
+    #define STYLE_SPLIT_SHADOW vec3(0.05, 0.14, 0.22)
+    #define STYLE_SPLIT_HIGH vec3(0.24, 0.15, 0.07)
+    #define STYLE_SPLIT_STRENGTH 0.28
 #elif YDREAM_COLOR_STYLE == 99
     #define ZENITH_SKY_RAIN_COLOR vec3(.62, .70, .86)
     #define HORIZON_SKY_RAIN_COLOR vec3(0.40, 0.40, 0.50)

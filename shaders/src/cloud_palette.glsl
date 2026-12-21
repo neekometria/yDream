@@ -17,14 +17,16 @@ float cloudSkyLuma = luma(cloudSkyMix);
 float cloudTwilight = 1.0 - smoothstep(0.0, 0.45, abs(sunElevation + 0.03));
 
 vec3 cloudNeutralLight = mix(cloudSunLight, vec3(luma(cloudSunLight)), 0.38 * (1.0 - cloudTwilight));
-vec3 cloudTwilightLight = mix(cloudNeutralLight, HORIZON_SUNSET_COLOR * vec3(1.06, 0.94, 1.02), 0.45 * cloudTwilight);
+vec3 cloudTwilightLight = mix(cloudNeutralLight, HORIZON_SUNSET_COLOR * vec3(1.02, 0.94, 0.98), 0.45 * cloudTwilight);
 vec3 cloudLitBase = cloudTwilightLight * mix(0.85, 1.12, cloudTwilight) + vec3(cloudSkyLuma * mix(0.42, 0.10, cloudTwilight));
 vec3 cloudShadeSky = mix(cloudSkyMix, cloudZenithRgb, cloudTwilight * 0.55);
 vec3 cloudShadeBase = mix(vec3(cloudSkyLuma), cloudShadeSky, mix(0.30, 0.75, cloudTwilight)) * mix(0.93, 0.92, cloudTwilight) + cloudSunLight * 0.10;
 
 float cloudRain = clamp(rainStrength * RAIN_ATMOSPHERE_STRENGTH, 0.0, 1.0);
-vec3 cloudRainLit = vec3(0.46, 0.50, 0.56) * (luma(cloudSunLight) * 0.55 + cloudSkyLuma * 0.34);
-vec3 cloudRainShade = cloudRainLit * 0.80;
+// Mesma fórmula de lib/cloud_palette.glsl: nuvem refletida na água e nuvem
+// do céu não podem divergir de brilho/contraste na chuva.
+vec3 cloudRainLit = vec3(0.45, 0.48, 0.52) * (luma(cloudSunLight) * 0.5 + cloudSkyLuma * 0.5);
+vec3 cloudRainShade = cloudRainLit * 0.65;
 
 cloudColor = mix(cloudLitBase, cloudRainLit, cloudRain * 0.9);
 darkCloudColor = mix(cloudShadeBase, cloudRainShade, cloudRain * 0.9);

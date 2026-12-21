@@ -231,13 +231,14 @@ void main() {
 
     blockColor *= vec3(YDREAM_EXPOSURE * YDREAM_STYLE_EXPOSURE_MULT);
     blockColor = custom_sigmoid(blockColor);
-    float toneLuma = luma(blockColor);
 
-    vec3 shadowTint = STYLE_SPLIT_SHADOW - vec3(luma(STYLE_SPLIT_SHADOW));
-    vec3 highTint = STYLE_SPLIT_HIGH - vec3(luma(STYLE_SPLIT_HIGH));
-    float shadowWeight = 1.0 - smoothstep(0.0, 0.5, toneLuma);
-    float highWeight = smoothstep(0.35, 1.0, toneLuma);
-    blockColor += (shadowTint * shadowWeight + highTint * highWeight) * STYLE_SPLIT_STRENGTH;
+    // Ordem única do grade: contraste -> balanço de branco -> cor ->
+    // split-tone -> ajustes tonais -> gama/fade -> filtro -> rolloff.
+    // Cada slider age uma vez só e o split-tone é multiplicativo, então tinge
+    // sombras/luzes sem levantar os pretos. O rolloff continua no fim como
+    // limitador de saída, não como correção de cor.
+    blockColor = max(blockColor, vec3(0.0));
+    blockColor = ydreamContrast(blockColor, YDREAM_CONTRAST * YDREAM_STYLE_CONTRAST_MULT);
 
     blockColor *= vec3(
         1.0 + GRADE_WARMTH * 0.08 + GRADE_TINT * 0.04,
@@ -245,13 +246,23 @@ void main() {
         1.0 - GRADE_WARMTH * 0.08 + GRADE_TINT * 0.04
     );
 
-    float coolMask = 1.0 - smoothstep(0.30, 0.95, toneLuma);
-    blockColor *= mix(vec3(1.0), vec3(0.93, 0.985, 1.10), STYLE_COOL_GRADE * coolMask);
     float gradeLuma = luma(blockColor);
     float chroma = max(max(blockColor.r, blockColor.g), blockColor.b) - min(min(blockColor.r, blockColor.g), blockColor.b);
-    blockColor = mix(vec3(gradeLuma), blockColor, 1.0 + (GRADE_VIBRANCE + STYLE_VIBRANCE) * (1.0 - clamp(chroma * 1.6, 0.0, 1.0)));
+    float vibrance = 1.0 + (GRADE_VIBRANCE + STYLE_VIBRANCE) * (1.0 - clamp(chroma * 1.6, 0.0, 1.0));
+    blockColor = mix(vec3(gradeLuma), blockColor, vibrance);
+    gradeLuma = luma(blockColor);
     blockColor = mix(vec3(gradeLuma), blockColor, YDREAM_SATURATION * YDREAM_STYLE_SATURATION_MULT);
-    blockColor = (blockColor - 0.5) * (YDREAM_CONTRAST * YDREAM_STYLE_CONTRAST_MULT) + 0.5;
+
+    float splitLuma = luma(blockColor);
+    float shadowWeight = 1.0 - smoothstep(0.0, 0.48, splitLuma);
+    float highWeight = smoothstep(0.52, 1.0, splitLuma);
+    vec3 splitShadow = STYLE_SPLIT_SHADOW / max(luma(STYLE_SPLIT_SHADOW), 0.001);
+    vec3 splitHigh = STYLE_SPLIT_HIGH / max(luma(STYLE_SPLIT_HIGH), 0.001);
+    blockColor *= mix(vec3(1.0), splitShadow, shadowWeight * STYLE_SPLIT_STRENGTH * 0.5);
+    blockColor *= mix(vec3(1.0), splitHigh, highWeight * STYLE_SPLIT_STRENGTH * 0.5);
+
+    float coolMask = 1.0 - smoothstep(0.30, 0.95, splitLuma);
+    blockColor *= mix(vec3(1.0), vec3(0.93, 0.985, 1.10), STYLE_COOL_GRADE * coolMask);
 
     float lkLuma = luma(blockColor);
     blockColor += vec3(GRADE_SHADOWS * 0.06) * (1.0 - smoothstep(0.0, 0.5, lkLuma));

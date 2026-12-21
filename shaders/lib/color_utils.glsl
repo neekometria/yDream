@@ -38,17 +38,20 @@ uniform int moonPhase;
     #define _HORIZON_NIGHT_COLOR vec3(0.024, 0.034, 0.060)
 #elif YDREAM_COLOR_STYLE == 3
     #define OMNI_TINT 0.30
-    #define _LIGHT_SUNSET_COLOR vec3(0.90, 0.50, 0.30)
-    #define _LIGHT_DAY_COLOR vec3(0.89, 0.885, 0.865)
-    #define _LIGHT_NIGHT_COLOR vec3(0.064, 0.075, 0.102)
+    // Identidade Cinematográfica: sol de dia claro e levemente quente, sol
+    // baixo em âmbar, ambiente puxando para o azul do céu; lua mais azul e
+    // presente, mas sem clarear o céu noturno.
+    #define _LIGHT_SUNSET_COLOR vec3(0.96, 0.54, 0.27)
+    #define _LIGHT_DAY_COLOR vec3(0.96, 0.92, 0.86)
+    #define _LIGHT_NIGHT_COLOR vec3(0.062, 0.080, 0.126)
 
     #define _ZENITH_SUNSET_COLOR vec3(0.135, 0.165, 0.295)
-    #define _ZENITH_DAY_COLOR vec3(0.095, 0.205, 0.465)
-    #define _ZENITH_NIGHT_COLOR vec3(0.014, 0.022, 0.038)
+    #define _ZENITH_DAY_COLOR vec3(0.090, 0.205, 0.470)
+    #define _ZENITH_NIGHT_COLOR vec3(0.014, 0.022, 0.040)
 
-    #define _HORIZON_SUNSET_COLOR vec3(0.920, 0.565, 0.385)
-    #define _HORIZON_DAY_COLOR vec3(0.490, 0.710, 0.950)
-    #define _HORIZON_NIGHT_COLOR vec3(0.029, 0.040, 0.066)
+    #define _HORIZON_SUNSET_COLOR vec3(0.950, 0.580, 0.340)
+    #define _HORIZON_DAY_COLOR vec3(0.520, 0.720, 0.950)
+    #define _HORIZON_NIGHT_COLOR vec3(0.029, 0.041, 0.070)
 #elif YDREAM_COLOR_STYLE == 99
     #define OMNI_TINT OMNI_TINT_CUSTOM
     #define _LIGHT_SUNSET_COLOR vec3(LIGHT_SUNSET_COLOR_R, LIGHT_SUNSET_COLOR_G, LIGHT_SUNSET_COLOR_B)
