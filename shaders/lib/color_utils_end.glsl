@@ -30,11 +30,13 @@ float ydEndMistDensity(float worldY) {
     return mix(1.0, 0.12, thin) * END_MIST_DENSITY * mix(1.0, END_MOOD_MIST_MULT, END_MOOD_STRENGTH);
 }
 
-// Mesma inclinacao vertical do prepare v0.6 (frio embaixo, quente em cima).
+// Inclinacao vertical propria do End: frio embaixo, mais claro/frio em cima.
+// Usa END_MIST_HIGH_TINT (definido no config) em vez de um tom quente fixo, para
+// nao lavar o ceu com ambar; o calor fica so nos acentos do mood 2.
 vec3 ydSkyFogColorAt(vec3 worldDir, float pointY) {
     vec3 sky = ydSkyBase(worldDir);
     float heat = smoothstep(END_COLD_Y, max(END_HOT_Y, END_COLD_Y + 1.0), pointY);
-    vec3 atmosphereTint = mix(vec3(0.72, 0.84, 1.04), vec3(1.18, 0.58, 0.30), heat);
+    vec3 atmosphereTint = mix(vec3(0.86, 0.92, 1.04), END_MIST_HIGH_TINT, heat);
     sky *= mix(vec3(1.0), atmosphereTint, clamp(END_VERTICAL_HEAT * 0.5, 0.0, 1.0));
     return sky;
 }
@@ -67,9 +69,9 @@ float ydEndFogFactor(float distance, float sight, float worldY, float domain) {
 
 #if YDREAM_COLOR_STYLE == 0
     #define OMNI_TINT 0.45
-    #define LIGHT_SUNSET_COLOR (vec3(0.190, 0.095, 0.045) * END_SCENE_LIGHT * END_LIGHT_TINT)
-    #define LIGHT_DAY_COLOR (vec3(0.190, 0.095, 0.045) * END_SCENE_LIGHT * END_LIGHT_TINT)
-    #define LIGHT_NIGHT_COLOR (vec3(0.190, 0.095, 0.045) * END_SCENE_LIGHT * END_LIGHT_TINT)
+    #define LIGHT_SUNSET_COLOR (END_LIGHT_COLOR * END_SCENE_LIGHT * END_LIGHT_TINT)
+    #define LIGHT_DAY_COLOR (END_LIGHT_COLOR * END_SCENE_LIGHT * END_LIGHT_TINT)
+    #define LIGHT_NIGHT_COLOR (END_LIGHT_COLOR * END_SCENE_LIGHT * END_LIGHT_TINT)
 
     #define ZENITH_SUNSET_COLOR END_SKY_ZENITH
     #define ZENITH_DAY_COLOR END_SKY_ZENITH
@@ -80,9 +82,9 @@ float ydEndFogFactor(float distance, float sight, float worldY, float domain) {
     #define HORIZON_NIGHT_COLOR END_SKY_HORIZON
 #elif YDREAM_COLOR_STYLE == 2 || YDREAM_COLOR_STYLE == 3
     #define OMNI_TINT 0.42
-    #define LIGHT_SUNSET_COLOR (vec3(0.190, 0.095, 0.045) * END_SCENE_LIGHT * END_LIGHT_TINT)
-    #define LIGHT_DAY_COLOR (vec3(0.190, 0.095, 0.045) * END_SCENE_LIGHT * END_LIGHT_TINT)
-    #define LIGHT_NIGHT_COLOR (vec3(0.190, 0.095, 0.045) * END_SCENE_LIGHT * END_LIGHT_TINT)
+    #define LIGHT_SUNSET_COLOR (END_LIGHT_COLOR * END_SCENE_LIGHT * END_LIGHT_TINT)
+    #define LIGHT_DAY_COLOR (END_LIGHT_COLOR * END_SCENE_LIGHT * END_LIGHT_TINT)
+    #define LIGHT_NIGHT_COLOR (END_LIGHT_COLOR * END_SCENE_LIGHT * END_LIGHT_TINT)
 
     #define ZENITH_SUNSET_COLOR END_SKY_ZENITH
     #define ZENITH_DAY_COLOR END_SKY_ZENITH
@@ -93,9 +95,9 @@ float ydEndFogFactor(float distance, float sight, float worldY, float domain) {
     #define HORIZON_NIGHT_COLOR END_SKY_HORIZON
 #else
     #define OMNI_TINT 0.52
-    #define LIGHT_SUNSET_COLOR (vec3(0.190, 0.095, 0.045) * END_SCENE_LIGHT * END_LIGHT_TINT)
-    #define LIGHT_DAY_COLOR (vec3(0.190, 0.095, 0.045) * END_SCENE_LIGHT * END_LIGHT_TINT)
-    #define LIGHT_NIGHT_COLOR (vec3(0.190, 0.095, 0.045) * END_SCENE_LIGHT * END_LIGHT_TINT)
+    #define LIGHT_SUNSET_COLOR (END_LIGHT_COLOR * END_SCENE_LIGHT * END_LIGHT_TINT)
+    #define LIGHT_DAY_COLOR (END_LIGHT_COLOR * END_SCENE_LIGHT * END_LIGHT_TINT)
+    #define LIGHT_NIGHT_COLOR (END_LIGHT_COLOR * END_SCENE_LIGHT * END_LIGHT_TINT)
 
     #define ZENITH_SUNSET_COLOR END_SKY_ZENITH
     #define ZENITH_DAY_COLOR END_SKY_ZENITH

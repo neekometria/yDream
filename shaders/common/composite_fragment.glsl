@@ -319,7 +319,7 @@ void main() {
         #endif
 
         #ifdef THE_END
-            float cloudBright = dot(cloudEyeDirection, normalize(END_CORE_DIR));
+            float cloudBright = dot(cloudEyeDirection, normalize(END_LIGHT_DIR));
             cloudBright = clamp((cloudBright * 2.0) - 1.0, 0.0, 1.0);
             cloudBright *= cloudBright * cloudBright * cloudBright;
         #else
@@ -668,7 +668,7 @@ if(isEyeInWater != 2 && d < 0.9999) {
 
         #if defined THE_END
             vec3 auxVector =
-                normalize((gbufferModelViewInverse * gbufferModelView * vec4(normalize(END_CORE_DIR), 0.0)).xyz);
+                normalize((gbufferModelViewInverse * gbufferModelView * vec4(normalize(END_LIGHT_DIR), 0.0)).xyz);
             float volumetricIntensity =
                 clamp(dot(centerEyeDirection, auxVector), 0.0, 1.0);
             volumetricIntensity *= clamp(dot(eyeDirection, auxVector), 0.0, 1.0);
@@ -722,7 +722,7 @@ if(isEyeInWater != 2 && d < 0.9999) {
         vec3 eyeDirection = normalize(farPlaneClipPos.xyz);
 
         #if defined THE_END
-            float endIntensity = dot(eyeDirection, normalize((gbufferModelViewInverse * gbufferModelView * vec4(normalize(END_CORE_DIR), 0.0)).xyz));
+            float endIntensity = dot(eyeDirection, normalize((gbufferModelViewInverse * gbufferModelView * vec4(normalize(END_LIGHT_DIR), 0.0)).xyz));
             endIntensity = squarePow(clamp((endIntensity + .666667) * 0.6, 0.0, 1.0)) * 0.5;
             blockColor.rgb += volumetricLightColor * volumetricLight * (endIntensity * 2.0);
         #else

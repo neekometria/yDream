@@ -351,22 +351,26 @@
 #define ENCHANT_GLINT_SPEED 1.0 // [0.25 0.5 0.75 1.0 1.5 2.0 3.0]
 #define CUSTOM_DIMENSION_STARS 1 // [0 1]
 #define END_HORIZON_GLOW 1.0 // [0.0 0.5 1.0 1.5 2.0]
-#define END_CORE 1 // [0 1]
-#define END_CORE_SIZE 0.140 // [0.035 0.050 0.065 0.080 0.100 0.125 0.140 0.150 0.200 0.250]
-#define END_CORE_INTENSITY 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
-#define END_CORE_PALETTE 0 // [0 1 2]
 #define END_VERTICAL_HEAT 1.0 // [0.0 0.5 1.0 1.5 2.0]
 #define END_COLD_Y 32.0 // [0.0 16.0 32.0 48.0 64.0]
 #define END_HOT_Y 192.0 // [96.0 128.0 160.0 192.0 224.0 256.0]
 
-// Mood do End: preset compilado de atmosfera. 0 = visual da v0.6;
-// 1 = Shattered Aurora, 2 = Molten Genesis.
+// Mood do End: 0 = Veu de Ciano (identidade padrao), 1 = Expansao Violeta,
+// 2 = Horizonte de Cinzas. O mood troca paleta, luz e atmosfera sem novos passes.
 #define END_MOOD 0 // [0 1 2]
 #define END_MOOD_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0]
 #define END_SKY_PALETTE 0 // [0 1 2]
 #define END_SKY_DEPTH 1.0 // [0.5 0.75 1.0 1.25 1.5]
 
-// E1/E6: mare de eter e horizonte abissal. Mood 0 reproduz o Y=64 atual.
+// Ceu profundo: nebulosas distantes e campo de estrelas proprio do End.
+#define END_NEBULA 1 // [0 1]
+#define END_NEBULA_STRENGTH 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
+#define END_STARS 1 // [0 1]
+#define END_STAR_DENSITY 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
+#define END_STAR_BRIGHTNESS 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
+#define END_STAR_TWINKLE 1 // [0 1]
+
+// E1/E6: mare de eter e horizonte abissal.
 #define END_MIST_DENSITY 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
 #define END_MIST_HEIGHT 160.0 // [96.0 128.0 160.0 192.0 224.0 256.0]
 #define END_ABYSS_START 0.0 // [-32.0 -16.0 0.0 16.0 32.0]
@@ -382,145 +386,142 @@
 #define END_DOMAIN_STRENGTH 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
 #define END_DOMAIN_RADIUS 256.0 // [128.0 192.0 256.0 320.0 384.0]
 
-// E2 Olho v2: corona/prominencias, pupila lenta e anel opcional.
-#define END_EYE_PUPIL 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
-#define END_EYE_PROMINENCES 1 // [0 1]
-#define END_EYE_RING 0 // [0 1]
-#define END_EYE_PULSE 1 // [0 1]
-
 // E3 Veus magneticos, E4 Fendas e E5 Poeira de Memoria.
 #define END_AURORA 1 // [0 1]
 #define END_AURORA_INTENSITY 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
 #define END_AURORA_SPEED 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
 #define END_AURORA_RAYS 1 // [0 1]
-#define END_RIFTS 1 // [0 1]
+#define END_RIFTS 0 // [0 1]
 #define END_RIFT_DENSITY 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 #define END_RIFT_BRIGHTNESS 0.6 // [0.0 0.25 0.4 0.6 0.8 1.0]
 #define END_RIFT_PULSE 1 // [0 1]
-#define END_STAR_SILT 1 // [0 1]
+#define END_STAR_SILT 0 // [0 1]
 #define END_STAR_SILT_DENSITY 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
 
 // E10 Eco: pulso lento de final image, opcional e desligado por padrao.
 #define END_ECHO 0 // [0 1]
 #define END_ECHO_STRENGTH 0.35 // [0.0 0.15 0.25 0.35 0.5 0.75]
 
+// Céu base: 0 = Véu de Ciano (padrão), 1 = Abismo Violeta, 2 = Cinza e Brasa.
 #if END_SKY_PALETTE == 1
-    #define END_BASE_SKY_ZENITH vec3(0.050, 0.020, 0.090)
-    #define END_BASE_SKY_HORIZON vec3(0.300, 0.110, 0.240)
-    #define END_BASE_SKY_GLOW vec3(1.00, 0.30, 0.42)
+    #define END_BASE_SKY_ZENITH vec3(0.018, 0.010, 0.050)
+    #define END_BASE_SKY_MID vec3(0.052, 0.026, 0.110)
+    #define END_BASE_SKY_HORIZON vec3(0.210, 0.090, 0.285)
+    #define END_BASE_SKY_GLOW vec3(0.84, 0.32, 0.72)
+    #define END_BASE_SKY_VOID vec3(0.004, 0.002, 0.010)
 #elif END_SKY_PALETTE == 2
-    #define END_BASE_SKY_ZENITH vec3(0.045, 0.040, 0.045)
-    #define END_BASE_SKY_HORIZON vec3(0.360, 0.200, 0.120)
-    #define END_BASE_SKY_GLOW vec3(1.00, 0.45, 0.15)
+    #define END_BASE_SKY_ZENITH vec3(0.030, 0.032, 0.044)
+    #define END_BASE_SKY_MID vec3(0.068, 0.062, 0.074)
+    #define END_BASE_SKY_HORIZON vec3(0.245, 0.145, 0.090)
+    #define END_BASE_SKY_GLOW vec3(0.92, 0.46, 0.18)
+    #define END_BASE_SKY_VOID vec3(0.004, 0.004, 0.006)
 #else
-    #define END_BASE_SKY_ZENITH vec3(0.150, 0.068, 0.032)
-    #define END_BASE_SKY_HORIZON vec3(0.880, 0.400, 0.130)
-    #define END_BASE_SKY_GLOW vec3(1.00, 0.680, 0.280)
+    #define END_BASE_SKY_ZENITH vec3(0.010, 0.014, 0.040)
+    #define END_BASE_SKY_MID vec3(0.024, 0.046, 0.105)
+    #define END_BASE_SKY_HORIZON vec3(0.095, 0.165, 0.265)
+    #define END_BASE_SKY_GLOW vec3(0.30, 0.68, 0.84)
+    #define END_BASE_SKY_VOID vec3(0.003, 0.005, 0.012)
 #endif
 
-// Planetary core palettes. END_CORE_PALETTE selects the base set.
-#if END_CORE_PALETTE == 1
-    #define END_BASE_CORE_DEEP vec3(0.35, 0.05, 0.01)
-    #define END_BASE_CORE_MID vec3(0.95, 0.22, 0.03)
-    #define END_BASE_CORE_HOT vec3(1.00, 0.70, 0.25)
-    #define END_BASE_CORE_VEIN vec3(1.00, 0.85, 0.45)
-    #define END_BASE_CORE_RIM vec3(1.00, 0.30, 0.06)
-#elif END_CORE_PALETTE == 2
-    #define END_BASE_CORE_DEEP vec3(0.10, 0.02, 0.01)
-    #define END_BASE_CORE_MID vec3(0.45, 0.12, 0.04)
-    #define END_BASE_CORE_HOT vec3(0.78, 0.38, 0.12)
-    #define END_BASE_CORE_VEIN vec3(0.95, 0.55, 0.20)
-    #define END_BASE_CORE_RIM vec3(0.60, 0.20, 0.06)
-#else
-    #define END_BASE_CORE_DEEP vec3(0.22, 0.045, 0.012)
-    #define END_BASE_CORE_MID vec3(0.80, 0.30, 0.05)
-    #define END_BASE_CORE_HOT vec3(1.00, 0.58, 0.18)
-    #define END_BASE_CORE_VEIN vec3(1.00, 0.72, 0.28)
-    #define END_BASE_CORE_RIM vec3(1.00, 0.42, 0.12)
-#endif
+// Bases do mood 0 (Véu de Ciano). Tudo que o mood troca tem base explícita
+// para o mix por END_MOOD_STRENGTH nunca depender de autodefinição.
+#define END_BASE_NEBULA_LOW vec3(0.055, 0.190, 0.310)
+#define END_BASE_NEBULA_MID vec3(0.155, 0.245, 0.520)
+#define END_BASE_NEBULA_HIGH vec3(0.500, 0.285, 0.640)
+#define END_BASE_VEIL_LOW vec3(0.16, 0.58, 0.72)
+#define END_BASE_VEIL_HIGH vec3(0.42, 0.28, 0.80)
+#define END_BASE_RIFT_COLOR vec3(0.48, 0.88, 1.00)
+#define END_BASE_MIST_HIGH_TINT vec3(0.78, 0.88, 1.06)
+#define END_BASE_MIST_MULT 0.95
+#define END_BASE_ABYSS_MULT 1.00
+#define END_BASE_VEIL_STRENGTH 0.85
+#define END_BASE_RIFT_STRENGTH 0.75
+#define END_BASE_SILT_STRENGTH 0.45
+#define END_BASE_LIGHT_TINT vec3(1.0)
 
 #if END_MOOD == 1
-    // Shattered Aurora: azul profundo, ciano e violeta frio.
-    #define END_MOOD_SKY_ZENITH vec3(0.018, 0.030, 0.085)
-    #define END_MOOD_SKY_HORIZON vec3(0.140, 0.360, 0.560)
-    #define END_MOOD_SKY_GLOW vec3(0.62, 0.86, 1.00)
-    #define END_MOOD_CORE_DEEP vec3(0.10, 0.035, 0.22)
-    #define END_MOOD_CORE_MID vec3(0.42, 0.32, 0.84)
-    #define END_MOOD_CORE_HOT vec3(0.82, 0.90, 1.00)
-    #define END_MOOD_CORE_VEIN vec3(0.72, 0.86, 1.00)
-    #define END_MOOD_CORE_RIM vec3(0.42, 0.68, 1.00)
-    #define END_MOOD_VEIL_LOW vec3(0.15, 0.72, 0.86)
-    #define END_MOOD_VEIL_HIGH vec3(0.62, 0.48, 1.00)
-    #define END_MOOD_RIFT_COLOR vec3(0.55, 0.95, 1.00)
-    #define END_MOOD_MIST_MULT 0.85
-    #define END_MOOD_ABYSS_MULT 0.85
-    #define END_MOOD_VEIL_STRENGTH 1.35
-    #define END_MOOD_RIFT_STRENGTH 1.15
-    #define END_MOOD_SILT_STRENGTH 0.65
-    #define END_MOOD_LIGHT_TINT vec3(0.72, 0.90, 1.10)
+    // Expansão Violeta: ametista profunda, magenta distante e acentos ciano.
+    #define END_MOOD_SKY_ZENITH vec3(0.016, 0.008, 0.048)
+    #define END_MOOD_SKY_MID vec3(0.045, 0.020, 0.095)
+    #define END_MOOD_SKY_HORIZON vec3(0.205, 0.082, 0.270)
+    #define END_MOOD_SKY_GLOW vec3(0.82, 0.30, 0.68)
+    #define END_MOOD_SKY_VOID vec3(0.004, 0.002, 0.010)
+    #define END_MOOD_NEBULA_LOW vec3(0.160, 0.070, 0.320)
+    #define END_MOOD_NEBULA_MID vec3(0.420, 0.150, 0.480)
+    #define END_MOOD_NEBULA_HIGH vec3(0.800, 0.340, 0.620)
+    #define END_MOOD_VEIL_LOW vec3(0.26, 0.24, 0.82)
+    #define END_MOOD_VEIL_HIGH vec3(0.82, 0.36, 0.80)
+    #define END_MOOD_RIFT_COLOR vec3(0.90, 0.52, 1.00)
+    #define END_MOOD_MIST_HIGH_TINT vec3(0.96, 0.86, 1.10)
+    #define END_MOOD_MIST_MULT 1.05
+    #define END_MOOD_ABYSS_MULT 0.95
+    #define END_MOOD_VEIL_STRENGTH 1.05
+    #define END_MOOD_RIFT_STRENGTH 0.85
+    #define END_MOOD_SILT_STRENGTH 0.45
+    #define END_MOOD_LIGHT_TINT vec3(1.04, 0.92, 1.08)
 #elif END_MOOD == 2
-    // Molten Genesis: ouro, laranja, brasa e violeta.
-    #define END_MOOD_SKY_ZENITH vec3(0.120, 0.050, 0.018)
-    #define END_MOOD_SKY_HORIZON vec3(0.820, 0.300, 0.070)
-    #define END_MOOD_SKY_GLOW vec3(1.00, 0.62, 0.20)
-    #define END_MOOD_CORE_DEEP vec3(0.24, 0.035, 0.010)
-    #define END_MOOD_CORE_MID vec3(0.95, 0.32, 0.04)
-    #define END_MOOD_CORE_HOT vec3(1.00, 0.78, 0.30)
-    #define END_MOOD_CORE_VEIN vec3(1.00, 0.86, 0.46)
-    #define END_MOOD_CORE_RIM vec3(1.00, 0.48, 0.10)
-    #define END_MOOD_VEIL_LOW vec3(0.92, 0.28, 0.06)
-    #define END_MOOD_VEIL_HIGH vec3(1.00, 0.76, 0.28)
-    #define END_MOOD_RIFT_COLOR vec3(1.00, 0.56, 0.24)
-    #define END_MOOD_MIST_MULT 1.15
-    #define END_MOOD_ABYSS_MULT 1.15
-    #define END_MOOD_VEIL_STRENGTH 0.80
-    #define END_MOOD_RIFT_STRENGTH 0.65
-    #define END_MOOD_SILT_STRENGTH 1.05
-    #define END_MOOD_LIGHT_TINT vec3(1.12, 0.92, 0.74)
+    // Horizonte de Cinzas: ardósia fria com um resto de âmbar antigo.
+    #define END_MOOD_SKY_ZENITH vec3(0.030, 0.032, 0.044)
+    #define END_MOOD_SKY_MID vec3(0.066, 0.060, 0.072)
+    #define END_MOOD_SKY_HORIZON vec3(0.240, 0.140, 0.088)
+    #define END_MOOD_SKY_GLOW vec3(0.90, 0.45, 0.18)
+    #define END_MOOD_SKY_VOID vec3(0.004, 0.004, 0.006)
+    #define END_MOOD_NEBULA_LOW vec3(0.100, 0.070, 0.090)
+    #define END_MOOD_NEBULA_MID vec3(0.240, 0.130, 0.150)
+    #define END_MOOD_NEBULA_HIGH vec3(0.580, 0.270, 0.160)
+    #define END_MOOD_VEIL_LOW vec3(0.36, 0.28, 0.38)
+    #define END_MOOD_VEIL_HIGH vec3(0.80, 0.46, 0.28)
+    #define END_MOOD_RIFT_COLOR vec3(1.00, 0.60, 0.30)
+    #define END_MOOD_MIST_HIGH_TINT vec3(1.08, 0.93, 0.82)
+    #define END_MOOD_MIST_MULT 1.10
+    #define END_MOOD_ABYSS_MULT 1.05
+    #define END_MOOD_VEIL_STRENGTH 0.65
+    #define END_MOOD_RIFT_STRENGTH 0.55
+    #define END_MOOD_SILT_STRENGTH 0.70
+    #define END_MOOD_LIGHT_TINT vec3(1.10, 0.94, 0.80)
 #else
-    // Silent Abyss (compat): mantem a paleta base da v0.6.
+    // Véu de Ciano: índigo quase preto, azul profundo e correntes ciano/violeta.
     #define END_MOOD_SKY_ZENITH END_BASE_SKY_ZENITH
+    #define END_MOOD_SKY_MID END_BASE_SKY_MID
     #define END_MOOD_SKY_HORIZON END_BASE_SKY_HORIZON
     #define END_MOOD_SKY_GLOW END_BASE_SKY_GLOW
-    #define END_MOOD_CORE_DEEP END_BASE_CORE_DEEP
-    #define END_MOOD_CORE_MID END_BASE_CORE_MID
-    #define END_MOOD_CORE_HOT END_BASE_CORE_HOT
-    #define END_MOOD_CORE_VEIN END_BASE_CORE_VEIN
-    #define END_MOOD_CORE_RIM END_BASE_CORE_RIM
-    #define END_MOOD_VEIL_LOW vec3(0.30, 0.20, 0.55)
-    #define END_MOOD_VEIL_HIGH vec3(0.52, 0.42, 0.82)
-    #define END_MOOD_RIFT_COLOR vec3(0.58, 0.36, 0.92)
-    #define END_MOOD_MIST_MULT 1.0
-    #define END_MOOD_ABYSS_MULT 1.0
-    #define END_MOOD_VEIL_STRENGTH 0.28
-    #define END_MOOD_RIFT_STRENGTH 0.20
-    #define END_MOOD_SILT_STRENGTH 0.30
-    #define END_MOOD_LIGHT_TINT vec3(1.0)
+    #define END_MOOD_SKY_VOID END_BASE_SKY_VOID
+    #define END_MOOD_NEBULA_LOW END_BASE_NEBULA_LOW
+    #define END_MOOD_NEBULA_MID END_BASE_NEBULA_MID
+    #define END_MOOD_NEBULA_HIGH END_BASE_NEBULA_HIGH
+    #define END_MOOD_VEIL_LOW END_BASE_VEIL_LOW
+    #define END_MOOD_VEIL_HIGH END_BASE_VEIL_HIGH
+    #define END_MOOD_RIFT_COLOR END_BASE_RIFT_COLOR
+    #define END_MOOD_MIST_HIGH_TINT END_BASE_MIST_HIGH_TINT
+    #define END_MOOD_MIST_MULT END_BASE_MIST_MULT
+    #define END_MOOD_ABYSS_MULT END_BASE_ABYSS_MULT
+    #define END_MOOD_VEIL_STRENGTH END_BASE_VEIL_STRENGTH
+    #define END_MOOD_RIFT_STRENGTH END_BASE_RIFT_STRENGTH
+    #define END_MOOD_SILT_STRENGTH END_BASE_SILT_STRENGTH
+    #define END_MOOD_LIGHT_TINT END_BASE_LIGHT_TINT
 #endif
 
 #define END_SKY_ZENITH mix(END_BASE_SKY_ZENITH, END_MOOD_SKY_ZENITH, END_MOOD_STRENGTH)
+#define END_SKY_MID mix(END_BASE_SKY_MID, END_MOOD_SKY_MID, END_MOOD_STRENGTH)
 #define END_SKY_HORIZON mix(END_BASE_SKY_HORIZON, END_MOOD_SKY_HORIZON, END_MOOD_STRENGTH)
 #define END_SKY_GLOW mix(END_BASE_SKY_GLOW, END_MOOD_SKY_GLOW, END_MOOD_STRENGTH)
+#define END_SKY_VOID mix(END_BASE_SKY_VOID, END_MOOD_SKY_VOID, END_MOOD_STRENGTH)
 #define END_LIGHT_TINT mix(vec3(1.0), END_MOOD_LIGHT_TINT, END_MOOD_STRENGTH)
-#define END_CORE_DEEP mix(END_BASE_CORE_DEEP, END_MOOD_CORE_DEEP, END_MOOD_STRENGTH)
-#define END_CORE_MID mix(END_BASE_CORE_MID, END_MOOD_CORE_MID, END_MOOD_STRENGTH)
-#define END_CORE_HOT mix(END_BASE_CORE_HOT, END_MOOD_CORE_HOT, END_MOOD_STRENGTH)
-#define END_CORE_VEIN mix(END_BASE_CORE_VEIN, END_MOOD_CORE_VEIN, END_MOOD_STRENGTH)
-#define END_CORE_RIM mix(END_BASE_CORE_RIM, END_MOOD_CORE_RIM, END_MOOD_STRENGTH)
-
-#define END_CORE_DIR vec3(0.0, 1.0, 0.0)
-#define END_CORE_RADIANCE_CAP 1.15
-#define END_CORE_LINE_STRENGTH 1.0 // [0.0 0.5 1.0 1.5 2.0]
-#define END_CORE_LINE_COUNT 4.0 // [2.0 3.0 4.0 6.0 8.0]
-#define END_CORE_LINE_PALETTE 0 // [0 1 2]
+#define END_MIST_HIGH_TINT mix(END_BASE_MIST_HIGH_TINT, END_MOOD_MIST_HIGH_TINT, END_MOOD_STRENGTH)
+#define END_NEBULA_LOW mix(END_BASE_NEBULA_LOW, END_MOOD_NEBULA_LOW, END_MOOD_STRENGTH)
+#define END_NEBULA_MID mix(END_BASE_NEBULA_MID, END_MOOD_NEBULA_MID, END_MOOD_STRENGTH)
+#define END_NEBULA_HIGH mix(END_BASE_NEBULA_HIGH, END_MOOD_NEBULA_HIGH, END_MOOD_STRENGTH)
+#define END_VEIL_LOW mix(END_BASE_VEIL_LOW, END_MOOD_VEIL_LOW, END_MOOD_STRENGTH)
+#define END_VEIL_HIGH mix(END_BASE_VEIL_HIGH, END_MOOD_VEIL_HIGH, END_MOOD_STRENGTH)
+#define END_RIFT_COLOR mix(END_BASE_RIFT_COLOR, END_MOOD_RIFT_COLOR, END_MOOD_STRENGTH)
+#define END_VEIL_STRENGTH mix(END_BASE_VEIL_STRENGTH, END_MOOD_VEIL_STRENGTH, END_MOOD_STRENGTH)
+#define END_RIFT_STRENGTH mix(END_BASE_RIFT_STRENGTH, END_MOOD_RIFT_STRENGTH, END_MOOD_STRENGTH)
+#define END_SILT_STRENGTH mix(END_BASE_SILT_STRENGTH, END_MOOD_SILT_STRENGTH, END_MOOD_STRENGTH)
 #define END_SCENE_LIGHT 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
-#if END_CORE_LINE_PALETTE == 1
-    #define END_CORE_LINE_COLOR vec3(0.85, 0.25, 0.75)
-#elif END_CORE_LINE_PALETTE == 2
-    #define END_CORE_LINE_COLOR vec3(0.36, 0.16, 0.80)
-#else
-    #define END_CORE_LINE_COLOR vec3(0.56, 0.22, 0.95)
-#endif
+// Luz própria do End: fria, azulada e mais contida que o sol do Overworld.
+// Direção fixa no zênite; não é um astro desenhado no céu, só a direção da luz.
+#define END_LIGHT_DIR vec3(0.0, 1.0, 0.0)
+#define END_LIGHT_COLOR vec3(0.100, 0.130, 0.180)
 // 0 = paleta do mood atual; 1-4 = sobrescrita explicita do usuario.
 #define NETHER_EMBER_COLOR_MODE 0 // [0 1 2 3 4]
 #define NETHER_HAZE_GLOW 1.0 // [0.0 0.5 1.0 1.5 2.0]

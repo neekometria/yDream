@@ -1,6 +1,6 @@
 vec3 light_direction;
 #ifdef THE_END
-    light_direction = normalize(gbufferModelView * vec4(normalize(END_CORE_DIR), 0.0)).xyz;
+    light_direction = normalize(gbufferModelView * vec4(normalize(END_LIGHT_DIR), 0.0)).xyz;
 #else
     light_direction = normalize(shadowLightPosition);
 #endif

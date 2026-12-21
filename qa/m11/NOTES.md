@@ -74,3 +74,75 @@ coberto no M10.
 - `END_ECHO` ligado/desligado; `ACCESS_REDUCE_MOTION` ligado/desligado.
 - Moods 0/1/2 e A/B do mood 0 (com `END_DOMAIN=0` para comparar com a v0.6).
 - Custo no High e capturas antes/depois.
+
+## Rework visual do End (pós-M12, 2026-12-21)
+
+- **Céu**: novo gradiente em três paradas (`END_SKY_ZENITH/MID/HORIZON`) + `END_SKY_VOID` abaixo do
+  horizonte; `endNebulaLayer` (rio de gás inclinado 2:1, dobras/filamentos, dust lane, 2 ruídos na
+  qualidade 2 e 6 na 3+); `endStarLayer` (campo fraco 3D + estrelas raras brilhantes, magnitude/cor
+  por célula, cintilação lenta congelada por `ACCESS_REDUCE_MOTION`). `END_NEBULA`, `END_STARS`,
+  `END_STAR_TWINKLE` e as forças/densidades são configuráveis e aparecem em `SCREEN_END`.
+- **Fog/luz**: `ydSkyFogColorAt` usa `END_MIST_HIGH_TINT` (frio) em vez de âmbar fixo; a luz do End
+  passa a `END_LIGHT_COLOR = vec3(0.100, 0.130, 0.180)`, com tint por mood. O alvo do fog continua
+  sem Olho/nebulosa/estrelas/véus/fendas/poeira e a paridade vanilla/DH/Voxy foi mantida.
+- **Moods**: 0 = Véu de Ciano (padrão), 1 = Expansão Violeta, 2 = Horizonte de Cinzas. Paletas base
+  de céu/núcleo/nebulosa/véus/fendas/poeira agora têm bases explícitas `END_BASE_*`/`END_MOOD_*`,
+  sem autodefinição de macro. `END_RIFTS` e `END_STAR_SILT` passaram a default `0` (novo céu já
+  carrega o peso visual).
+- **Materiais**: sheen de púrpura usa `END_CORE_RIM` misturado ao violeta; demais IDs preservados.
+- **Validação estática (2026-12-21)**: `world1/prepare`, `composite`, `deferred`, `final`,
+  `gbuffers_terrain`, `gbuffers_skytextured` (vsh/fsh) compilam com `glslangValidator` (flat, stubs);
+  `gbuffers_skybasic.vsh` mantém a falha pré-existente de `cameraPosition`. Variantes do `prepare`:
+  moods 0/1/2, strength 0, qualidade 0–5, `END_NEBULA/END_STARS/END_STAR_TWINKLE/END_CORE/END_AURORA/
+  END_EYE_PROMINENCES` off, `END_RIFTS/END_STAR_SILT/END_EYE_RING` on, paletas 1/2 — todas OK.
+  `git diff --check`, chaves de idioma e autodefinição de macros OK.
+- **Prévia off-line**: `qa/m11/evidence/end_sky_preview.png` (port Python/numpy das fórmulas, mood 0,
+  qualidade 3, sRGB simples, sem terreno/pós-processamento): Olho, horizonte, horizonte lateral e
+  vazio. Ainda **falta a rodada em jogo** com os 12 cenários do plano, câmeras/qualidades variadas e
+  FPS/p95 reais.
+
+### Integração do Olho ao ambiente (2026-12-21)
+
+- Escolha: **integrar** o núcleo ao ambiente (não remover). O Olho continua em `END_CORE_DIR`
+  (zênite), agora como fonte da atmosfera:
+  - `ydEndCoreScatter` em `end_sky.glsl` adiciona um halo largo/frio (`END_CORE_RIM`) na direção do
+    Olho dentro de `ydSkyBase`; como `ydSkyFogColorAt` o usa, **céu e alvo do fog** (prepare e
+    finalcolor vanilla/DH/Voxy) herdam o mesmo halo — paridade mantida, sem ruído nem custo extra
+    (dois `dot`/`pow`, só com `END_CORE=1`).
+  - `ydEndDomainAt` segue moldando densidade de fog e aura; a aura do domínio agora soma um tint
+    `END_CORE_RIM * domainAura * facing² * 0.09`, então perto da ilha central o domínio parece luz
+    do próprio Olho, não um segundo clima.
+  - Godrays, brilho de nuvens, direção da luz (`light_vertex*`, `shadow_src_vertex`) e sheen de
+    obsidiana/púrpura já usavam `END_CORE_DIR`/`END_CORE_RIM` e foram preservados.
+- Validação estática: `glslangValidator` OK em `prepare`, `final`, `composite`, `deferred`,
+  `gbuffers_skybasic/skytextured/terrain` (vsh/fsh) e variantes do `prepare` com `END_CORE=0`,
+  moods 1/2, qualidade 0/2/5, `END_DOMAIN=0`, paletas 2 (0 falhas); `git diff --check` OK.
+- Prévia off-line atualizada em `qa/m11/evidence/end_sky_preview.png` (com halo/aura).
+
+### Correção do núcleo (2026-12-21, pós-print)
+
+- **Linhas**: as listras horizontais eram `linePhase = n.y * COUNT * PI` com `pow(1-|sin|,10)`
+  (faixas periódicas de polo a polo na cor `END_CORE_VEIN`). Removidas; no lugar, filamentos
+  orgânicos derivados do contorno do próprio campo `cells` (sem amostra de ruído extra),
+  quebrados por `fine` e coloridos por `END_CORE_LINE_COLOR`. `END_CORE_LINE_STRENGTH` agora
+  começa em `0.0` (sem filamentos por padrão); opção e traduções ajustadas nos 3 idiomas.
+- **Pontos pretos**: `heat = 0.85*cells + 0.35*fine + 0.05` deixava células frias em `DEEP`
+  (0.015, 0.07, 0.13), lidas como buracos pretos no disco iluminado. Novo mapeamento
+  `heat = 0.30 + 0.50*cells + 0.20*fine` com `DEEP→MID` em `smoothstep(0.15, 0.50)` e
+  `HOT` em `smoothstep(0.72, 1.00)`: o piso fica no azul médio e os realces quentes ficam raros.
+  A pupila continua sendo a única região escura intencional.
+- Validação: `glslangValidator` OK em todos os TUs e 9 variantes do `prepare` (0 falhas);
+  prévia off-line regerada em `qa/m11/evidence/end_sky_preview.png`.
+
+### Remoção do núcleo planetário (2026-12-21)
+
+- Removido todo o subsistema do Olho/núcleo: `endCoreLayer`, `ydEndCoreScatter`, opções
+  `END_CORE*`/`END_EYE_*` (config, `SCREEN_END`, `sliders`, `realtime.properties` e os 3 `.lang`),
+  paletas/moods `END_*_CORE_*`, mixes `END_CORE_*`, e os `eyeClear` de nebulosa/estrelas/véus/
+  fendas/poeira (as camadas agora não desviam de nenhum ponto do céu).
+- `END_CORE_DIR` virou `END_LIGHT_DIR` (zênite) em luz, sombras, godrays, brilho de nuvens e
+  gloss/Voxy/DH: a iluminação fria direcional do End continua igual, sem astro desenhado no céu.
+- Sheen de obsidiana/púrpura/chorus voltou a cores literais (sem `END_CORE_RIM`/`END_CORE_LINE_COLOR`);
+  a aura de domínio voltou a ser só multiplicador escalar.
+- Validação: `glslangValidator` OK em todos os TUs e variantes; `git diff --check` OK; chaves de
+  idioma sem duplicatas e sem referências órfãs a `END_CORE`/`END_EYE`.

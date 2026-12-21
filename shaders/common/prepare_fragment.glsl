@@ -80,19 +80,19 @@ void main() {
         // E1/E6: altitude tint and abyss collapse live in the shared contract.
         vec3 endSky = ydSkyFogColorAt(worldDir, cameraPosition.y) * ydEndAbyssFactor(cameraPosition.y);
 
-        // Fog uses the sky without the Olho/veus/fendas/poeira, so distant
+        // Fog uses the sky without nebula/stars/veils/rifts/dust, so distant
         // terrain and the DH seam match the sky behind them.
         fogSky = endSky;
 
         vec3 endFull = endSky;
-        #if END_CORE == 1
-            endFull += endCoreLayer(worldDir, endPixelAngle, frameTimeCounter);
-        #endif
+        endFull += endNebulaLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
+        endFull += endStarLayer(worldDir, endPixelAngle, frameTimeCounter);
         endFull += endVeilLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
         endFull += endRiftLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
         endFull += endDustLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
         // E9 domain: subtle aura near the central island, never a second atmosphere.
-        endFull *= 1.0 + clamp((endDomain - 1.0) * 0.22, 0.0, 0.18);
+        float domainAura = clamp((endDomain - 1.0) * 0.22, 0.0, 0.18);
+        endFull *= 1.0 + domainAura;
         fullSky = endFull;
     #elif defined NETHER
         vec3 worldDir = normalize((gbufferModelViewInverse * vec4(nfragpos, 0.0)).xyz);

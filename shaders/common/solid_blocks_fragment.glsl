@@ -620,11 +620,11 @@ void main() {
     if (END_MATERIAL_SHEEN == 1) {
         float endFresnel = pow(1.0 - clamp(dot(normalize(-viewPositionNormalized), normalize(flatNormal)), 0.0, 1.0), 4.0);
         if (terrainMaterial == ENTITY_OBSIDIAN) {
-            blockColor.rgb += mix(vec3(0.55, 0.38, 0.95), END_CORE_RIM, 0.5) * (endFresnel * 0.14);
+            blockColor.rgb += vec3(0.55, 0.38, 0.95) * (endFresnel * 0.14);
         } else if (terrainMaterial == ENTITY_END_PURPUR) {
             blockColor.rgb += vec3(0.62, 0.32, 0.95) * (endFresnel * 0.06);
         } else if (terrainMaterial == ENTITY_END_CHORUS) {
-            blockColor.rgb += END_CORE_LINE_COLOR * (endFresnel * 0.16);
+            blockColor.rgb += vec3(0.42, 0.84, 1.00) * (endFresnel * 0.16);
         } else if (terrainMaterial == ENTITY_END_STONE) {
             blockColor.rgb *= vec3(0.98, 1.02, 1.00);
         }
