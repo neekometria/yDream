@@ -389,7 +389,30 @@ const bool shadowcolor1Clear = true;
 
 #if !defined NO_SHADOWS || YDREAM_RSM_GI > 0
     const int shadowMapResolution = SHADOW_RESOLUTION;
-    const float shadowDistance = float(SHADOW_DISTANCE);
+    // Iris ConstDirective parses shadowDistance as a literal float (not float(N)).
+    #if SHADOW_DISTANCE == 48
+        const float shadowDistance = 48.0;
+    #elif SHADOW_DISTANCE == 64
+        const float shadowDistance = 64.0;
+    #elif SHADOW_DISTANCE == 80
+        const float shadowDistance = 80.0;
+    #elif SHADOW_DISTANCE == 96
+        const float shadowDistance = 96.0;
+    #elif SHADOW_DISTANCE == 128
+        const float shadowDistance = 128.0;
+    #elif SHADOW_DISTANCE == 160
+        const float shadowDistance = 160.0;
+    #elif SHADOW_DISTANCE == 192
+        const float shadowDistance = 192.0;
+    #elif SHADOW_DISTANCE == 256
+        const float shadowDistance = 256.0;
+    #elif SHADOW_DISTANCE == 384
+        const float shadowDistance = 384.0;
+    #elif SHADOW_DISTANCE == 512
+        const float shadowDistance = 512.0;
+    #else
+        const float shadowDistance = 256.0;
+    #endif
     #define SHADOW_LIMIT float(SHADOW_DISTANCE)
     const float shadowDistanceRenderMul = -1.0;
     const bool shadowHardwareFiltering = true;

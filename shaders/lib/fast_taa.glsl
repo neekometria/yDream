@@ -168,11 +168,11 @@ void taa_resolve(
     vec3 mu = sum * invCount;
     vec3 sigma = sqrt(max(sumSq * invCount - mu * mu, vec3(0.0)));
 
-    // gamma mais apertado (era mix(1.0, 1.25, ...)). Com 1.25 o AABB
-    // cabia cores que já deveriam ser rejeitadas, causando ghosting residual
-    // em objetos que se movem. 0.85 perto / 1.10 longe mantém a resposta rápida
-    // onde o usuário percebe mais detalhe e um pouco mais de estabilidade longe.
-    float gamma = mix(0.85, 1.10, taa_linear_step(0.25, 1.0, distanceFactor));
+    float taaMotion = previousValid ? clamp(length((previousUV - texcoordUv) * res) - 0.5, 0.0, 1.0) : 0.0;
+
+    // Wider box when still preserves full Halton subpixel samples; tighter in
+    // motion rejects ghosts quickly.
+    float gamma = mix(mix(1.10, 1.35, taa_linear_step(0.25, 1.0, distanceFactor)), 0.85, taaMotion);
     // A marcha de nuvens é ruidosa por construção (dither + pasos): o
     // histórico precisa continuar válido entre frames para o ruído virar
     // gradiente suave. Sem alargar o clip, o AABB rejeitava o histórico e o
@@ -189,9 +189,8 @@ void taa_resolve(
     if (previousValid) {
         vec3 history = taa_catmull_rom(colortex3, previousUV, res);
 
-        // Defensive: cor não pode ser negativa/NaN. Se for, esquece o
-        // histórico e fica com o frame atual (evita mancha preta/roxa).
-        if (any(lessThan(history, vec3(0.0))) || any(isnan(history))) {
+        // GLSL 1.20-safe check: catches negative values and NaN.
+        if (!(history.r >= 0.0 && history.g >= 0.0 && history.b >= 0.0)) {
             history = currentReinhard;
         }
 
@@ -203,32 +202,24 @@ void taa_resolve(
         // fast; distant surfaces get a longer history than close ones.
         pixelAge = historyAge + 1.0;
 
-        // Piso de alpha mais alto (era mix(0.10, 0.05, ...)). Com piso
-        // muito baixo o TAA_MAX_AGE deixa de ser o fator limitante (alpha
-        // fica preso em ~0.05/0.10), e a resposta fica lenta. mix(0.15, 0.08)
-        // corresponde a ~7 frames perto e ~13 longe, mais responsivo.
-        float blendWeight = mix(0.15, 0.08, distanceFactor);
+        // ~10 frames near / ~16 far covers the full 8-phase Halton cycle.
+        float blendWeight = mix(0.10, 0.06, distanceFactor);
         // Nuvens acumulam mais frames (peso menor) para suprimir o ruído da
         // marcha sem borrar o contorno.
         blendWeight = mix(blendWeight, 0.025, clamp(cloudMask * 2.0, 0.0, 1.0));
         float alpha = max(1.0 / pixelAge, blendWeight);
 
 #if AA_MODE == 5
-        // SMAA T2x resolves after exactly two frames.
-        alpha = 0.5;
+        // Softer blend when still avoids 2:1 odd/even phase shimmer on edges.
+        alpha = mix(0.35, 0.55, taaMotion);
 #endif
 
         // Off-centre rejection: reduces blur while moving, at the cost of some
         // aliasing when the history is sampled far from a texel centre.
-        // Agora que previousUV não é mais sobrescrito em composite2, motion
-        // é o movimento físico real (sem jitter), então este termo finalmente
-        // dispara em movimento de câmera/objeto.
         vec2 pixelOffset = 1.0 - abs(2.0 * fract(res * previousUV) - 1.0);
         float offcenter = sqrt(pixelOffset.x * pixelOffset.y) * 0.25 + 0.75;
-        // Only apply it when the pixel actually moves, so sub-pixel jitter on a
-        // still image does not raise alpha and let the jitter through.
-        float motion = clamp(length((previousUV - texcoordUv) * res) - 0.5, 0.0, 1.0);
-        offcenter = mix(1.0, offcenter, motion);
+        // Only apply it when the pixel actually moves, so a still image stays locked.
+        offcenter = mix(1.0, offcenter, taaMotion);
         alpha = 1.0 - (1.0 - alpha) * offcenter;
         pixelAge *= offcenter;
 

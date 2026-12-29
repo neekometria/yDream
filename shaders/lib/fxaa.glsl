@@ -1,5 +1,11 @@
 const float quality[12] = float[12] (1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.5f, 2.0f, 2.0f, 2.0f, 2.0f, 4.0f, 8.0f);
 
+// Compress linear HDR luma to [0, 1) before thresholding (matches smaa_edges.glsl).
+float fxaaLuma(vec3 rgb) {
+  float l = max(luma(rgb), 0.0);
+  return l / (1.0 + l);
+}
+
 vec3 fxaa311(vec3 color, int iterations){
   vec3 aa = color;
 
@@ -7,12 +13,12 @@ vec3 fxaa311(vec3 color, int iterations){
   float edgeThresholdMax = 0.0625f;
   float subpixelQuality = 0.75f;
 
-  float lumaCenter = luma(color);
+  float lumaCenter = fxaaLuma(color);
 
-  float lumaDown = luma(texture2DLod(colortex1, texcoord.xy + vec2(0.0,-pixelSizeY), 0.0).rgb);
-  float lumaUp = luma(texture2DLod(colortex1, texcoord.xy + vec2(0.0,pixelSizeY), 0.0).rgb);
-  float lumaLeft = luma(texture2DLod(colortex1, texcoord.xy + vec2(-pixelSizeX, 0.0), 0.0).rgb);
-  float lumaRight = luma(texture2DLod(colortex1, texcoord.xy + vec2(pixelSizeX, 0.0), 0.0).rgb);
+  float lumaDown = fxaaLuma(texture2DLod(colortex1, texcoord.xy + vec2(0.0,-pixelSizeY), 0.0).rgb);
+  float lumaUp = fxaaLuma(texture2DLod(colortex1, texcoord.xy + vec2(0.0,pixelSizeY), 0.0).rgb);
+  float lumaLeft = fxaaLuma(texture2DLod(colortex1, texcoord.xy + vec2(-pixelSizeX, 0.0), 0.0).rgb);
+  float lumaRight = fxaaLuma(texture2DLod(colortex1, texcoord.xy + vec2(pixelSizeX, 0.0), 0.0).rgb);
 
   float lumaMin = min(lumaCenter, min(min(lumaDown, lumaUp), min(lumaLeft, lumaRight)));
   float lumaMax = max(lumaCenter, max(max(lumaDown, lumaUp), max(lumaLeft, lumaRight)));
@@ -21,10 +27,10 @@ vec3 fxaa311(vec3 color, int iterations){
 
   if (lumaRange > max(edgeThresholdMin, lumaMax * edgeThresholdMax)) {
 
-    float lumaDownLeft = luma(texture2DLod(colortex1, texcoord.xy + vec2(-pixelSizeX, -pixelSizeY), 0.0).rgb);
-    float lumaUpRight = luma(texture2DLod(colortex1, texcoord.xy + vec2(pixelSizeX, pixelSizeY), 0.0).rgb);
-    float lumaUpLeft = luma(texture2DLod(colortex1, texcoord.xy + vec2(-pixelSizeX, pixelSizeY), 0.0).rgb);
-    float lumaDownRight = luma(texture2DLod(colortex1, texcoord.xy + vec2(pixelSizeX, -pixelSizeY), 0.0).rgb);
+    float lumaDownLeft = fxaaLuma(texture2DLod(colortex1, texcoord.xy + vec2(-pixelSizeX, -pixelSizeY), 0.0).rgb);
+    float lumaUpRight = fxaaLuma(texture2DLod(colortex1, texcoord.xy + vec2(pixelSizeX, pixelSizeY), 0.0).rgb);
+    float lumaUpLeft = fxaaLuma(texture2DLod(colortex1, texcoord.xy + vec2(-pixelSizeX, pixelSizeY), 0.0).rgb);
+    float lumaDownRight = fxaaLuma(texture2DLod(colortex1, texcoord.xy + vec2(pixelSizeX, -pixelSizeY), 0.0).rgb);
 
     float lumaDownUp = lumaDown + lumaUp;
     float lumaLeftRight = lumaLeft + lumaRight;
@@ -73,8 +79,8 @@ vec3 fxaa311(vec3 color, int iterations){
     vec2 uv1 = currentUv - offset;
     vec2 uv2 = currentUv + offset;
 
-    float lumaEnd1 = luma(texture2DLod(colortex1, uv1, 0.0).rgb);
-    float lumaEnd2 = luma(texture2DLod(colortex1, uv2, 0.0).rgb);
+    float lumaEnd1 = fxaaLuma(texture2DLod(colortex1, uv1, 0.0).rgb);
+    float lumaEnd2 = fxaaLuma(texture2DLod(colortex1, uv2, 0.0).rgb);
     lumaEnd1 -= lumaLocalAverage;
     lumaEnd2 -= lumaLocalAverage;
 
@@ -93,12 +99,12 @@ vec3 fxaa311(vec3 color, int iterations){
       for(int i = 2; i < iterations; i++) {
 
         if (!reached1) {
-          lumaEnd1 = luma(texture2DLod(colortex1, uv1, 0.0).rgb);
+          lumaEnd1 = fxaaLuma(texture2DLod(colortex1, uv1, 0.0).rgb);
           lumaEnd1 = lumaEnd1 - lumaLocalAverage;
         }
 
         if (!reached2) {
-          lumaEnd2 = luma(texture2DLod(colortex1, uv2, 0.0).rgb);
+          lumaEnd2 = fxaaLuma(texture2DLod(colortex1, uv2, 0.0).rgb);
           lumaEnd2 = lumaEnd2 - lumaLocalAverage;
         }
 
@@ -125,7 +131,7 @@ vec3 fxaa311(vec3 color, int iterations){
     bool isDirection1 = distance1 < distance2;
     float distanceFinal = min(distance1, distance2);
 
-    float edgeThickness = (distance1 + distance2);
+    float edgeThickness = max(distance1 + distance2, 1e-6f);
 
     float pixelOffset = - distanceFinal / edgeThickness + 0.5f;
 
@@ -151,6 +157,7 @@ vec3 fxaa311(vec3 color, int iterations){
       finalUv.x += finalOffset * stepLength;
     }
 
+    finalUv = clamp(finalUv, vec2(pixelSizeX, pixelSizeY) * 0.5, vec2(1.0) - vec2(pixelSizeX, pixelSizeY) * 0.5);
     aa = texture2DLod(colortex1, finalUv, 0.0).rgb;
   }
 

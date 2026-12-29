@@ -202,7 +202,9 @@ void main() {
     vec2 currentUnjitteredNDC = c2_ndc_unjittered(texcoord);
     vec2 previousUnjitteredUV = c2_previous_uv(currentUnjitteredNDC, motionDepth, motionLod, isSky, cloudDist);
     vec2 motion = previousUnjitteredUV - currentUnjitteredUV;
-    vec2 previousUV = previousUnjitteredUV + 0.5 * taaOffsetPrevious;
+    // colortex3 holds the accumulated (unjittered-mean) history, so reproj
+    // must follow pure physical motion — adding taaOffsetPrevious shakes it.
+    vec2 previousUV = texcoord + motion;
 
     #if AA_TYPE > 0 || defined MOTION_BLUR
         float zDepth = vanillaDepthHere;
