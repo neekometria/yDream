@@ -28,10 +28,11 @@ float smaaLuma(vec2 uv) {
 vec2 smaaEdges() {
     vec2 texel = vec2(pixelSizeX, pixelSizeY);
 
-    vec2 uvLeft = texcoord + vec2(-0.25, -0.125) * texel;
-    vec2 uvTop = texcoord + vec2(1.25, -0.125) * texel;
-    vec2 uvRight = texcoord + vec2(-0.125, -0.25) * texel;
-    vec2 uvBottom = texcoord + vec2(-0.125, 1.25) * texel;
+    // Canonical SMAA 1-pixel neighbor offsets (weight search offsets belong in smaa_weights.glsl).
+    vec2 uvLeft = texcoord + vec2(-1.0, 0.0) * texel;
+    vec2 uvTop = texcoord + vec2(0.0, -1.0) * texel;
+    vec2 uvRight = texcoord + vec2(1.0, 0.0) * texel;
+    vec2 uvBottom = texcoord + vec2(0.0, 1.0) * texel;
     // Two-pixel taps for the local contrast adaptation, exactly like the
     // reference SMAA 1x edge pass.
     vec2 uvLeftLeft = texcoord + vec2(-2.0, 0.0) * texel;
