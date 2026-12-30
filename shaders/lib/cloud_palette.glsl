@@ -14,7 +14,7 @@ vec3 cloudShadeBase = mix(vec3(cloudSkyLuma), cloudShadeSky, mix(0.30, 0.75, clo
 
 float cloudRain = clamp(rainStrength * RAIN_ATMOSPHERE_STRENGTH, 0.0, 1.0);
 
-// Cores de chuva: mais escuras e dessaturadas, mas com profundidade realista
+
 vec3 cloudRainLit = vec3(0.45, 0.48, 0.52) * (luma(cloudSunLight) * 0.5 + cloudSkyLuma * 0.5);
 vec3 cloudRainShade = cloudRainLit * 0.65;
 

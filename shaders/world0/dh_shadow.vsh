@@ -12,11 +12,11 @@ void main() {
     vColor = gl_Color;
     vIsWater = (dhMaterialId == DH_BLOCK_WATER) ? 1.0 : 0.0;
 
-    // gl_Vertex ja e a posicao relativa a camera (modelOffset + vertice).
-    // gl_ModelViewProjectionMatrix e shadowProjection * shadowModelView no passe
-    // dh_shadow (o Iris troca as matrizes): mesma algebra de shadow.vsh e do
-    // receptor get_shadow_pos. Nao mexer em vertices aqui: jogar um vertice
-    // para fora do clip estica o triangulo e cobre o mapa com sombra falsa.
+
+
+
+
+
     vec4 relPos = gl_Vertex;
     vRelPos = relPos.xyz;
 

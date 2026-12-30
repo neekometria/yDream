@@ -34,7 +34,7 @@ varying vec4 star_data;
 
 void main() {
     #if defined THE_END
-        // The prepared End sky is the only sky. Vanilla End sky would overwrite it.
+
         discard;
     #endif
     #if defined THE_END

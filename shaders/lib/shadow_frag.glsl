@@ -3,9 +3,9 @@
 float get_shadow(vec3 the_shadow_pos, float dither) {
     float shadow_sample = 1.0;
 
-    // Bias de profundidade do receiver: z*0.2 comprime a faixa de depth do
-    // shadow map; sem offset a superficie compara contra o proprio depth
-    // dela (acne em faixas no chao plano). ~2e-4 em NDC.
+
+
+
     the_shadow_pos.z -= SHADOW_Z_BIAS;
 
     #if SHADOW_FILTER == 0
@@ -38,9 +38,9 @@ float get_shadow(vec3 the_shadow_pos, float dither) {
 }
 
 
-// Acoplamento sombra solar <-> luz de bloco, aplicado uma vez nos receptores
-// (bloco/agua/DH/entidade). Onde ha sombra, a luz de bloco so levanta um piso
-// de 35% tingido por ela em vez de "furar" a sombra com brilho chapado.
+
+
+
 #if SHADOW_BLOCKLIGHT_COUPLING == 1
 vec3 shadowBlocklightCoupling(vec3 shadowVis, vec3 blockLight) {
     vec3 bl = clamp(blockLight, vec3(0.0), vec3(1.0));

@@ -18,7 +18,7 @@ uniform float rainStrength;
 uniform ivec2 eyeBrightnessSmooth;
 uniform mat4 gbufferProjectionInverse;
 
-// ADICIONADO: Garantir que cameraPosition e gbufferModelViewInverse existam sempre
+
 uniform vec3 cameraPosition;
 uniform mat4 gbufferModelViewInverse;
 
@@ -187,11 +187,11 @@ void main() {
     vec3 zenithSkyColor;
     float visibleSky;
 
-    // ORDEM CORRETA RESTAURADA
+
     #include "/src/basiccoords_vertex.glsl"
     #include "/src/position_vertex.glsl"
 
-    // Calcula a altura do bloco usando a matriz do modelo (seguro para todos os shaders)
+
     vec4 worldPosition = gbufferModelViewInverse * gl_ModelViewMatrix * gl_Vertex;
     float worldY = worldPosition.y + cameraPosition.y;
     terrainWorldY = worldY;
@@ -254,8 +254,8 @@ void main() {
         emitterTint = vec3(0.0);
         if (mc_Entity.x == ENTITY_EMMISIVE || mc_Entity.x == ENTITY_S_EMMISIVE || mc_Entity.x == ENTITY_LAVA || mc_Entity.x == ENTITY_NO_SHADOW_FIRE) {
             #ifdef NETHER
-            // Lava domina o Nether: matiz amarelado em vez de laranja-vermelho.
-            // O mood tinge o campo sem trocar a cor quando NETHER_MOOD=0.
+
+
             emitterTint = vec3(1.0, 0.80, 0.30) * NETHER_LIGHT_TINT;
             #else
             emitterTint = vec3(1.0, 0.60, 0.26);
@@ -372,8 +372,8 @@ void main() {
     #endif
 
     #if YDREAM_VOXEL_LIGHT > 0 && (defined GBUFFER_TERRAIN || defined GBUFFER_ENTITIES || defined GBUFFER_HAND)
-        // worldPosition is already camera-relative; keep the coordinate space
-        // identical for blocks, entities and the held item.
+
+
         vlWorldRelPos = worldPosition.xyz;
         vlWorldNormal = mat3(gbufferModelViewInverse) * normal;
     #endif

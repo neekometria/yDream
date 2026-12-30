@@ -1,6 +1,6 @@
 const float quality[12] = float[12] (1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.5f, 2.0f, 2.0f, 2.0f, 2.0f, 4.0f, 8.0f);
 
-// Compress linear HDR luma to [0, 1) before thresholding (matches smaa_edges.glsl).
+
 float fxaaLuma(vec3 rgb) {
   float l = max(luma(rgb), 0.0);
   return l / (1.0 + l);

@@ -14,9 +14,9 @@ vec3 kneeTone(vec3 color, float knee) {
 
     float over = (peak - knee) / (1.0 - knee);
     float mapped = knee + (1.0 - knee) * (1.0 - exp(-over));
-    // Mantém o matiz: todos os canais saem pelo mesmo fator. Antes havia um
-    // "whiten" que misturava até 55% com cinza neutro acima de pico 1.2; era
-    // isso que lavava a luz colorida e as entidades iluminadas em branco.
+
+
+
     return color * (mapped / peak);
 }
 
@@ -29,11 +29,11 @@ vec3 naturalTone(vec3 color) {
     return max(mix(vec3(toneLuma), color, 1.08), vec3(0.0));
 }
 
-// Curva padrão do estilo Cinematográfico. Comparada às alternativas (sigmoide
-// yDream, natural e pé/ombro antigos), é a que mantém meios-tons com corpo sem
-// estourar sombras ou lavar cores: a luminância recebe o S suave e o ombro, e
-// os canais saem por escala comum (matiz preservado); só no fim um ombro por
-// canal, também por escala comum, impede que cores muito claras virem branco.
+
+
+
+
+
 vec3 filmicTone(vec3 color) {
     color = max(color, vec3(0.0));
     float inputLuma = max(luma(color), 0.00001);
@@ -51,9 +51,9 @@ vec3 filmicTone(vec3 color) {
     return max(kneeTone(color, 0.84), vec3(0.0));
 }
 
-// Contraste suave em S que preserva 0 e 1 e nunca empurra canal para baixo
-// de zero, então sombras profundas continuam com gradiente em vez de virar
-// preto chapado. amount = 2*(ganho-1) mantém a inclinação dos meios-tons.
+
+
+
 vec3 ydreamContrast(vec3 color, float gain) {
     float amount = clamp(2.0 * (gain - 1.0), -0.8, 0.8);
     vec3 curved = smoothstep(vec3(0.0), vec3(1.0), color);

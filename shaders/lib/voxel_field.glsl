@@ -1,12 +1,12 @@
-// ============================================================
-// yDream voxel colored lighting — Iris 1.8+.
-//
-// The radiance field is camera-relative and dimension-tagged. Filtering is
-// performed explicitly over the 8 texels of the trilinear footprint; opaque
-// cells are excluded and the remaining weights are renormalized. This avoids
-// sampling radiance through a wall while retaining smooth transitions in air,
-// water, glass and foliage.
-// ============================================================
+
+
+
+
+
+
+
+
+
 
 uniform sampler3D ydFieldSampler;
 uniform sampler3D ydFieldCopySampler;
@@ -41,8 +41,8 @@ vec3 vlfVoxelPosition(vec3 worldRel) {
 }
 
 vec3 vlfSampleFiltered(vec3 voxelPosition) {
-    // GLSL normalized 3D texture coordinates put texel centers at i + 0.5.
-    // Convert the continuous voxel coordinate to the lower texel corner.
+
+
     vec3 texelPosition = voxelPosition - vec3(0.5);
     ivec3 baseCell = ivec3(floor(texelPosition));
     vec3 fraction = fract(texelPosition);
@@ -64,8 +64,8 @@ vec3 vlfSampleFiltered(vec3 voxelPosition) {
                 if (weight > 0.00001 && vlfInsideVolume(cell)) {
                     vec3 cellUV = (vec3(cell) + vec3(0.5)) / vec3(VLF_VOLUME_SIZE);
                     vec4 cellValue = vlfSampleLatest(cellUV);
-                    // Alpha >= 16 marks an opaque voxel; mismatched dimensions
-                    // are already returned as zero by vlfSampleLatest.
+
+
                     if (cellValue.a > 0.0 && cellValue.a < 16.0) {
                         accumulated += cellValue.rgb * weight;
                         totalWeight += weight;
@@ -100,9 +100,9 @@ float vlfBlockLightCurve(float level) {
     return curve * BLOCKLIGHT_INTENSITY;
 }
 
-// Replace only the vanilla block-light component. Solar/direct lighting,
-// ambient illumination, emissive materials, alpha coverage and shadowing are
-// deliberately independent of this path.
+
+
+
 vec3 vlfApplyBlockLight(vec3 vanillaBlockLight, vec3 worldRel, vec3 worldNormal) {
     vec3 normal = worldNormal;
     float normalLength = dot(normal, normal);
@@ -112,8 +112,8 @@ vec3 vlfApplyBlockLight(vec3 vanillaBlockLight, vec3 worldRel, vec3 worldNormal)
         normal *= inversesqrt(normalLength);
     }
 
-    // Query the air side of the surface. This selects the correct side of a
-    // wall without deriving normals from the screen depth buffer.
+
+
     vec3 samplePosition = worldRel + normal * 0.55;
     vec3 voxelPosition = vlfVoxelPosition(samplePosition);
 
@@ -129,8 +129,8 @@ vec3 vlfApplyBlockLight(vec3 vanillaBlockLight, vec3 worldRel, vec3 worldNormal)
         return vanillaBlockLight;
     }
 
-    // The compute field decays as exp(-distance / radius). Recover distance,
-    // then map it to the same 0..15 light-level domain used by Minecraft.
+
+
     float radius = max(COLORED_LIGHT_RADIUS, 1.0);
     float distanceBlocks = -radius * log(max(peak, 0.0001));
     float lightLevel = clamp((15.0 - distanceBlocks) / 15.0, 0.0, 1.0);
@@ -138,11 +138,11 @@ vec3 vlfApplyBlockLight(vec3 vanillaBlockLight, vec3 worldRel, vec3 worldNormal)
         return vanillaBlockLight;
     }
 
-    // Independent RGB channel propagation allows separate sources to mix.
-    // Normalize by the strongest channel so hue and intensity remain distinct.
-    // Emitter boosts may put field values above 1.0; normalize by the actual
-    // peak so those boosts extend the reach without pushing RGB channels above
-    // the source hue and washing lit materials/entities toward white.
+
+
+
+
+
     vec3 sourceTint = radiance / max(radiancePeak, 0.0001);
     vec3 blockLightShift = mix(
         vec3(1.06, 0.92, 0.70),
@@ -155,23 +155,23 @@ vec3 vlfApplyBlockLight(vec3 vanillaBlockLight, vec3 worldRel, vec3 worldNormal)
 
     vec3 blockLightBase = CANDLE_BASELIGHT * blockLightShift;
     #ifdef NETHER
-        // Mesma cor/forca da luz de bloco do terreno vanilla no Nether.
+
         blockLightBase *= NETHER_LAVA_LIGHT * vec3(1.0, 1.55, 0.75);
     #endif
 
     vec3 coloredLight = sourceTint * blockLightBase * vlfBlockLightCurve(lightLevel);
     coloredLight *= COLORED_LIGHT_STRENGTH;
-    // Normalize pela radiância real do emissor para preservar o matiz sem
-    // transformar boosters de luz colorida em uma fonte branca superexposta.
+
+
     coloredLight = clamp(coloredLight, vec3(0.0), vec3(4.0));
 
-    // Teto na luminancia, preservando o matiz. A curva vale ~3.56 no nivel
-    // maximo, entao perto da fonte a luz colorida saia com ~3.5x a luz base e
-    // numa vila (toda superficie perto de alguma lamparina) o lugar inteiro
-    // pegava esse teto e parecia pleno sol. 1.0 = no maximo uma tocha vanilla;
-    // 1.6 ainda da presenca sem estourar. Limitar por canal com
-    // min(coloredLight, vanillaBlockLight) matava a cor: a luz local de uma
-    // redstone torch e fraca (nivel 7) e o matiz se perdia ao nivelar.
+
+
+
+
+
+
+
     const float YDR_COLORED_LIGHT_CAP = 1.6;
     float coloredCap = vlfLuminance(blockLightBase) * YDR_COLORED_LIGHT_CAP;
     float coloredNow = vlfLuminance(coloredLight);
@@ -179,18 +179,18 @@ vec3 vlfApplyBlockLight(vec3 vanillaBlockLight, vec3 worldRel, vec3 worldNormal)
         coloredLight *= coloredCap / max(coloredNow, 0.0001);
     }
 
-    // Mais fraca que a vanilla: tinge mantendo a luminância, para não abrir
-    // costura escura na transição.
+
+
     float coloredLuma = vlfLuminance(coloredLight);
     float vanillaLuma = vlfLuminance(max(vanillaBlockLight, vec3(0.0)));
     if (coloredLuma <= 0.0001) {
         return vanillaBlockLight;
     }
 
-    // Nunca acende onde a vanilla nao acende. O campo voxel vaza pelas
-    // silhuetas (marcacao de solidez usa o depth de tela) e esse vazamento
-    // aparecia como brilho nas quinas do LADO DE FORA de paredes fechadas.
-    // COLORED_LIGHT_RADIUS (8) < 15, entao nada legítimo se perde aqui.
+
+
+
+
     if (vanillaLuma <= 0.001) {
         return vanillaBlockLight;
     }
@@ -203,4 +203,4 @@ vec3 vlfApplyBlockLight(vec3 vanillaBlockLight, vec3 worldRel, vec3 worldNormal)
     float tintConfidence = clamp(coloredLuma / max(vanillaLuma, 0.0001), 0.0, 1.0);
     return mix(vanillaBlockLight, sameLuminanceTint, tintConfidence);
 }
-#endif // VLF_MATERIAL_LIGHT
+#endif

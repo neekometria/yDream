@@ -1,16 +1,16 @@
-// Temporal anti-aliasing resolve used by composite2.
-//
-// The history buffer (colortex3) stores the resolved frame in RGB, tone-mapped
-// with Reinhard, and the pixel age in A divided by TAA_MAX_AGE. Keeping the
-// history in tone-mapped space and the age normalised makes the pass independent
-// of the buffer precision, and no depth is stored in the history anymore.
-//
-// Per pixel:
-//   - the history is sampled with a 9-tap Catmull-Rom filter;
-//   - the 3x3 neighbourhood of the current frame, converted to YCoCg, bounds the
-//     history with a variance-based AABB, so stale colour is rejected;
-//   - the blend weight depends on the view distance and on how many frames the
-//     pixel has accumulated, and an off-centre term reduces blur in motion.
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 #define TAA_MAX_AGE 64.0
 
@@ -42,24 +42,24 @@ float taa_linear_step(float a, float b, float x) {
     return clamp((x - a) / (b - a), 0.0, 1.0);
 }
 
-// Current frame colour in the tone-mapped YCoCg space used for the neighbourhood.
+
 vec3 taa_fetch_ycocg(vec2 uv) {
     vec3 c = max(texture2DLod(colortex1, uv, 0.0).rgb, vec3(0.0));
     return taa_rgb_to_ycocg(taa_reinhard(c));
 }
 
-// Clamp das amostras do Catmull-Rom para dentro da tela. Sem isso,
-// o bilinear dos 9 taps na borda puxa histórico repetido ou inválido e pode
-// criar manchas/smear em bordas de tela.
+
+
+
 vec3 taa_sample_clamped(sampler2D tex, vec2 pos, vec2 res) {
     return texture2DLod(tex, clamp(pos, vec2(0.5) / res, vec2(1.0) - vec2(0.5) / res), 0.0).rgb;
 }
 
-// 9-tap Catmull-Rom filter built from bilinear taps. Sharper than bilinear, so
-// the accumulated history does not blur more and more over time.
+
+
 vec3 taa_catmull_rom(sampler2D tex, vec2 uv, vec2 res) {
-    // Garante que texPos0/texPos3 (1 tap para fora do texel mais próximo)
-    // ficam dentro da tela, para que a borda não puxe dados de fora.
+
+
     uv = clamp(uv, vec2(2.0) / res, vec2(1.0) - vec2(2.0) / res);
 
     vec2 samplePos = uv * res;
@@ -91,9 +91,9 @@ vec3 taa_catmull_rom(sampler2D tex, vec2 uv, vec2 res) {
     return result;
 }
 
-// AABB clipping towards the centre of the box, in YCoCg space. Clips the history
-// along the line to the centre instead of hard-clamping each channel, which keeps
-// the hue of the history intact.
+
+
+
 vec3 taa_clip_aabb(vec3 history, vec3 minColor, vec3 maxColor) {
     vec3 pClip = 0.5 * (maxColor + minColor);
     vec3 eClip = max(0.5 * (maxColor - minColor), vec3(1e-3));
@@ -103,15 +103,15 @@ vec3 taa_clip_aabb(vec3 history, vec3 minColor, vec3 maxColor) {
     return maxUnit > 1.0 ? pClip + vClip / maxUnit : history;
 }
 
-// Resolves one frame.
-//   currentLinear  this frame's scene colour (linear, already jitter-free in value)
-//   texcoordUv     pixel centre of this frame
-//   previousUV     position of this pixel in the previous frame, in UNJITTERED
-//                  screen space (the history is jitter-free, so reprojection must
-//                  use unjittered positions for both frames, not the previous jitter)
-//   previousValid  false when the reprojection leaves the screen or history is not ready
-//   historyAge     number of frames accumulated by the history pixel
-//   viewDistance   view distance of the closest sample, used for the blend weight
+
+
+
+
+
+
+
+
+
 void taa_resolve(
     vec3 currentLinear,
     vec2 texcoordUv,
@@ -150,7 +150,7 @@ void taa_resolve(
     vec3 southWest = taa_fetch_ycocg(texcoordUv + vec2(-ps.x, -ps.y));
     vec3 southEast = taa_fetch_ycocg(texcoordUv + vec2(ps.x, -ps.y));
 
-    // Soft minimum and maximum: average of the cross and the full 3x3 bounds.
+
     vec3 minCorner = min(min(northWest, northEast), min(southWest, southEast));
     vec3 maxCorner = max(max(northWest, northEast), max(southWest, southEast));
     minColor = 0.5 * (minCross + min(minCross, minCorner));
@@ -164,19 +164,19 @@ void taa_resolve(
 
     float distanceFactor = 1.0 - exp2(-0.025 * viewDistance);
 
-    // Variance clipping: tighten the box to the local mean and spread.
+
     vec3 mu = sum * invCount;
     vec3 sigma = sqrt(max(sumSq * invCount - mu * mu, vec3(0.0)));
 
     float taaMotion = previousValid ? clamp(length((previousUV - texcoordUv) * res) - 0.5, 0.0, 1.0) : 0.0;
 
-    // Wider box when still preserves full Halton subpixel samples; tighter in
-    // motion rejects ghosts quickly.
+
+
     float gamma = mix(mix(1.10, 1.35, taa_linear_step(0.25, 1.0, distanceFactor)), 0.85, taaMotion);
-    // A marcha de nuvens é ruidosa por construção (dither + pasos): o
-    // histórico precisa continuar válido entre frames para o ruído virar
-    // gradiente suave. Sem alargar o clip, o AABB rejeitava o histórico e o
-    // dither ficava visível como pontilhado.
+
+
+
+
     gamma = mix(gamma, 2.2, clamp(cloudMask * 2.5, 0.0, 1.0));
 
     minColor = max(minColor, mu - gamma * sigma);
@@ -189,7 +189,7 @@ void taa_resolve(
     if (previousValid) {
         vec3 history = taa_catmull_rom(colortex3, previousUV, res);
 
-        // GLSL 1.20-safe check: catches negative values and NaN.
+
         if (!(history.r >= 0.0 && history.g >= 0.0 && history.b >= 0.0)) {
             history = currentReinhard;
         }
@@ -198,27 +198,27 @@ void taa_resolve(
             taa_rgb_to_ycocg(history), minColor, maxColor);
         vec3 historyRgb = max(taa_ycocg_to_rgb(historyY), vec3(0.0));
 
-        // Every frame in the history counts the same, so the average converges
-        // fast; distant surfaces get a longer history than close ones.
+
+
         pixelAge = historyAge + 1.0;
 
-        // ~10 frames near / ~16 far covers the full 8-phase Halton cycle.
+
         float blendWeight = mix(0.10, 0.06, distanceFactor);
-        // Nuvens acumulam mais frames (peso menor) para suprimir o ruído da
-        // marcha sem borrar o contorno.
+
+
         blendWeight = mix(blendWeight, 0.025, clamp(cloudMask * 2.0, 0.0, 1.0));
         float alpha = max(1.0 / pixelAge, blendWeight);
 
 #if AA_MODE == 5
-        // Softer blend when still avoids 2:1 odd/even phase shimmer on edges.
+
         alpha = mix(0.35, 0.55, taaMotion);
 #endif
 
-        // Off-centre rejection: reduces blur while moving, at the cost of some
-        // aliasing when the history is sampled far from a texel centre.
+
+
         vec2 pixelOffset = 1.0 - abs(2.0 * fract(res * previousUV) - 1.0);
         float offcenter = sqrt(pixelOffset.x * pixelOffset.y) * 0.25 + 0.75;
-        // Only apply it when the pixel actually moves, so a still image stays locked.
+
         offcenter = mix(1.0, offcenter, taaMotion);
         alpha = 1.0 - (1.0 - alpha) * offcenter;
         pixelAge *= offcenter;

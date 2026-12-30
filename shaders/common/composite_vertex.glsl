@@ -45,8 +45,8 @@ varying vec3 directLightColor;
 uniform vec3 cameraPosition;
 
 #if defined YDREAM_CLOUD_PASS
-    // A composição das nuvens acontece no composite (depois da água). Estes
-    // varyings vêm do vertex, calculados igual ao deferred_vertex antigo.
+
+
     varying float umbral;
     varying vec3 cloudColor;
     varying vec3 darkCloudColor;

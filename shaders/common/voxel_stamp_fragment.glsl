@@ -15,7 +15,7 @@ float vsMax3(vec3 v) {
     return max(v.r, max(v.g, v.b));
 }
 
-// Canal alpha do colortex8 = solidez do voxel (mesma convenção do voxel_update).
+
 vec4 vsHistory(vec3 idx) {
     float tileX = mod(idx.y, 7.0);
     float tileY = floor(idx.y / 7.0);
@@ -37,8 +37,8 @@ void main() {
     if (slice < 48.0 && tileX < 7.0 && tileY < 7.0) {
         vec3 rel = (idx - vec3(48.0, 48.0, 48.0)) + 0.5 - fract(cameraPosition);
 
-        // Marcação de solidez com o depth do frame atual (este passe roda
-        // depois da geometria, ao contrário do voxel_update).
+
+
         if (dot(rel, rel) < 576.0) {
             vec4 viewPos = gbufferModelView * vec4(rel, 1.0);
 
@@ -82,8 +82,8 @@ void main() {
 
                                 float seedGap = voxelDistance - sceneDistance;
 
-                                // Mesmo gate do voxel_update: -0.85 alcança o voxel do próprio
-                                // emissor e o voxel de ar adjacente (gap -0.375..-0.5).
+
+
                                 if (seedGap > -0.85 && seedGap < 0.95) {
                                     hueSum += tint.rgb;
                                 }

@@ -42,11 +42,11 @@
 #define YDREAM_COLOR_STYLE 3 // [0 2 3 99]
 #define YDREAM_QUALITY 3 // [0 1 2 3 4 5]
 
-#define REAL_STARS 1                          // [0 1]
-#define REAL_STAR_DENSITY 100                 // [50 100 150 200 300 400 500]
-#define REAL_STAR_TWINKLE 0.4                 // [0.0 0.15 0.3 0.45 0.6 0.75 0.9 1.0]
-#define REAL_CONSTELLATION_COUNT 4            // [2 3 4 5 6 8 10 12 15 20]
-#define REAL_CONSTELLATION_BRIGHTNESS 1.0     // [0.5 0.75 1.0 1.25 1.5 2.0]
+#define REAL_STARS 1 // [0 1]
+#define REAL_STAR_DENSITY 100 // [50 100 150 200 300 400 500]
+#define REAL_STAR_TWINKLE 0.4 // [0.0 0.15 0.3 0.45 0.6 0.75 0.9 1.0]
+#define REAL_CONSTELLATION_COUNT 4 // [2 3 4 5 6 8 10 12 15 20]
+#define REAL_CONSTELLATION_BRIGHTNESS 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 
 #define SKY_SATURATION 1.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5]
 #define SUN_GLOW 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0 2.5 3.0]
@@ -80,15 +80,15 @@
 #define SHOOTING_B 1.0 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0]
 
 #define CLOUD_TYPE 2 // [0 1 2 3 4 5]
-// Modo de compatibilidade OPT-IN com Create: Atmospherics (aeronauticswinds).
-// Desativa as nuvens volumetricas e as sombras de nuvem da shader (o mod tem o
-// deck dele em Y=192, altura de nuvem vanilla) e ancora o fade de chuva na
-// altitude do deck do mod, que ja alimenta rainStrength por regiao. Com o mod
-// ausente a opcao desligada (padrao 0) nao muda nada; ligada sem o mod, apenas
-// desliga as nuvens da shader.
+
+
+
+
+
+
 #define ATMOSPHERICS_CLOUDS 0 // [0 1]
-// Altura do centro da camada de nuvens por dimensão, em blocos (1 bloco ~ 1 m).
-// Overworld: cúmulos 1 a 2 km (NASA/NOAA). Nether: 400 (padrão do pack). Marte: nuvens de gelo de água 20 a 40 km. Vênus: nuvens de ácido sulfúrico 45 a 70 km.
+
+
 #define CLOUD_HEIGHT_OVERWORLD 400.0 // [200.0 300.0 400.0 600.0 800.0 1000.0 1250.0 1500.0 2000.0 2500.0 3000.0 4000.0 5000.0 6000.0]
 #define CLOUD_HEIGHT_NETHER 400.0 // [100.0 150.0 200.0 300.0 400.0 500.0 600.0 800.0 1000.0]
 #define CLOUD_HEIGHT_MARS 500.0 // [100.0 200.0 300.0 400.0 500.0 600.0 800.0 1000.0 1500.0 2000.0 3000.0 5000.0 10000.0 20000.0 30000.0 40000.0 50000.0 60000.0]
@@ -106,8 +106,8 @@
 #define WATER_COLOR_PRESET 0 // [0 1 2 3 4 5]
 #define UNDERWATER_BRIGHTNESS 1.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5]
 #define WATER_DEPTH_TINT 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5]
-// Strength of the river flow detection on vanilla water. 0 disables the
-// downstream motion entirely, 1 is the designed look.
+
+
 #define WATER_FLOW_STRENGTH 0.75 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 #define SUN_REFLECTION 1 // [0 1]
 #define SUN_GLINT_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0]
@@ -182,49 +182,49 @@
 #define ORE_GLOW_STRENGTH 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 
 #define FOG_ACTIVE
-// Mood do Nether: preset compilado de atmosfera. 0 = visual da v0.6;
-// 1 = Soulfrost, 2 = Crimson Choir, 3 = Warped Veil.
+
+
 #define NETHER_MOOD 0 // [0 1 2 3]
 #define NETHER_MOOD_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0]
 #define NETHER_FOG_DISTANCE 0 // [0 1]
 #define NETHER_EMBERS 1 // [0 1]
 #define NETHER_EMBERS_AMOUNT 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
-// N1 Respiracao: ciclo de 180-300 s, ruido suave, nunca direcao/cor da luz.
+
 #define NETHER_BREATH 1 // [0 1]
 #define NETHER_BREATH_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.5]
-// N4 Ceu: 0 = aberto da v0.6 (com nuvens), 1 = Vazio de Brasas, 2 = teto.
+
 #define NETHER_SKY_MODE 0 // [0 1 2]
 #define NETHER_SKY_DEPTH 1.0 // [0.5 0.75 1.0 1.25 1.5]
 #define NETHER_OPEN_GLOW 1.0 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0]
-// N10 Sigilos: P2, so no ceu aberto, desligado por padrao.
+
 #define NETHER_SIGILS 0 // [0 1]
-// N3 Camada media de cinzas (as brasas proximas usam NETHER_EMBERS_AMOUNT).
+
 #define NETHER_ASH 1 // [0 1]
 #define NETHER_ASH_DENSITY 1.0 // [0.0 0.25 0.5 0.75 1.0 1.5]
-// N5 Wisps de alma: P1, ancorados no emissivo azul visivel na tela.
+
 #define NETHER_SOUL_WISPS 1 // [0 1]
-// Nevoa de calor: fraca e amarelada, some de perto e aparece com a distancia.
-// A mesma formula roda no chunk vanilla e no LOD, entao nao ha emenda no DH.
+
+
 #define NETHER_HEAT_FOG 0.55 // [0.0 0.25 0.5 0.75 1.0]
-// Nevoa de altura: densa e pesada baixo, fina e seca no alto. A mesma funcao
-// roda no vanilla, no LOD do DH e no Voxy; 0 devolve a curva plana.
+
+
 #define NETHER_HEIGHT_FOG 1 // [0 1]
-// Lava: 1.0 = como vem da textura. Menor escurece, maior estoura.
+
 #define NETHER_LAVA_BRIGHTNESS 0.60 // [0.35 0.45 0.60 0.75 0.90 1.0]
-// Quanto a lava puxa para o amarelo em vez do vermelho puro.
+
 #define NETHER_LAVA_YELLOW 0.60 // [0.0 0.25 0.45 0.60 0.75 0.90]
-// Forca da luz que a lava joga (luz de bloco + luz colorida). 1.4 era o padrao
-// antigo do Nether; abaixo disso a cena para de virar um mar vermelho.
+
+
 #define NETHER_LAVA_LIGHT 0.75 // [0.35 0.50 0.60 0.75 0.90 1.00]
-// N8 Materiais: pulso lento da lava/magma (0.85-1.15) e sheen de pedra-negra.
+
 #define NETHER_LAVA_PULSE 1 // [0 1]
 #define NETHER_MATERIAL_SHEEN 1 // [0 1]
-// N2 Miragem termica: distorcao fraca perto de lava, desligavel por conforto.
+
 #define NETHER_HEAT_SHIMMER 1 // [0 1]
 #define NETHER_HEAT_SHIMMER_STRENGTH 0.30 // [0.0 0.15 0.25 0.35 0.5 0.75 1.0]
 #define ACCESS_REDUCE_MOTION 0 // [0 1]
-// Nether fechado: sem ceu (estrelas/brasas/brilho) e sem nuvens volumetricas.
-// Tudo e cortado em tempo de compilacao, entao o custo cai de verdade.
+
+
 #define NETHER_CLOSED 0 // [0 1]
 #if defined NETHER && NETHER_CLOSED == 1
     #define NETHER_CLOSED_ACTIVE
@@ -234,73 +234,73 @@
 #elif defined NETHER && NETHER_SKY_MODE == 2
     #define NETHER_ROOFED_SKY_ACTIVE
 #endif
-// As nuvens volumetricas so pertencem ao ceu aberto de compatibilidade (0).
-// Vazio de Brasas e teto nao podem mostrar nuvens do Overworld.
+
+
 #if defined NETHER && NETHER_SKY_MODE == 0 && !defined NETHER_CLOSED_ACTIVE
     #define NETHER_COMPAT_CLOUDS
 #endif
 #define ACERCADE 0 // [0]
 #define WAVING 1 // [0 1]
 #define REFRACTION 1 // [0 1]
-// Maximum screen-space displacement (normalised UV) that a refracted lookup may
-// move away from the water pixel. A bigger jump samples scenery that is not
-// actually behind the water -- notably Distant Horizons LOD planes near the
-// horizon, which then seem to leak through the surface. 0.02 ~= 2% of the
-// screen; raise it for stronger refraction, lower it if LOD still bleeds in.
-#define WATER_REFRACTION_STRENGTH 100 // [0 25 50 75 100 125 150 175 200] Screen-space distortion strength
-// #define DOF
+
+
+
+
+
+#define WATER_REFRACTION_STRENGTH 100 // [0 25 50 75 100 125 150 175 200]
+
 #define DOF_STRENGTH 0.09 // [0.06 0.07 0.08 0.09 0.10 0.11 0.12 0.13]
 #define AO 1 // [0 1]
 #define SS_GI 0 // [0 1 2]
 #define SS_DEBUG 0 // [0 1 2 3 4 5]
 #define GI_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0 3.0]
 #define GI_RADIUS 4.0 // [2.0 3.0 4.0 5.0 6.0 8.0]
-// Luz global colorida (GI): emissores tingem o ambiente com a própria cor.
-// Sempre ativa; difusão configurável na aba de Iluminação.
+
+
 #define COLORED_LIGHT 1
 #define COLORED_LIGHT_STRENGTH 1.0 // [0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 #define COLORED_LIGHT_RADIUS 8.0 // [4.0 6.0 8.0 10.0 12.0 16.0]
 #define CLOUD_LIGHTING 0 // [0 1 2]
-// MORTO (compatibilidade): nenhum shader lê CLOUD_TOWERS hoje; escondido da UI.
+
 #define CLOUD_TOWERS 1 // [0 1]
-// Segunda camada de nuvens (opcional, só em Alta+). Configuração manual própria,
-// como as opções da nuvem normal. Desligada ou abaixo de Alta, nada muda.
+
+
 #define CLOUD_UPPER_LAYER 1 // [0 1]
-// Distância da base da camada superior acima de CLOUD_LOWER_TOP_Y (topo real
-// da camada inferior), em fração da espessura da camada inferior.
+
+
 #define CLOUD_UPPER_GAP 0.22 // [0.10 0.15 0.22 0.30 0.40 0.55]
-// Espessura máxima da camada superior, em fração da espessura da inferior.
+
 #define CLOUD_UPPER_THICKNESS 0.55 // [0.25 0.35 0.45 0.55 0.70 0.90]
-// Espaçamento entre bancos da camada superior. Valores altos deixam mais lacunas.
+
 #define CLOUD_UPPER_SPARSITY 1.0 // [0.6 0.7 0.8 0.9 1.0 1.15 1.3 1.45 1.6]
 #define CLOUD_UPPER_DENSITY 1.0 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4]
-// MORTO (compatibilidade): a cor da camada superior usa CLOUD_BRIGHTNESS; escondido da UI.
+
 #define CLOUD_UPPER_BRIGHTNESS 1.0 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4]
-// #define MOTION_BLUR
+
 #define MOTION_BLUR_STRENGTH 1.0 // [0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0]
 #define MOTION_BLUR_SAMPLES 4 // [3 4 5 6 7 8]
 
-// ============================================================================
-// SOMBRAS — todas as opções de sombra num bloco só.
-// ============================================================================
+
+
+
 #define SHADOW_CASTING
-// Resolução e distância do shadow map; o preset de qualidade sai dos dois.
+
 #define SHADOW_RESOLUTION 2048 // [512 768 1024 1536 2048 3072 4096]
 #define SHADOW_DISTANCE 256 // [48 64 80 96 128 160 192 256 384 512]
-// 0 = simples, 1 = suave, 2 = pixelizado (fixo no mundo).
+
 #define SHADOW_FILTER 1 // [0 1 2]
 #define SHADOW_BLUR 2.0 // [0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0 2.1 2.2 2.3 2.4 2.5 2.6 2.7 2.8 2.9 3.0]
 #define SHADOW_BIAS 0.07 // [0.0 0.02 0.03 0.05 0.07 0.10 0.15 0.2 0.3]
 #define PIXELATED_SHADOW_SCALE 128.0 // [32.0 48.0 64.0 96.0 128.0 192.0 256.0 384.0]
 #define COLORED_SHADOW
 #define NIGHT_SHADOWS 1 // [0 1 2]
-// Sombra solar e luz de bloco deixam de competir: luz de bloco não fura a sombra.
+
 #define SHADOW_BLOCKLIGHT_COUPLING 1 // [0 1]
 #define PLAYER_SHADOW_FLOOR 0.05 // [0.0 0.02 0.05 0.08 0.10 0.15 0.20]
 #define PLAYER_EF_BIAS 0.008 // [0.002 0.004 0.006 0.008 0.010 0.015 0.020]
 #define CLOUD_GROUND_SHADOWS 100 // [0 25 50 75 100]
 
-// Distant Horizons LOD: lê e escreve no mesmo shadow map (dhShadow.enabled).
+
 #define DH_SHADOWS 1 // [0 1]
 #define DH_SHADOW_NORMAL_BIAS 0.06 // [0.0 0.02 0.04 0.06 0.1 0.15 0.2 0.3]
 #define DH_SHADOW_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0]
@@ -308,7 +308,7 @@
 #define DH_OCCLUDE_SUN_EFFECTS 1 // [0 1]
 #define DH_SHADOW_DISTANCE 512 // [16 32 48 64 96 128 160 192 256 384 512 768 1024 1536 2048]
 
-// Valores fora da faixa segura caem no padrão em vez de gerar shader inválido.
+
 #if SHADOW_RESOLUTION < 256 || SHADOW_RESOLUTION > 8192
     #undef SHADOW_RESOLUTION
     #define SHADOW_RESOLUTION 2048
@@ -330,7 +330,7 @@
     #define DH_SHADOW_DISTANCE 512
 #endif
 
-// Preset derivado de resolução × distância (não exposto ao jogador).
+
 #if SHADOW_RESOLUTION <= 768 || SHADOW_DISTANCE <= 64
     #define SHADOW_QUALITY 0
 #elif SHADOW_RESOLUTION <= 1536 || SHADOW_DISTANCE <= 96
@@ -353,7 +353,7 @@
     #define SHADOW_DIST 0.75
 #endif
 
-// Bias e blur são slider livres; a expressão efetiva fica limitada.
+
 #define SHADOW_FIX_FACTOR min(max(float(SHADOW_BIAS), 0.0), 0.5)
 #define SHADOW_BLUR_EFF clamp(float(SHADOW_BLUR), 0.0, 8.0)
 
@@ -371,7 +371,7 @@
     #define NIGHT_SHADOW_SOFTEN 1.0
 #endif
 
-// Iris reversed culling uses this local radius for the unculled voxel area.
+
 const float voxelDistance = 48.0;
 const float shadowIntervalSize = 3.0;
 
@@ -380,8 +380,8 @@ const bool shadowtex1Mipmap = false;
 const bool shadowColor0Mipmap = false;
 const bool shadowColor1Mipmap = false;
 
-// O shadow map DEVE ser limpo a cada frame: texel não coberto pela geometria
-// atual fica com depth de frames/câmera anteriores e vira sombra fantasma.
+
+
 const bool shadowtex0Clear = true;
 const bool shadowtex1Clear = true;
 const bool shadowcolor0Clear = true;
@@ -389,7 +389,7 @@ const bool shadowcolor1Clear = true;
 
 #if !defined NO_SHADOWS || YDREAM_RSM_GI > 0
     const int shadowMapResolution = SHADOW_RESOLUTION;
-    // Iris ConstDirective parses shadowDistance as a literal float (not float(N)).
+
     #if SHADOW_DISTANCE == 48
         const float shadowDistance = 48.0;
     #elif SHADOW_DISTANCE == 64
@@ -425,34 +425,34 @@ const bool shadowcolor1Clear = true;
     const float shadowDistance = 60.0;
 #endif
 
-// Distant Horizons LOD terrain. These options only affect the LOD chunks.
+
 #define DH_TERRAIN_NORMALS 1 // [0 1]
 #define DH_COLOR_MATCH 1 // [0 1]
 #define DH_COLOR_DESATURATE 0.30 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8]
 #define DH_COLOR_BRIGHTNESS 1.00 // [0.60 0.70 0.75 0.80 0.85 0.90 0.95 1.00 1.05 1.10]
 
-// ============================================================================
-// SUN OCCLUSION — Sun and moon as absolute light sources.
-// When the sun (or moon) is blocked by terrain or Distant Horizons LOD, the
-// terrain behind it loses its direct sunlight. Four source/target combinations
-// can be enabled independently.
-// ============================================================================
 
-// Terrain sun occlusion is now handled by the real shadow map (DH_SHADOWS=1 +
-// dhShadow). Keep this disabled so the unused colortex5 pass is compiled out.
-#define SUN_OCCLUSION 0                                // [0 1]
-#define SUN_OCCLUSION_LOD_BLOCKS_VANILLA 1             // [0 1]
-#define SUN_OCCLUSION_VANILLA_BLOCKS_VANILLA 1         // [0 1]
-#define SUN_OCCLUSION_LOD_BLOCKS_LOD 1                 // [0 1]
-#define SUN_OCCLUSION_VANILLA_BLOCKS_LOD 1             // [0 1]
 
-#define SUN_OCCLUSION_STEPS 24                         // [12 16 20 24 32 48]
-#define SUN_OCCLUSION_REACH 320                        // [80 120 160 200 260 320 420 520]
-#define SUN_OCCLUSION_SOFTNESS 1.0                     // [0.5 0.75 1.0 1.25 1.5 2.0]
-#define SUN_OCCLUSION_BIAS 0.15                        // [0.05 0.10 0.15 0.20 0.30]
-#define SUN_OCCLUSION_ANGULAR_GATE 0.1                 // [0.0 0.1 0.2 0.35 0.5]
-#define SUN_OCCLUSION_FADE_START 0.75                  // [0.5 0.65 0.75 0.85 0.95]
-#define SUN_OCCLUSION_FADE_END 0.95                    // [0.85 0.90 0.95 0.98 1.0]
+
+
+
+
+
+
+
+#define SUN_OCCLUSION 0 // [0 1]
+#define SUN_OCCLUSION_LOD_BLOCKS_VANILLA 1 // [0 1]
+#define SUN_OCCLUSION_VANILLA_BLOCKS_VANILLA 1 // [0 1]
+#define SUN_OCCLUSION_LOD_BLOCKS_LOD 1 // [0 1]
+#define SUN_OCCLUSION_VANILLA_BLOCKS_LOD 1 // [0 1]
+
+#define SUN_OCCLUSION_STEPS 24 // [12 16 20 24 32 48]
+#define SUN_OCCLUSION_REACH 320 // [80 120 160 200 260 320 420 520]
+#define SUN_OCCLUSION_SOFTNESS 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
+#define SUN_OCCLUSION_BIAS 0.15 // [0.05 0.10 0.15 0.20 0.30]
+#define SUN_OCCLUSION_ANGULAR_GATE 0.1 // [0.0 0.1 0.2 0.35 0.5]
+#define SUN_OCCLUSION_FADE_START 0.75 // [0.5 0.65 0.75 0.85 0.95]
+#define SUN_OCCLUSION_FADE_END 0.95 // [0.85 0.90 0.95 0.98 1.0]
 
 #if SUN_OCCLUSION == 1 && !defined THE_END && !defined NETHER && !defined UNKNOWN_DIM
     #define SUN_OCCLUSION_ACTIVE
@@ -472,14 +472,14 @@ const bool shadowcolor1Clear = true;
 #define END_COLD_Y 32.0 // [0.0 16.0 32.0 48.0 64.0]
 #define END_HOT_Y 192.0 // [96.0 128.0 160.0 192.0 224.0 256.0]
 
-// Mood do End: 0 = Veu de Ciano (identidade padrao), 1 = Expansao Violeta,
-// 2 = Horizonte de Cinzas. O mood troca paleta, luz e atmosfera sem novos passes.
+
+
 #define END_MOOD 0 // [0 1 2]
 #define END_MOOD_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0]
 #define END_SKY_PALETTE 0 // [0 1 2]
 #define END_SKY_DEPTH 1.0 // [0.5 0.75 1.0 1.25 1.5]
 
-// Ceu profundo: nebulosas distantes e campo de estrelas proprio do End.
+
 #define END_NEBULA 1 // [0 1]
 #define END_NEBULA_STRENGTH 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
 #define END_STARS 1 // [0 1]
@@ -487,23 +487,23 @@ const bool shadowcolor1Clear = true;
 #define END_STAR_BRIGHTNESS 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
 #define END_STAR_TWINKLE 1 // [0 1]
 
-// E1/E6: mare de eter e horizonte abissal.
+
 #define END_MIST_DENSITY 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
 #define END_MIST_HEIGHT 160.0 // [96.0 128.0 160.0 192.0 224.0 256.0]
 #define END_ABYSS_START 0.0 // [-32.0 -16.0 0.0 16.0 32.0]
 #define END_ABYSS_DEPTH 64.0 // [32.0 48.0 64.0 96.0 128.0]
 
-// E7/E8: materiais e portais do End.
+
 #define END_MATERIAL_SHEEN 1 // [0 1]
 #define END_PORTAL_BLOOM 1 // [0 1]
 #define END_PORTAL_BLOOM_STRENGTH 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
 
-// E9: dominio da ilha central.
+
 #define END_DOMAIN 1 // [0 1]
 #define END_DOMAIN_STRENGTH 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
 #define END_DOMAIN_RADIUS 256.0 // [128.0 192.0 256.0 320.0 384.0]
 
-// E3 Veus magneticos, E4 Fendas e E5 Poeira de Memoria.
+
 #define END_AURORA 1 // [0 1]
 #define END_AURORA_INTENSITY 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
 #define END_AURORA_SPEED 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
@@ -515,11 +515,11 @@ const bool shadowcolor1Clear = true;
 #define END_STAR_SILT 0 // [0 1]
 #define END_STAR_SILT_DENSITY 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
 
-// E10 Eco: pulso lento de final image, opcional e desligado por padrao.
+
 #define END_ECHO 0 // [0 1]
 #define END_ECHO_STRENGTH 0.35 // [0.0 0.15 0.25 0.35 0.5 0.75]
 
-// Céu base: 0 = Véu de Ciano (padrão), 1 = Abismo Violeta, 2 = Cinza e Brasa.
+
 #if END_SKY_PALETTE == 1
     #define END_BASE_SKY_ZENITH vec3(0.018, 0.010, 0.050)
     #define END_BASE_SKY_MID vec3(0.052, 0.026, 0.110)
@@ -540,8 +540,8 @@ const bool shadowcolor1Clear = true;
     #define END_BASE_SKY_VOID vec3(0.003, 0.005, 0.012)
 #endif
 
-// Bases do mood 0 (Véu de Ciano). Tudo que o mood troca tem base explícita
-// para o mix por END_MOOD_STRENGTH nunca depender de autodefinição.
+
+
 #define END_BASE_NEBULA_LOW vec3(0.055, 0.190, 0.310)
 #define END_BASE_NEBULA_MID vec3(0.155, 0.245, 0.520)
 #define END_BASE_NEBULA_HIGH vec3(0.500, 0.285, 0.640)
@@ -557,7 +557,7 @@ const bool shadowcolor1Clear = true;
 #define END_BASE_LIGHT_TINT vec3(1.0)
 
 #if END_MOOD == 1
-    // Expansão Violeta: ametista profunda, magenta distante e acentos ciano.
+
     #define END_MOOD_SKY_ZENITH vec3(0.016, 0.008, 0.048)
     #define END_MOOD_SKY_MID vec3(0.045, 0.020, 0.095)
     #define END_MOOD_SKY_HORIZON vec3(0.205, 0.082, 0.270)
@@ -577,7 +577,7 @@ const bool shadowcolor1Clear = true;
     #define END_MOOD_SILT_STRENGTH 0.45
     #define END_MOOD_LIGHT_TINT vec3(1.04, 0.92, 1.08)
 #elif END_MOOD == 2
-    // Horizonte de Cinzas: ardósia fria com um resto de âmbar antigo.
+
     #define END_MOOD_SKY_ZENITH vec3(0.030, 0.032, 0.044)
     #define END_MOOD_SKY_MID vec3(0.066, 0.060, 0.072)
     #define END_MOOD_SKY_HORIZON vec3(0.240, 0.140, 0.088)
@@ -597,7 +597,7 @@ const bool shadowcolor1Clear = true;
     #define END_MOOD_SILT_STRENGTH 0.70
     #define END_MOOD_LIGHT_TINT vec3(1.10, 0.94, 0.80)
 #else
-    // Véu de Ciano: índigo quase preto, azul profundo e correntes ciano/violeta.
+
     #define END_MOOD_SKY_ZENITH END_BASE_SKY_ZENITH
     #define END_MOOD_SKY_MID END_BASE_SKY_MID
     #define END_MOOD_SKY_HORIZON END_BASE_SKY_HORIZON
@@ -635,11 +635,11 @@ const bool shadowcolor1Clear = true;
 #define END_RIFT_STRENGTH mix(END_BASE_RIFT_STRENGTH, END_MOOD_RIFT_STRENGTH, END_MOOD_STRENGTH)
 #define END_SILT_STRENGTH mix(END_BASE_SILT_STRENGTH, END_MOOD_SILT_STRENGTH, END_MOOD_STRENGTH)
 #define END_SCENE_LIGHT 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
-// Luz própria do End: fria, azulada e mais contida que o sol do Overworld.
-// Direção fixa no zênite; não é um astro desenhado no céu, só a direção da luz.
+
+
 #define END_LIGHT_DIR vec3(0.0, 1.0, 0.0)
 #define END_LIGHT_COLOR vec3(0.100, 0.130, 0.180)
-// 0 = paleta do mood atual; 1-4 = sobrescrita explicita do usuario.
+
 #define NETHER_EMBER_COLOR_MODE 0 // [0 1 2 3 4]
 #define NETHER_HAZE_GLOW 1.0 // [0.0 0.5 1.0 1.5 2.0]
 #define NETHER_STAR_BRIGHTNESS 1.0 // [0.0 0.5 1.0 1.5 2.0]
@@ -660,12 +660,12 @@ const bool shadowcolor1Clear = true;
     #define NORTHSTAR_ORBIT_RADIUS 1.0
 #endif
 #define NORTHSTAR_ORBIT_PLANET_BRIGHTNESS 1.0 // [0.5 0.75 1.0 1.25 1.5]
-// Sun size per orbit: 1.0 is the true apparent size of the Sun from that orbit.
+
 #define NORTHSTAR_SUN_SCALE_EARTH 1.0 // [0.5 0.75 1.0 1.5 2.0 3.0 4.0 6.0]
 #define NORTHSTAR_SUN_SCALE_MARS 1.0 // [0.5 0.75 1.0 1.5 2.0 3.0 4.0 6.0]
 #define NORTHSTAR_SUN_SCALE_MERCURY 0.75 // [0.5 0.75 1.0 1.5 2.0 3.0 4.0 6.0]
 #define NORTHSTAR_SUN_SCALE_VENUS 1.0 // [0.5 0.75 1.0 1.5 2.0 3.0 4.0 6.0]
-// Light strength on orbits and on the Mercury surface.
+
 #define NORTHSTAR_LIGHT_STRENGTH 1.0 // [0.25 0.5 1.0 1.5 2.0 3.0]
 #if defined NORTHSTAR_ORBIT_MERCURY
     #define NORTHSTAR_ORBIT_SUN_SCALE_USED NORTHSTAR_SUN_SCALE_MERCURY
@@ -676,8 +676,8 @@ const bool shadowcolor1Clear = true;
 #else
     #define NORTHSTAR_ORBIT_SUN_SCALE_USED NORTHSTAR_SUN_SCALE_EARTH
 #endif
-// Irradiance relative to Earth, 1 / r^2. Mercury's surface and its orbit use the same value.
-// Solar flux at each planet, NASA Planetary Fact Sheet (W/m^2). Earth = 1367.6.
+
+
 #if defined NORTHSTAR_ORBIT_MERCURY
     #define NORTHSTAR_ORBIT_FLUX 9126.6
 #elif defined NORTHSTAR_ORBIT_VENUS
@@ -689,11 +689,11 @@ const bool shadowcolor1Clear = true;
 #endif
 #define NORTHSTAR_ORBIT_IRRADIANCE (NORTHSTAR_ORBIT_FLUX / 1367.6)
 #define NORTHSTAR_MERCURY_IRRADIANCE (9126.6 / 1367.6)
-// Exposure curve for real irradiance: 1.0 is linear (physical, blows out at Mercury), lower compresses bright orbits.
+
 #define NORTHSTAR_IRRADIANCE_CURVE 0.5 // [0.35 0.5 0.75 1.0]
 #define NORTHSTAR_ORBIT_IRR_VIEW (pow(NORTHSTAR_ORBIT_IRRADIANCE, NORTHSTAR_IRRADIANCE_CURVE))
 #define NORTHSTAR_MERCURY_IRR_VIEW (pow(NORTHSTAR_MERCURY_IRRADIANCE, NORTHSTAR_IRRADIANCE_CURVE))
-// Upper limit for planet and sun textures in orbit, relative to Earth-level brightness.
+
 #define NORTHSTAR_ORBIT_MAX_BRIGHTNESS 1.0 // [0.75 1.0 1.25 1.5]
 #define NORTHSTAR_MOON_ZENITH_R 0.004 // [0.0 0.002 0.003 0.004 0.006 0.008 0.009 0.010 0.012 0.015 0.016 0.018 0.020 0.025 0.027 0.028 0.030 0.034 0.035 0.040 0.045 0.075 0.095 0.10 0.14 0.16 0.17 0.20 0.27 0.31 0.40 0.46 0.60 0.78 0.80 1.0]
 #define NORTHSTAR_MOON_ZENITH_G 0.006 // [0.0 0.002 0.003 0.004 0.006 0.008 0.009 0.010 0.012 0.015 0.016 0.018 0.020 0.025 0.027 0.028 0.030 0.034 0.035 0.040 0.045 0.075 0.095 0.10 0.14 0.16 0.17 0.20 0.27 0.31 0.40 0.46 0.60 0.78 0.80 1.0]
@@ -743,48 +743,48 @@ const bool shadowcolor1Clear = true;
 #endif
 #define BLOOM
 #define BLOOM_INTENSITY 1.0 // [0.4 0.6 0.8 1.0 1.2 1.4 1.6 1.8 2.0]
-// Multiplicador extra do bloom à noite: faz chamas/lava/lanternas brilharem
-// de verdade depois do pôr do sol (0 = desativa o boost noturno).
+
+
 #define BLOOM_NIGHT_BOOST 1.5 // [0.0 0.5 1.0 1.5 2.0 2.5]
 #define BLOOM_THRESHOLD 0.85 // [0.65 0.70 0.75 0.80 0.85 0.90 0.95]
 #define CHROMA_ABER 0 // [0 1]
 #define CHROMA_ABER_STRENGTH 0.04 // [0.04 0.05 0.06]
 #define UNDERWATER_FOG_DENSITY 5.0 // [2.0 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0]
-// Escurecimento realista por profundidade: 1.0 e o padrao fisico (a luz morre
-// exponencialmente com a distancia abaixo da superficie). Valores maiores
-// deixam o fundo mais profundo mais escuro/assustador; 0.0 desliga.
+
+
+
 #define UNDERWATER_DARKNESS 1.0 // [0.0 0.5 0.75 1.0 1.5 2.0 3.0]
-// A partir desta profundidade (em blocos) a agua comeca a virar abismo:
-// o escurecimento extra liga aqui e cresce exponencialmente. Rasa (< valor)
-// continua clara tipo litoral; fundo de oceano fica quase preto.
+
+
+
 #define UNDERWATER_DEEP_THRESHOLD 8.0 // [4.0 6.0 8.0 10.0 12.0 15.0 20.0]
-// Caustics: padrao de luz dançante do sol projetado no leito submerso.
+
 #define WATER_CAUSTICS 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0]
-// "Neve marinha": particulas suspensas a deriva que dao volume a agua.
+
 #define UNDERWATER_SNOW 1.0 // [0.0 0.25 0.5 0.75 1.0 1.5 2.0]
-// Debug subaquatico (DH na agua): 0=off, 1=verde quando o jogo reporta
-// "olhos na agua" (barco/freecam mascaram isso), 2=profundidade vertical,
-// 3=distancia da fog (composite), 4=validade do dhDepthTex1, 5=fogAmount,
-// 6=fogTexture do DH, 7=DH fogAmount (per-fragment).
+
+
+
+
 #define YDREAM_UW_DEBUG 0 // [0 1 2 3 4 5 6 7 8]
 #define AERIAL_PERSPECTIVE 0 // [0 1 2]
 #define AERIAL_PERSPECTIVE_STRENGTH 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 #define WETNESS_EFFECTS 0 // [0 1 2]
 #define WETNESS_STRENGTH 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 #define FOG_ADJUST 2.0 // [10.0 8.0 4.0 2.0 1.0]
-// #define DEBUG_MODE
+
 #define BLOCKLIGHT_TEMP 0 // [0 1 2 3 4]
-// Intensidade geral da luz de bloco (tochas, lanternas, fogo).
+
 #define BLOCKLIGHT_INTENSITY 1.25 // [0.75 1.0 1.25 1.5 1.75 2.0 2.5]
-// Contraste do falloff: 0.0 = decaimento original (uniforme); valores altos
-// escurecem o "rabo" da luz sem mudar o pico junto à fonte.
+
+
 #define BLOCKLIGHT_CONTRAST 0.5 // [0.0 0.25 0.5 0.75 1.0 1.5]
 #define EMISSIVE_STRENGTH 2.0 // [0.5 0.75 1.0 1.25 1.5 1.75 2.0 2.25 2.5]
 #define EMISSIVE_RICHNESS 0.4 // [0.0 0.2 0.4 0.6 0.8 1.0]
 #define EMISSIVE_HOTCORE 1.5 // [0.0 0.5 1.0 1.5 2.0]
 #define EMISSIVE_NIGHT_BOOST 1.5 // [0.0 0.5 1.0 1.5 2.0]
 #define DYN_HAND_LIGHT
-// #define IMAGE_SHARPENING
+
 #define SHARPENING 0.4 // [0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0]
 
 #define YDREAM_EXPOSURE 1.0 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6]
@@ -793,18 +793,18 @@ const bool shadowcolor1Clear = true;
 #define YDREAM_HAZE 1.0 // [0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5]
 #define CLOUD_BRIGHTNESS 1.0 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4]
 #define CLOUD_DENSITY 1.0 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4]
-// MORTO (compatibilidade): a câmera dentro da nuvem usa a densidade real do campo; escondido da UI.
+
 #define CLOUD_INTERIOR_DENSITY 2.0 // [1.0 1.25 1.5 2.0 2.5 3.0 4.0]
 #define CLOUD_SHADOW_STRENGTH 1.0 // [0.0 0.2 0.4 0.6 0.8 1.0 1.2 1.4 1.6 1.8 2.0]
-// How sparse the cloud field is. Higher values leave larger gaps between the
-// clouds, lower values close the sky up.
+
+
 #define CLOUD_SPARSITY 1.15 // [0.6 0.7 0.8 0.9 1.0 1.15 1.3 1.45 1.6]
-// Daily cloud coverage. 1 cycles 10 day/night coverage patterns (CLOUD_DAY1..10)
-// and eases between dawn, afternoon, dusk and night; 0 keeps the static threshold.
+
+
 #define CLOUD_DAILY_VARIATION 1 // [0 1]
-// Daily patterns in percent of sky covered (0..100), customisable in the
-// Clouds > Daily variations tab. Day N uses the values below when the world day
-// reaches N (mod 10).
+
+
+
 #define CLOUD_DAY1_DAWN 0 // [0 5 10 15 20 25 30 35 40 45 50 55 60 65 70 75 80 85 90 95 100]
 #define CLOUD_DAY1_AFTERNOON 20 // [0 5 10 15 20 25 30 35 40 45 50 55 60 65 70 75 80 85 90 95 100]
 #define CLOUD_DAY1_DUSK 40 // [0 5 10 15 20 25 30 35 40 45 50 55 60 65 70 75 80 85 90 95 100]
@@ -846,35 +846,35 @@ const bool shadowcolor1Clear = true;
 #define CLOUD_DAY10_DUSK 70 // [0 5 10 15 20 25 30 35 40 45 50 55 60 65 70 75 80 85 90 95 100]
 #define CLOUD_DAY10_NIGHT 40 // [0 5 10 15 20 25 30 35 40 45 50 55 60 65 70 75 80 85 90 95 100]
 
-// Size of the cloud shapes. Values above 1 give smaller, more broken clouds,
-// values below 1 give larger, calmer banks.
+
+
 #define CLOUD_PATTERN_SCALE 1.0 // [0.5 0.65 0.8 1.0 1.2 1.5 2.0]
-// Weight of the fine detail layer that breaks up the repeating cloud pattern.
+
 #define CLOUD_DETAIL_STRENGTH 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 #define FOLIAGE_SATURATION 1.0 // [0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4]
 #define FOLIAGE_BRIGHTNESS 1.0 // [0.7 0.8 0.9 1.0 1.1 1.2 1.3]
-// 1 = folhas e grama usam o mesmo caminho de luz do terreno (mesma sombra,
-// mesma forca do sol e mesma luz ambiente). 0 = caminho antigo da folhagem,
-// que clareia a sombra e aumenta a luz do sol nas plantas.
+
+
+
 #define FOLIAGE_MATCH_LIGHT 1 // [0 1]
-// Brilho extra do sol somado a folhagem iluminada. E multiplicado pela sombra
-// real, entao some na sombra como o resto do terreno. 0 desliga o brilho.
+
+
 #define FOLIAGE_SUN_BOOST 0.18 // [0.0 0.05 0.1 0.14 0.18 0.25 0.35 0.5]
 #define YDREAM_CONTRAST 1.0 // [0.8 0.85 0.9 0.95 1.0 1.05 1.1 1.15 1.2]
 #define YDREAM_SATURATION 1.05 // [0.6 0.7 0.8 0.9 1.0 1.05 1.1 1.2 1.3 1.4]
 #define VIGNETTE_STRENGTH 0.28 // [0.1 0.15 0.2 0.25 0.28 0.3 0.35 0.4 0.45 0.5 0.55 0.6]
 #define RAIN_ATMOSPHERE_STRENGTH 1.0 // [0.5 0.7 0.85 1.0 1.15 1.3 1.5]
 #define RAIN_OPACITY 1.0 // [0.4 0.6 0.8 1.0 1.2 1.4]
-// Densidade extra das nuvens durante a chuva. 1.0 mantém o visual sem reforço.
+
 #define RAIN_CLOUD_DENSITY 6.0 // [1.0 2.0 3.0 4.0 6.0 8.0 10.0]
 
 #define AA_MODE 2 // [0 1 2 3 4 5]
 #define ATAA_QUALITY 1 // [0 1 2]
-// TAA debug view, drawn on screen so the stage that fails can be seen.
-// 0 = off, 1 = history valid (green) / invalid (red), 2 = history age,
-// 3 = motion size, 4 = left half raw frame, right half after TAA.
+
+
+
 #define YDREAM_TAA_DEBUG 0 // [0 1 2 3 4]
-// Escondido da interface: nao funcionava. Paletas mantidas para o update 0.7.
+
 #define COLOR_SCHEME 0
 
 #if COLOR_SCHEME == 1
@@ -945,7 +945,7 @@ const bool shadowcolor1Clear = true;
 #define ATMOSPHERE_END 1200 // [800 900 1000 1100 1200]
 #define ATMOSPHERE_DENSITY 1.0 // [0.5 0.75 1.0 1.25 1.5]
 #define SPACE_STARS 1.0 // [0.0 0.5 1.0 1.5 2.0]
-// #define COLORED_GODRAYS
+
 #define PBR_MODE 0 // [0 1 2]
 #define INT_PBR_BUMP 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0]
 #define INT_PBR_SHINE 1.0 // [0.0 0.25 0.5 0.75 1.0 1.25 1.5 2.0]
@@ -1173,8 +1173,8 @@ const bool shadowcolor1Clear = true;
     #define STYLE_GODRAY_MULT 1.45
     #define STYLE_GROUND_FOG 1
     #define STYLE_FOG_MULT 1.0
-    // O split-tone do grade final é multiplicativo e age com metade da força
-    // nominal; estes valores tingem sem levantar pretos nem lavar altas luzes.
+
+
     #define STYLE_SPLIT_SHADOW vec3(0.05, 0.14, 0.22)
     #define STYLE_SPLIT_HIGH vec3(0.24, 0.15, 0.07)
     #define STYLE_SPLIT_STRENGTH 0.28
@@ -1257,24 +1257,24 @@ const bool shadowcolor1Clear = true;
     #define CLOUDS_OFF
 #endif
 
-// Atmospherics: o mod desenha o proprio deck de nuvens, então as nuvens da
-// shader saem de cena. CLOUD_SHADOWS_ON deriva de V_CLOUDS, logo as sombras
-// de nuvem analíticas também desligam automaticamente.
+
+
+
 #if ATMOSPHERICS_CLOUDS == 1
     #undef V_CLOUDS
     #define V_CLOUDS 0
     #define CLOUDS_OFF
 #endif
 
-// Passe que compõe as nuvens. AGORA É O COMPOSITE: a água (gbuffers_water e
-// dh_water) renderiza DEPOIS do deferred segundo o Iris, então nuvens
-// compostas no deferred eram apagadas pela água/terreno translúcido por cima.
+
+
+
 #if V_CLOUDS != 0 && !defined UNKNOWN_DIM && !defined NO_CLOUDY_SKY && !defined NETHER_CLOSED_ACTIVE && (!defined NETHER || defined NETHER_COMPAT_CLOUDS)
     #define YDREAM_CLOUD_PASS
 #endif
 
-// Segunda camada: opcional nas opções, mas só efetiva em Alta+ e no Overworld
-// com nuvens volumétricas. Abaixo de Alta o código novo nem é compilado.
+
+
 #if CLOUD_UPPER_LAYER == 1 && YDREAM_QUALITY >= 3 && V_CLOUDS != 0 && ATMOSPHERICS_CLOUDS == 0 && !defined UNKNOWN_DIM && !defined THE_END && !defined NETHER && !defined NETHER_CLOSED_ACTIVE && !defined NO_CLOUDY_SKY && !defined NORTHSTAR_DIM && !defined NORTHSTAR_MOON && !defined NORTHSTAR_MARS && !defined NORTHSTAR_MERCURY && !defined NORTHSTAR_VENUS && !defined NORTHSTAR_ORBIT
     #define YDREAM_CLOUD_UPPER
 #endif
@@ -1290,45 +1290,45 @@ const bool shadowcolor1Clear = true;
 #endif
 
 #define CLOUD_NOISE_SCALE (CLOUD_NOISE_BASE * CLOUD_PATTERN_SCALE)
-// Clear-sky cloud threshold. CLOUD_SPARSITY pushes it up, which grows the gaps
-// between the clouds without changing the density of the clouds themselves.
+
+
 #define CLOUD_BASE_UMBRAL (0.22 * CLOUD_SPARSITY)
-// Fine detail weight used by the cloud field and by the cloud shadows, so the
-// shadows follow the shape that is actually drawn in the sky.
+
+
 #define CLOUD_DETAIL_WEIGHT (0.18 * CLOUD_DETAIL_STRENGTH)
 
-// Volumetric cloud march. The density is integrated with emission/absorption
-// (Beer-Lambert), so these are physical scales rather than look knobs:
-//   CLOUD_EXTINCTION     optical depth per block of full density
-//   CLOUD_SUN_EXTINCTION same, along the light ray (a bit higher: the sun path
-//                        crosses more of the same column than the view path)
-//   CLOUD_EROSION_*      3D billows that break the silhouette and the top
-//   CLOUD_MARCH_MAX      farthest march distance; past it the cloud is already
-//                        blended into the sky by CLOUD_AERIAL_DISTANCE
+
+
+
+
+
+
+
+
 #define CLOUD_EROSION_SCALE (CLOUD_NOISE_SCALE * 3.0)
 #define CLOUD_EROSION_AMOUNT (0.32 * CLOUD_DETAIL_STRENGTH)
 #define CLOUD_EXTINCTION 0.022
-// Escala opaca comum aos dois decks. Antes so a camada superior tinha 3x
-// (para compensar a espessura menor); a inferior ficava translucida de perto.
+
+
 #define CLOUD_DECK_DENSITY 3.0
 #define CLOUD_SUN_EXTINCTION 0.026
 #define CLOUD_MARCH_MAX 14000.0
-// Fraction of CLOUD_MARCH_MAX where the ray result starts fading to sky, so the
-// cap never becomes a visible band when the camera is inside a deck.
+
+
 #define CLOUD_MARCH_FADE 0.60
-// Longest path a grazing ray may travel inside the thin upper deck, in deck
-// thicknesses. The lower deck gets the full CLOUD_MARCH_MAX; the upper deck is
-// sampled densely over this shorter span instead of sparsely over 14 km.
+
+
+
 #define CLOUD_UPPER_SPAN 16.0
-// Step distribution: t = tEnter + span * pow(f, p). p > 1 packs samples near
-// the camera, where a grazing ray crosses the whole layer.
+
+
 #define CLOUD_STEP_POW 1.6
 #define CLOUD_AERIAL_DISTANCE 7000.0
-// Normalization range for the per-pixel cloud hit distance written to
-// colortex6.g and read by the TAA reprojection (must cover CLOUD_MARCH_MAX).
+
+
 #define CLOUD_REPROJECT_RANGE 16000.0
-// Henyey-Greenstein forward lobe and how much of it replaces the isotropic
-// phase. The lobe is what makes the silver lining exist at all.
+
+
 #define CLOUD_PHASE_G 0.65
 #define CLOUD_PHASE_STRENGTH 0.75
 
@@ -1535,7 +1535,7 @@ const bool shadowcolor1Clear = true;
 
 #endif
 
-// Tiers: 0-1 sem particulas; 2 so brasas; 3+ cinzas, wisps e shimmer.
+
 #if defined NETHER && NETHER_EMBERS == 1 && YDREAM_QUALITY >= 2
     #define NETHER_EMBERS_ACTIVE
 #endif
@@ -1594,9 +1594,9 @@ const bool shadowcolor1Clear = true;
     #define YDREAM_TONEMAP TONEMAP
 #endif
 
-// ============================================================================
-// Water reflection modes. SSR only runs in above-water water fragments.
-// ============================================================================
+
+
+
 #define WATER_REFLECTIONS 2 // [0 1 2 3 4]
 #define WATER_REFLECTION_QUALITY 100 // [25 50 75 100 125]
 
@@ -1620,8 +1620,8 @@ const bool shadowcolor1Clear = true;
 #if WATER_REFLECTIONS == 0 || WATER_REFLECTIONS == 1
     #define YDREAM_WATER_SSR_STEPS 0
 #elif WATER_REFLECTIONS == 2
-    // 8 passos davam ~5 blocos por amostra: o reflexo do terreno pulava o
-    // alvo e saia em blocos quebrados.
+
+
     #define YDREAM_WATER_SSR_STEPS YDREAM_WATER_SSR_QSTEPS
 #elif WATER_REFLECTIONS == 3
     #define YDREAM_WATER_SSR_STEPS (YDREAM_WATER_SSR_QSTEPS + 4)
@@ -1643,11 +1643,11 @@ const bool shadowcolor1Clear = true;
 
 #define YDREAM_WATER_REFLECT_ACTIVE (WATER_REFLECTIONS > 0)
 
-// Compatibilidade com arquivos antigos; o pipeline de buffer não é mais usado.
+
 #define WATER_REFLECT_BUFFER 0
 #define WATER_REFLECT_TARGET 10
 #define REFLEX_INDEX 0.70
-// Cristal/vidro ainda usa o tap inline de gaux1 (independente do modo da água).
+
 #define REFLECTION 1
 
 #if WATER_COLOR_PRESET == 1
@@ -1719,15 +1719,15 @@ const bool shadowcolor1Clear = true;
     #define CLOUD_REFLECTION
 #endif
 
-// Cloud reflections belong to the water reflection modes that reflect the
-// scene (Beautiful/Cinematic/Alternative). OFF and Fast skip them without
-// disabling the shared cloud include (still used by the Snell window).
+
+
+
 #if defined CLOUD_REFLECTION && WATER_REFLECTIONS >= 2
     #define YDREAM_WATER_CLOUD_REFLECT
 #endif
 
 
-// 0 = off, 1 = TAA, 2 = ATAA, 3 = ATAA + FXAA, 4 = SMAA 1x, 5 = SMAA T2x
+
 #if AA_MODE == 4
     #define AA_TYPE 0
     #define AA_SMAA 1
@@ -1773,15 +1773,15 @@ const bool shadowcolor1Clear = true;
     #define YDREAM_RSM_GI SS_GI
 #endif
 
-// Colored light is evaluated inline in terrain/entity/hand material shaders.
-// It does not participate in the deferred screen-space lighting path.
+
+
 #if COLORED_LIGHT > 0 && YDREAM_QUALITY != 0
     #define YDREAM_VOXEL_LIGHT 1
 #else
     #define YDREAM_VOXEL_LIGHT 0
 #endif
 
-// Screen-space deferred helpers are used only by RSM global illumination.
+
 #if YDREAM_RSM_GI > 0
     #define YDREAM_SS_ANY
 #endif
@@ -1849,8 +1849,8 @@ const bool shadowcolor1Clear = true;
 #endif
 
 
-// Moods nativos do Nether. Mood 0 usa exatamente a paleta antiga quando
-// NETHER_MOOD_STRENGTH=1 e NETHER_EMBER_COLOR_MODE=0.
+
+
 #if NETHER_MOOD == 1
     #define NETHER_MOOD_EMBER_BASE vec3(0.22, 0.62, 1.00)
     #define NETHER_MOOD_GLOW_BASE vec3(0.08, 0.32, 0.72)
@@ -1902,7 +1902,7 @@ const bool shadowcolor1Clear = true;
 #define NETHER_DENSITY_MULT mix(1.0, NETHER_MOOD_DENSITY, NETHER_MOOD_STRENGTH)
 #define NETHER_HEAT_MULT mix(1.0, NETHER_MOOD_HEAT, NETHER_MOOD_STRENGTH)
 
-// Sombras das nuvens no chão usam a camada do Overworld (plano fixo).
+
 #define CLOUD_SHADOW_PLANE_CENTER CLOUD_HEIGHT_OVERWORLD
 
 #if defined NORTHSTAR_VENUS || defined NORTHSTAR_ORBIT_VENUS
@@ -1917,7 +1917,7 @@ const bool shadowcolor1Clear = true;
     #if defined NETHER
         #define CLOUD_PLANE_CENTER CLOUD_HEIGHT_NETHER
     #elif ATMOSPHERICS_CLOUDS == 1
-        // Deck de nuvens do Create: Atmospherics (altura de nuvem vanilla).
+
         #define CLOUD_PLANE_CENTER 192.0
     #else
         #define CLOUD_PLANE_CENTER CLOUD_HEIGHT_OVERWORLD
@@ -1932,14 +1932,14 @@ const bool shadowcolor1Clear = true;
 #endif
 
 #define CLOUD_BASE_THICKNESS ((CLOUD_PLANE_SUP - CLOUD_PLANE_CENTER) * CLOUD_SUP_SCALE + (CLOUD_PLANE_CENTER - CLOUD_PLANE) * CLOUD_INF_SCALE)
-// Topo maximo real da camada inferior (no estilo arredondado e menor que a
-// faixa nominal CLOUD_PLANE_SUP porque CLOUD_SUP_SCALE < 1).
+
+
 #define CLOUD_LOWER_TOP_Y (CLOUD_PLANE_CENTER + (CLOUD_PLANE_SUP - CLOUD_PLANE_CENTER) * CLOUD_SUP_SCALE)
 #ifdef YDREAM_CLOUD_UPPER
     #define CLOUD_UPPER_BASE_Y (CLOUD_LOWER_TOP_Y + CLOUD_UPPER_GAP * CLOUD_BASE_THICKNESS)
     #define CLOUD_UPPER_THICKNESS_Y (CLOUD_UPPER_THICKNESS * CLOUD_BASE_THICKNESS)
     #define CLOUD_UPPER_TOP_Y (CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y)
-    // Centro vertical da lente da camada superior (base/topo variam por coluna).
+
     #define CLOUD_UPPER_MID_Y (CLOUD_UPPER_BASE_Y + CLOUD_UPPER_THICKNESS_Y * 0.5)
     #define CLOUD_VOLUME_TOP CLOUD_UPPER_TOP_Y
 #else
@@ -1948,11 +1948,11 @@ const bool shadowcolor1Clear = true;
 
 #define CLOUD_SPEED 0 // [0 1 2]
 
-// Speeds are 1/3 of the old values: the layers now drift slowly like real
-// wind instead of sliding across the sky. CLOUD_SPEED still scales it 1x/10x/100x.
-// CLOUD_VOL_STYLE fica sempre em 0 nos estilos atuais: o ramo ==1 abaixo e a
-// geometria compacta (CLOUD_PLANE_CENTER +/- ...) são legado morto, mantidos só
-// para não quebrar overrides antigos de quem edita config.glsl.
+
+
+
+
+
 #if CLOUD_VOL_STYLE == 1
     #if CLOUD_SPEED == 0
         #define CLOUD_HI_FACTOR 0.000462962962962963
@@ -1977,19 +1977,19 @@ const bool shadowcolor1Clear = true;
     #endif
 #endif
 
-// Per-bank variation of the cloud layer. A small bounded displacement, so banks
-// wobble a little differently from each other while the layer keeps moving as one.
-// 0 gives back the original uniform drift.
+
+
+
 #define CLOUD_WIND_VARIATION 0.35 // [0.0 0.1 0.2 0.35 0.5 0.75 1.0]
 #define CLOUD_WIND_AMP (0.05 * CLOUD_WIND_VARIATION)
 #define CLOUD_WIND_SCALE (CLOUD_NOISE_SCALE * 0.35)
 #define CLOUD_WIND_TIME 0.007 // [0.003 0.005 0.007 0.01 0.02]
 
-// #define COLOR_BLINDNESS
+
 #define COLOR_BLIND_MODE 0 // [0 1 2]
 
-// 0.0 = a sombra segue 100% o sol e a lua reais. Qualquer valor diferente inclina
-// o plano de luz do shadow map em relacao ao disco visivel no ceu.
+
+
 const float sunPathRotation = 0.0; // [-40.0 -35.0 -30.0 -25.0 -20.0 -15.0 -10.0 -5.0 0.0 5.0 10.0 15.0 20.0 25.0 30.0 35.0 40.0]
 
 #if AO == 0
@@ -2017,8 +2017,8 @@ const float centerDepthHalflife = 0.66;
     #define FUN_METEOR_EXTRA 0
     #define FUN_METEOR_RATE 1.0
 #endif
-// Chuva e névoa somem dentro da camada superior de nuvens (ou do topo da
-// camada inferior quando ela não está ativa), em vez de uma altura fixa.
+
+
 #ifdef YDREAM_CLOUD_UPPER
     #define RAIN_FADE_START_Y CLOUD_UPPER_BASE_Y
 #else

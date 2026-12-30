@@ -64,7 +64,7 @@ vec3 water_shader_voxy(
     vec3 lightColor,
     vec2 lmcoord
 ) {
-    // Voxy ainda não aplica corpo/reflexo inline neste caminho.
+
     return color;
 }
 

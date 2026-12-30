@@ -27,7 +27,7 @@
     float blockLightLevel = clamp(illumination.x, 0.0, 1.0);
     vec3 candleColor = ydreamBlockLightTint(blockLightLevel, CANDLE_BASELIGHT) * ydreamBlockLightCurve(blockLightLevel);
     #ifdef NETHER
-        // Mesmo reforço de luz de bloco do terreno vanilla/DH.
+
         candleColor *= NETHER_LAVA_LIGHT * vec3(1.0, 1.55, 0.75);
     #endif
     candleColor = clamp(candleColor, vec3(0.0), vec3(4.0));

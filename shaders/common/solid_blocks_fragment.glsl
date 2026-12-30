@@ -21,8 +21,8 @@ uniform float pixelSizeX;
 uniform float pixelSizeY;
 uniform sampler2D gaux4;
 uniform vec3 cameraPosition;
-// Uniforms custom (avaliadas no CPU) exigidas por voxel_field.glsl — o
-// padrão cameraPosition chega garbage nos passes deferred.
+
+
 uniform vec3 ydCameraPosition;
 
 #if defined DISTANT_HORIZONS
@@ -209,12 +209,12 @@ void main() {
     #endif
 
     #if defined DISTANT_HORIZONS && !defined GBUFFER_BEACONBEAM
-    // Distancia coberta pelo vanilla (de dhNearPlane ate far). Em altitudes muito
-    // altas o DH ativa o override do near plane e dhNearPlane pode ficar maior
-    // que far. Nesse caso o span vira zero/negativo e a formula antiga descartava
-    // TODO o terreno vanilla, deixando o LOD do DH aparecer atraves do chao.
-    // Sem span valido simplesmente nao descartamos nada: o near plane do DH ja
-    // esta longe o bastante para nao haver sobreposicao.
+
+
+
+
+
+
     float dhSpan = far - dhNearPlane;
     if (dhRenderDistance > 0 && dhNearPlane > 0.0 && dhSpan > 1.0) {
         float sup = dhSpan * TRANSITION_DH_SUP;
@@ -248,9 +248,9 @@ void main() {
     #endif
 
     #if defined GBUFFER_ENTITIES
-    // Keep the source coverage untouched. Apply Minecraft's entity overlay to
-    // the albedo before lighting, so colored light cannot modulate overlay
-    // opacity or make the overlay appear to fade in/out with scene brightness.
+
+
+
     vec4 originalEntityColor = blockColor;
     blockColor.rgb = mix(
         blockColor.rgb,
@@ -268,10 +268,10 @@ void main() {
     #endif
 
     #if defined NETHER && defined GBUFFER_TERRAIN
-    // Lava do Nether: puxa para o amarelo e baixa o brilho. block_luma e a
-    // emissao saem daqui, entao a luz que a lava joga tambem cai junto.
-    // N8: pulso lento 0.85-1.15, compartilhado por lava e magma; reduce
-    // motion congela o pulso.
+
+
+
+
     float lavaPulse = mix(0.85, 1.15, ydSlowNoise(frameTimeCounter * 0.055, 2.3));
     lavaPulse = mix(1.0, lavaPulse, float(NETHER_LAVA_PULSE) * (1.0 - float(ACCESS_REDUCE_MOTION)));
     if (isLava > 0.5) {
@@ -309,7 +309,7 @@ void main() {
     float emitPeak = max(max(emitAlbedo.r, emitAlbedo.g), emitAlbedo.b);
     float emitMask = isEmissiveEntity * smoothstep(0.22, 0.62, emitPeak) * (0.55 + 0.45 * smoothstep(0.3, 0.9, block_luma));
         #if defined THE_END && defined GBUFFER_TERRAIN
-    // E7: End rods glow softly; keep them below bloom blow-out.
+
     if (terrainMaterial == ENTITY_S_EMMISIVE) {
         emitMask *= 0.70;
     }
@@ -328,8 +328,8 @@ void main() {
     #endif
 
     #if YDREAM_VOXEL_LIGHT > 0 && (defined GBUFFER_TERRAIN || defined GBUFFER_ENTITIES || defined GBUFFER_HAND)
-    // Emissive geometry keeps its own material/emission treatment. All other
-    // surfaces read the same volume using their own interpolated normal.
+
+
     float voxelLightEligible = 1.0 - clamp(isEmissiveEntity, 0.0, 1.0);
         #if defined GBUFFER_ENTITIES
     voxelLightEligible *= 1.0 - isEmissiveEntityLocal;
@@ -344,14 +344,14 @@ void main() {
     #endif
 
     #ifdef GBUFFER_WEATHER
-    // A chuva vanilla é azulada e a neve é branca; só a chuva usa a textura própria.
+
     if (blockColor.b > blockColor.r * 1.35) {
         blockColor = texture2D(ydRainTex, pomUV);
     }
-    // Usa a altura do próprio fragmento para a chuva sumir dentro da camada
-    // superior de nuvens, em vez de pela altitude da câmera. Células de chuva
-    // (ruído espacial) fazem o topo e a base da coluna variarem em XZ e com a
-    // intensidade, então o limite deixa de ser um plano horizontal.
+
+
+
+
     float rainIntensity = clamp(rainStrength, 0.0, 1.0);
     float rainHeight = RAIN_FADE_END_Y - RAIN_FADE_START_Y;
     float cellA = ydNoise3(vec3(terrainWorldPos.xz * 0.0022 + frameTimeCounter * 0.02, 3.1));
@@ -456,7 +456,7 @@ void main() {
     }
     #endif
 
-    // Removido o bloco inútil do sunContribution que causava o erro.
+
 
     #if defined FOLIAGE_V && FOLIAGE_MATCH_LIGHT == 0
     if(isFoliage > 0.2) {
@@ -658,7 +658,7 @@ void main() {
         #if FOLIAGE_MATCH_LIGHT == 0
         blockColor.rgb += blockColor.rgb * directLightColor * FOLIAGE_SUN_BOOST;
         #else
-        // Brilho do sol apenas onde ha luz real: multiplicado pela sombra.
+
         blockColor.rgb += blockColor.rgb * directLightColor * shadowValue * (FOLIAGE_SUN_BOOST * playerDLS);
         #endif
     }
@@ -688,7 +688,7 @@ void main() {
         blockColor.rgb = blockColor.rgb * blockColor.rgb;
         blockColor.a = originalEntityColor.a;
     } else {
-        // Entity coverage is invariant under colored illumination.
+
         blockColor.a = originalEntityColor.a;
     }
     #endif
@@ -715,8 +715,8 @@ void main() {
     #endif
 
     #if defined THE_END && defined GBUFFER_TERRAIN
-    // E8 Echoing portals: localized star dust and a soft violet bloom seed on
-    // portal blocks and, weaker, on frames. No new colored light.
+
+
     if (END_PORTAL_BLOOM == 1) {
         float portalAmount = 0.0;
         if (terrainMaterial == ENTITY_PORTAL) {
@@ -739,7 +739,7 @@ void main() {
     }
     #endif
 
-    // Correção da Fog ao olhar de cima para baixo (Vanilla)
+
     #if !defined THE_END && !defined NETHER
         float blockY = terrainWorldY;
 
@@ -748,7 +748,7 @@ void main() {
             vec3 currentFog = texture2DLod(gaux4, screenUV, 0.0).rgb;
             vec3 rainFog = ZENITH_SKY_RAIN_COLOR * luma(currentFog) * 0.35;
             
-            // Escurece o terreno também para não parecer que está no sol
+
             blockColor.rgb *= 0.4;
             
             blockColor.rgb = mix(blockColor.rgb, rainFog, frogAdjust);

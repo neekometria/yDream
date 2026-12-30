@@ -1,4 +1,4 @@
-// Runs in Reinhard [0, 1) space so linear HDR highlights are never crushed or NaN.
+
 #define CAS_SOURCE colortex1
 
 vec3 casTap(vec2 uv) {

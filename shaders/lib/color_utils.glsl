@@ -38,9 +38,9 @@ uniform int moonPhase;
     #define _HORIZON_NIGHT_COLOR vec3(0.024, 0.034, 0.060)
 #elif YDREAM_COLOR_STYLE == 3
     #define OMNI_TINT 0.30
-    // Identidade Cinematográfica: sol de dia claro e levemente quente, sol
-    // baixo em âmbar, ambiente puxando para o azul do céu; lua mais azul e
-    // presente, mas sem clarear o céu noturno.
+
+
+
     #define _LIGHT_SUNSET_COLOR vec3(0.96, 0.54, 0.27)
     #define _LIGHT_DAY_COLOR vec3(0.96, 0.92, 0.86)
     #define _LIGHT_NIGHT_COLOR vec3(0.062, 0.080, 0.126)

@@ -21,8 +21,8 @@ float sixthPow(float x) {
     return temp2 * temp2 * temp2;
 }
 
-// Curva e matiz da luz de bloco compartilhadas entre o terreno vanilla e o
-// LOD Distant Horizons, para os dois caminhos não divergirem de cor/alcance.
+
+
 float ydreamBlockLightCurve(float level) {
     level = clamp(level, 0.0, 1.0);
     float curve = level * sqrt(level) + sixthPow(level * 1.17) + 0.45 * fourthPow(level);

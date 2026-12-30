@@ -1,6 +1,6 @@
-// Cor alvo da nevoa do Nether. O terreno vanilla e o LOD do Distant Horizons
-// chamam esta funcao: qualquer diferenca de cor ou de curva vira uma faixa
-// visivel na borda do DH.
+
+
+
 #ifndef YDREAM_NETHER_FOG_INCLUDED
 #define YDREAM_NETHER_FOG_INCLUDED
 
@@ -18,7 +18,7 @@ vec3 netherHue(vec3 rawFog) {
 }
 
 vec3 netherFog(vec3 rawFog) {
-    // O mood tinge a nevoa; NETHER_MOOD=0 deixa NETHER_FOG_TINT=vec3(1.0).
+
     return mix(vec3(1.0), netherHue(rawFog), 0.80) * NETHER_FOG_LUMA * NETHER_FOG_TINT;
 }
 

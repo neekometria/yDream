@@ -19,8 +19,8 @@ dhSpecialLight = 0.0;
 float blockLightLevel = clamp(illumination.x, 0.0, 1.0);
 candleColor = ydreamBlockLightTint(blockLightLevel, CANDLE_BASELIGHT) * ydreamBlockLightCurve(blockLightLevel);
 #ifdef NETHER
-    // Mesmo reforco de luz de bloco do terreno vanilla: sem ele o LOD fica
-    // visivelmente mais escuro que os chunks ao lado.
+
+
     candleColor *= NETHER_LAVA_LIGHT * vec3(1.0, 1.55, 0.75);
 #endif
 candleColor = clamp(candleColor, vec3(0.0), vec3(4.0));
@@ -67,14 +67,14 @@ directLightStrength = clamp(directLightStrength, 0.0, 1.0);
     omniLight = LIGHT_DAY_COLOR * omniStrength;
 
     #ifdef NETHER
-        // Mesma luz ambiente que src/light_vertex.glsl usa no Nether, para o LOD
-        // nao ficar mais escuro que o chunk vanilla ao lado.
+
+
         float netherHemisphere = dot(normal, normalize(gbufferModelView[1].xyz)) * 0.5 + 0.5;
         omniLight = (LIGHT_DAY_COLOR * omniStrength + ZENITH_DAY_COLOR * 0.6) * mix(1.15, 0.85, netherHemisphere);
         omniLight += netherLightHue(fogColor) * (NETHER_FILL * (1.0 - netherHemisphere));
     #endif
 #else
-    // USANDO O VERTEX RAIN DO BLOCO DO DH (mesmo fator 0.72 do terreno vanilla)
+
     directLightColor = mix(directLightColor, ZENITH_SKY_RAIN_COLOR * luma(directLightColor) * 0.4, vertexRain * 0.72);
 
     vec3 omniColor = mix(ZenithSkyColorRGB, directLightColor * 0.45, OMNI_TINT);

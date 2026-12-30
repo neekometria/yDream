@@ -26,9 +26,9 @@ uniform int frameCounter;
     uniform float fovYInverse;
 #endif
 
-// cameraPosition/sunPosition são usados por vários blocos abaixo (nuvens,
-// atmosfera, SSAO). Sempre declarados independentemente da opção de luz
-// colorida, que agora é aplicada nos shaders de material.
+
+
+
 uniform vec3 cameraPosition;
 uniform vec3 sunPosition;
 
@@ -110,10 +110,10 @@ void main() {
     float depth = texture2DLod(depthtex0, texcoord, 0).r;
     float linearDepth = ld(depth);
 
-    // Amount of cloud composited over the scene. Stored in colortex6 so the
-    // translucent water (drawn after this pass) can fade by the real opacity.
-    // colortex5 voltou a ser só o alias gaux2 da textura de nuvem; o registro
-    // da superfície da água não existe mais (reflexo 100% inline).
+
+
+
+
     float cloudCoverage = 0.0;
 
     vec2 eyeBrightSmoothFloat = vec2(eyeBrightnessSmooth);
@@ -138,15 +138,15 @@ void main() {
             vec4 farPlaneClipPos = gbufferModelViewInverse * gbufferProjectionInverse * vec4(sampleNdc, 1.0, 1.0);
             eyeDirection = normalize(farPlaneClipPos.xyz);
 
-            // A composição das nuvens foi MOVIDA para o composite: a água
-            // (gbuffers_water e dh_water) renderiza DEPOIS do deferred e
-            // apagava as nuvens compostas aqui (água/rio por cima da nuvem).
-            // Aqui só fica o eyeDirection usado pelo godray subaquático.
+
+
+
+
         }
 
     #else
         #if defined NETHER
-            // The Nether sky and stars come from prepare; keep them.
+
         #elif !defined NETHER && !defined THE_END
             if(linearDepth > 0.9999 && isEyeInWater == 1) {
                 vec4 screen_pos = vec4(gl_FragCoord.xy * vec2(pixelSizeX, pixelSizeY), gl_FragCoord.z, 1.0);
@@ -177,7 +177,7 @@ void main() {
             final_ao = mix(dbao(dither), 1.0, ao_att);
         }
 
-        // Desliga o AO se a câmera estiver dentro da camada de nuvens
+
         float inCloudLayer = smoothstep(CLOUD_PLANE - 10.0, CLOUD_PLANE + 10.0, cameraPosition.y) * 
                             (1.0 - smoothstep(CLOUD_VOLUME_TOP - 10.0, CLOUD_VOLUME_TOP + 10.0, cameraPosition.y));
         final_ao = mix(final_ao, 1.0, inCloudLayer);

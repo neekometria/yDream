@@ -10,32 +10,32 @@ const bool colortex2Clear = false;
 #endif
 const bool colortex3Clear = false;
 const bool gaux1Clear = false;
-// c5/gaux2 voltou a ser a textura de ruído de nuvem (nenhum passe escreve em
-// c5 desde que o reflexo ficou inline), então o clear volta a ser desligado.
+
+
 const bool gaux2Clear = false;
 const bool gaux3Clear = false;
 const bool gaux4Clear = false;
 
-// Terrain shadows (vanilla and DH) now come from the real shadow map:
-//   * DH_SHADOWS=1 makes DH terrain/water read shadowtex1.
-//   * dhShadow.enabled=true + world0/dh_shadow.* makes DH write into that map.
-// The old screen-space raymarch (and its per-frame dithering) is intentionally
-// gone; it caused halos, false shadows and whole-color darkening on DH pixels.
+
+
+
+
+
 #if AA_TYPE > 0 || defined MOTION_BLUR
     #define YDREAM_C2_DEPTH
 #endif
 
-// Forward-Z convention used by Minecraft 1.21.1 + Iris 1.8.x:
-// sky / far plane = 1.0, near plane = 0.0.
-//
-// Minecraft 1.21.1 does not use a reverse-Z depth buffer, and DH 3.3.3
-// reports FORWARD_Z while an Iris shader pack is active (its
-// IrisAccessor.isReverseZDuringShaders() is hard-coded to false). This is
-// the same convention already used by deferred_fragment.glsl and
-// composite1_vertex.glsl in this pack.
-//
-// Vanilla and DH use different far planes, so DH valid geometry can get
-// closer to 1.0 than vanilla geometry can.
+
+
+
+
+
+
+
+
+
+
+
 #define YDREAM_SKY_DEPTH 0.9999
 #define YDREAM_DH_SKY_DEPTH 0.999999
 
@@ -112,10 +112,10 @@ varying vec2 texcoord;
             vec4 dirClip = gbufferProjectionInverse * vec4(ndc, 1.0, 1.0);
             vec3 viewDir = normalize(dirClip.xyz / dirClip.w);
             vec3 worldDir = mat3(gbufferModelViewInverse) * viewDir;
-            // Cloud pixels live at a finite distance (written to colortex6.g
-            // by get_cloud), so translation matters: project the actual 3D
-            // cloud hit through the previous camera. Clear sky stays
-            // rotation-only (infinitely far).
+
+
+
+
             if (cloudDist > 0.0) {
                 vec3 prevPos = cameraPosition + worldDir * cloudDist - previousCameraPosition;
                 vec4 prevClip = gbufferPreviousProjection * (gbufferPreviousModelView * vec4(prevPos, 1.0));
@@ -182,10 +182,10 @@ void main() {
     float cloudMask = 0.0;
     float cloudDist = 0.0;
     #if defined YDREAM_CLOUD_PASS
-        // Clouds are composited over any pixel (sky or terrain in front of a
-        // near cloud), so the mask is read regardless of depth; a cloud pixel
-        // reprojects along the camera ray at its own finite distance, not at
-        // the ground depth behind it.
+
+
+
+
         if (isEyeInWater == 0) {
             vec4 cloudData = texture2DLod(colortex6, texcoord, 0.0);
             cloudMask = cloudData.r;
@@ -202,8 +202,8 @@ void main() {
     vec2 currentUnjitteredNDC = c2_ndc_unjittered(texcoord);
     vec2 previousUnjitteredUV = c2_previous_uv(currentUnjitteredNDC, motionDepth, motionLod, isSky, cloudDist);
     vec2 motion = previousUnjitteredUV - currentUnjitteredUV;
-    // colortex3 holds the accumulated (unjittered-mean) history, so reproj
-    // must follow pure physical motion — adding taaOffsetPrevious shakes it.
+
+
     vec2 previousUV = texcoord + motion;
 
     #if AA_TYPE > 0 || defined MOTION_BLUR
@@ -222,16 +222,16 @@ void main() {
 #endif
 
 #if AA_TYPE > 0
-    bool previousValid = frameCounter >= 2 && distance(cameraPosition, previousCameraPosition) < 16.0 // teleporte (B-06): historico reprojetado de outra cena vira fantasma
+    bool previousValid = frameCounter >= 2 && distance(cameraPosition, previousCameraPosition) < 16.0
         && previousUV.x >= 0.0 && previousUV.y >= 0.0
         && previousUV.x <= 1.0 && previousUV.y <= 1.0;
 
     vec2 res = vec2(1.0 / pixelSizeX, 1.0 / pixelSizeY);
     vec2 historyTexel = (floor(previousUV * res) + 0.5) / res;
     float historyAgeSigned = texture2DLod(colortex3, historyTexel, 0.0).a * TAA_MAX_AGE;
-    // B-05: o sinal do alpha guarda o meio (agua/nao agua) do frame gravado.
-    // Trocar de meio invalida o historico como um teleporte (B-06); sem isso
-    // a cena de antes da superficie reaparecia por alguns frames.
+
+
+
     float historyAge = abs(historyAgeSigned);
     previousValid = previousValid && ((historyAgeSigned < 0.0) == (isEyeInWater == 1));
 

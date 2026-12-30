@@ -31,7 +31,7 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
     #if defined THE_END || defined NETHER
         vec3 omniLight = LIGHT_DAY_COLOR * omniStrength;
         #ifdef NETHER
-            // Mesmo omni/hemisfério do terreno vanilla/DH no Nether.
+
             float netherHemisphere = dot(normal, normalize(mat3(vxModelView)[1].xyz)) * 0.5 + 0.5;
             omniLight = (LIGHT_DAY_COLOR * omniStrength + ZENITH_DAY_COLOR * 0.6) * mix(1.15, 0.85, netherHemisphere);
             omniLight += netherLightHue(fogColor) * (NETHER_FILL * (1.0 - netherHemisphere));
@@ -155,7 +155,7 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
 
             blockColor.rgb = water_shader_voxy(fragposition, surfaceNormal, blockColor.rgb, skyColorReflect, normalizedReflectWaterVector, fresnel, visibleSky, directLightColor, lmcoord);
 
-            blockColor.a = 1.0; // Alfa 1: a refracao ja inclui o fundo; alfa da textura vazaria o cenario nao refratado.
+            blockColor.a = 1.0;
         #else
             #if WATER_TEXTURE == 1
                 blockColor = parameters.sampledColour;
@@ -182,8 +182,8 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
             #endif
 
             blockColor.rgb = water_shader_voxy(fragposition, surfaceNormal, blockColor.rgb, skyColorReflect, normalizedReflectWaterVector, fresnel, visibleSky, directLightColor, lmcoord);
-            // Mesmo motivo do caminho DH: blockColor sem inicialização neste
-            // ramo deixava o alfa do blend indefinido (água Voxy sumindo).
+
+
             blockColor.a = 1.0;
         #endif
     } else {

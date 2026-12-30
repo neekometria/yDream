@@ -45,8 +45,8 @@ const int colortex11Format = RGBA8;
 const bool colortex11Clear = true;
 #endif
 #if YDREAM_VOXEL_LIGHT > 0
-// O campo de luz colorida agora vive em imagens 3D (ydField/ydFieldCopy);
-// colortex8 voltou a ser só capture DH (default, clear padrão).
+
+
 #endif
 #else
 /*
@@ -67,8 +67,8 @@ const int colortex3Format = RGBA16F;
 const int gaux1Format = R11F_G11F_B10F;
 const int gaux3Format = R11F_G11F_B10F;
 const int gaux4Format = R11F_G11F_B10F;
-// colortex5/gaux2 voltou a ser a textura de ruído de nuvem (o reflexo inline
-// não usa mais c5 como registro), então ela é R8 de novo.
+
+
 const int gaux2Format = R8;
 const int shadowcolor0Format = RGBA8;
 */
@@ -122,8 +122,8 @@ uniform float frameTimeCounter;
 #if YDREAM_VOXEL_LIGHT > 0
 uniform vec3 cameraPosition;
 uniform vec3 previousCameraPosition;
-// Uniforms custom (avaliada no CPU) — o padrão chega garbage nos passes
-// deferred; voxel_field.glsl usa esta.
+
+
 uniform vec3 ydCameraPosition;
 #include "/lib/voxel_field.glsl"
 #endif
@@ -232,11 +232,11 @@ void main() {
     blockColor *= vec3(YDREAM_EXPOSURE * YDREAM_STYLE_EXPOSURE_MULT);
     blockColor = custom_sigmoid(blockColor);
 
-    // Ordem única do grade: contraste -> balanço de branco -> cor ->
-    // split-tone -> ajustes tonais -> gama/fade -> filtro -> rolloff.
-    // Cada slider age uma vez só e o split-tone é multiplicativo, então tinge
-    // sombras/luzes sem levantar os pretos. O rolloff continua no fim como
-    // limitador de saída, não como correção de cor.
+
+
+
+
+
     blockColor = max(blockColor, vec3(0.0));
     blockColor = ydreamContrast(blockColor, YDREAM_CONTRAST * YDREAM_STYLE_CONTRAST_MULT);
 
@@ -318,8 +318,8 @@ void main() {
     #endif
 
     #if defined THE_END
-        // E10 Eco: pulso de luminancia e grao muito lentos, desligado por
-        // padrao e desativado por reduce motion. Nunca passa de ~0.5 Hz.
+
+
         float echoEnable = float(END_ECHO) * (1.0 - float(ACCESS_REDUCE_MOTION));
         if (echoEnable > 0.0) {
             float echoSlow = (ydSlowNoise(frameTimeCounter * 0.004, 13.0) * 0.7
@@ -372,8 +372,8 @@ void main() {
         gl_FragData[0] = vec4(blockColor, 1.0);
     #else
         #if YDREAM_VOXEL_LIGHT > 0 && SS_DEBUG == 5
-        // Fatia TOP-DOWN CRUA do campo (nível cy=24): grade 96×96, coluna =
-        // cell.x, linha = cell.z. Acesso direto por texel do volume.
+
+
         vec2 dbgSq = min(floor(texcoord * 96.0), 95.0);
         gl_FragData[0] = vec4(vlfSampleLatest((vec3(dbgSq.x, 48.0, dbgSq.y) + vec3(0.5)) / vec3(96.0, 96.0, 96.0)).rgb, 1.0);
         #else

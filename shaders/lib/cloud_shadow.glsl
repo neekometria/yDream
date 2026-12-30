@@ -14,8 +14,8 @@ float cloud_shadow_amount(vec3 worldPos, vec3 lightDir) {
 
     float umbral = cloud_umbral_with_density(cloud_daily_umbral());
 
-    // Same soft column coverage the sky march uses, so the openings on the
-    // ground line up with the openings in the cloud layer.
+
+
     float coverage = cloud_coverage_at(pos, umbral, false);
     #ifdef YDREAM_CLOUD_UPPER
         float upperPlaneY = CLOUD_UPPER_BASE_Y;

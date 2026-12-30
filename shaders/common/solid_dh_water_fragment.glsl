@@ -84,17 +84,17 @@ varying float fogSunScatter;
 #include "/lib/basic_utils.glsl"
 #include "/lib/dither.glsl"
 
-// Antes de water_dh.glsl: water_compose usa estas variaveis/macro na janela de Snell.
+
 #if defined CLOUD_REFLECTION && (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NO_CLOUDY_SKY
     uniform sampler2D ydCloudNoise;
     #define YDREAM_CLOUD_NOISE_TEX ydCloudNoise
     #include "/lib/volumetric_clouds.glsl"
-    // Cores de nuvem do reflexo. O palette e incluido dentro do main: ele tem
-    // atribuicoes, que nao sao validas em escopo global.
+
+
     vec3 cloudColor;
     vec3 darkCloudColor;
     float umbral;
-    // Janela de Snell usa as mesmas nuvens do ceu (water_compose -> get_cloud).
+
     #define YDR_WATER_WINDOW_CLOUDS
 #endif
 
@@ -115,19 +115,19 @@ void main() {
     #endif
 
     float dhSpan = far - dhNearPlane;
-    // Mesma distancia que a agua vanilla usa no gl_FogFragCoord (view-space).
-    // Precisa bater exatamente para o dither complementar nao deixar costura.
-    // Obs.: nao usar `position` aqui porque a agua DH aplica position.y -= 0.125.
+
+
+
     float fogDistance = length(fragposition.xyz);
 
-    // O depthtex0 contem a cena opaca principal (pode ser a frame anterior no
-    // passe DH, mas serve de aproximacao). O check antigo (`linearDepth < 0.9999`)
-    // descartava a agua DH sempre que existia QUALQUER geometria opaca no pixel,
-    // inclusive o leito atras da superficie. No anel de transicao a agua vanilla
-    // ja foi removida pelo dither, entao sobrava um buraco mostrando o LOD do DH.
-    // Com a comparacao correta (cena NA FRENTE da agua) a tolerancia pode ser
-    // pequena: 0.5 bloco deixava a agua DH desenhar por cima de terreno vanilla
-    // fino, e a borda do LOD aparecia "atraves" da agua e do terreno.
+
+
+
+
+
+
+
+
     float d = texture2DLod(depthtex0, vec2(gl_FragCoord.x / viewWidth, gl_FragCoord.y / viewHeight), 0.0).r;
     float linearDepth = ld(d);
     if(linearDepth < 0.9999) {
@@ -139,17 +139,17 @@ void main() {
         }
     }
 
-    // Crossfade complementar ao da agua vanilla (water_blocks_fragment.glsl):
-    // a vanilla desenha quando draw_umbral <= dither, entao a agua DH so pode
-    // desenhar quando draw_umbral > dither. Assim cada pixel e coberto por
-    // exatamente uma das duas superficies (sem double-blend e sem buracos).
+
+
+
+
     if(dhRenderDistance > 0 && dhNearPlane > 0.0 && dhSpan > 1.0) {
         float sup = dhSpan * TRANSITION_DH_SUP;
         float inf = dhSpan * TRANSITION_DH_INF;
         float fadeSpan = max(far - sup - inf - dhNearPlane, 1.0);
         float dhUmbral = (fogDistance - (dhNearPlane + inf)) / fadeSpan;
-        // O dither complementar e da AGUA. Gelo e outros translucidos do LOD
-        // entravam no mesmo descarte e pareciam nao renderizar.
+
+
         bool dhIsWater = blockType < DH_BLOCK_WATER + 0.5 &&
             blockType > DH_BLOCK_WATER - 0.5;
         if(dhUmbral <= dither && dhIsWater) {
@@ -157,14 +157,14 @@ void main() {
             return;
         }
     } else if(fogDistance < dhNearPlane) {
-        // Sem janela de crossfade o near plane do DH ja cuida do corte.
+
         discard;
         return;
     }
 
-    // NÃO descartar back-face aqui: o DH entrega as faces da água com winding
-    // não garantido; descartar !gl_FrontFacing esconde a água DH inteira.
-    // A face vista de baixo continua necessária para a janela de Snell.
+
+
+
 
     #ifdef VANILLA_WATER
     vec3 waterNormalBase = vec3(0.0, 0.0, 1.0);
@@ -176,8 +176,8 @@ void main() {
     vec3 surfaceNormal;
     if(blockType < DH_BLOCK_WATER + 0.5 && blockType > DH_BLOCK_WATER - 0.5) {
         surfaceNormal = get_normals(waterNormalBase, fragposition);
-        // Acima da água a face de trás (winding invertido no DH) espelha a
-        // normal, senão o reflexo sai para o lado errado.
+
+
         if (isEyeInWater == 0 && !gl_FrontFacing) surfaceNormal = -surfaceNormal;
     } else {
         surfaceNormal = get_normals(vec3(0.0, 0.0, 1.0), fragposition);
@@ -208,8 +208,8 @@ void main() {
         }
     #endif
 
-    // Nuvens no reflexo: mesmo campo do ceu, amostrado de forma barata (uma
-    // coluna por camada em vez de um raymarch completo por pixel de agua).
+
+
     #if defined YDREAM_WATER_CLOUD_REFLECT && (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NO_CLOUDY_SKY
         umbral = cloud_daily_umbral();
         #include "/src/cloud_palette.glsl"
@@ -236,7 +236,7 @@ void main() {
     float syntheticNoise = (noise * 0.3) + 0.5;
     blockColor.rgb += vec3(syntheticNoise);
     #elif defined VANILLA_WATER
-    // Mesma amostra do atlas do caminho Vanilla: cor e alfa vêm da textura.
+
     vec4 blockColor = texture2D(tex, texcoord);
     #else
     vec4 blockColor;
@@ -260,7 +260,7 @@ void main() {
         blockColor.rgb *= mix(realLight, vec3(1.0), nightVision * .125) * tintColor.rgb;
 
         blockColor.rgb = water_shader_dh(fragposition, surfaceNormal, blockColor.rgb, skyColorReflect, normalizedReflectWaterVector, fresnel, visibleSky, dither, directLightColor);
-        blockColor.a = 1.0; // Alfa 1: a refracao ja inclui o fundo; alfa da textura vazaria o cenario nao refratado.
+        blockColor.a = 1.0;
     #else
         #if WATER_TEXTURE == 1
         float waterTexture = luma(blockColor.rgb);
@@ -300,9 +300,9 @@ void main() {
         #endif
 
         blockColor.rgb = water_shader_dh(fragposition, surfaceNormal, blockColor.rgb, skyColorReflect, normalizedReflectWaterVector, fresnel, visibleSky, dither, directLightColor);
-        // blockColor é declarado sem inicialização neste ramo: sem alfa
-        // definido o blend do dh_water usa lixo e a água some. O reflexo
-        // inline já embute o fundo, então a superfície é opaca.
+
+
+
         blockColor.a = 1.0;
     #endif
 

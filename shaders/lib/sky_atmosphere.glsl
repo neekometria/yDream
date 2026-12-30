@@ -1,7 +1,7 @@
-// ============================================================================
-// Atmosfera física do céu (Rayleigh + Mie). Funções puras de direção, sem uniforms.
-// Compartilhadas por lib/sky.glsl (céu renderizado).
-// ============================================================================
+
+
+
+
 #ifndef YDREAM_SKY_ATMOSPHERE_INCLUDED
 #define YDREAM_SKY_ATMOSPHERE_INCLUDED
 

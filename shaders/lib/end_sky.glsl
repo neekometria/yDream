@@ -1,20 +1,20 @@
-// End sky: one self-contained atmosphere for the dimension.
-// The vanilla End sky quads are discarded in gbuffers_skybasic/skytextured,
-// so this is the only sky drawn. All motion is slow (<< 3 Hz) and anchored to
-// world directions. Tiers: 0-1 keep the gradient and a sparse star field;
-// 2 adds the nebula; 3+ the full nebula/filaments; 4/5 extra samples.
+
+
+
+
+
 #ifndef YD_END_SKY
 #define YD_END_SKY
 
-// Local 2-octave noise: end_sky is also included by terrain/fog TUs that do
-// not pull in lib/sky.glsl (where fbm3 lives).
+
+
 float ydEndFbm(vec3 point) {
     return ydNoise3(point) * 0.65 + ydNoise3(point * 2.03 + 7.1) * 0.35;
 }
 
-// Three-stop gradient: deep indigo zenith, blue-violet mid sky, cold horizon.
-// Below the horizon the same horizon colour sinks into the abyss colour, so
-// there is no hard seam when looking down from an island.
+
+
+
 vec3 endSkyGradient(vec3 worldDir) {
     float up = clamp(worldDir.y, -1.0, 1.0);
     float above = max(up, 0.0);
@@ -26,8 +26,8 @@ vec3 endSkyGradient(vec3 worldDir) {
 
     vec3 sky = mix(lower, upper, step(0.0, up));
 
-    // Soft shore of light on both sides of the horizon, plus a far, dim
-    // underglow that keeps the void from reading as a flat black plane.
+
+
     float horizonGlow = exp(-abs(up) * 8.5);
     float underGlow = exp(-below * 2.6) * (1.0 - step(0.0, up));
     sky += END_SKY_GLOW * ((horizonGlow + underGlow * 0.18) * 0.11 * END_HORIZON_GLOW);
@@ -35,17 +35,17 @@ vec3 endSkyGradient(vec3 worldDir) {
     return sky * END_SKY_DEPTH;
 }
 
-// Contrato de paridade (M5): o ceu do End nasce aqui. O tint de altitude e o
-// colapso abissal ficam em ydSkyFogColorAt, compartilhados com a nevoa.
+
+
 vec3 ydSkyBase(vec3 worldDir) {
     return endSkyGradient(worldDir);
 }
 
-// Distant nebula: a tilted river of gas across the sky with warped filaments,
-// dark dust lanes and two nested colour layers. Quality >=2 builds it from six
-// noise lookups (Medium keeps the base and stars only at tier 0-1); it fades to
-// zero before the horizon so it never fights the fog contract. No ray marching,
-// no extra buffers.
+
+
+
+
+
 vec3 endNebulaLayer(vec3 worldDir, float pixelAngle, float time, float domain) {
     #if END_NEBULA == 1 && YDREAM_QUALITY >= 2
         float above = worldDir.y;
@@ -55,13 +55,13 @@ vec3 endNebulaLayer(vec3 worldDir, float pixelAngle, float time, float domain) {
 
         float shore = smoothstep(0.015, 0.30, above);
 
-        // A tilted great circle, so the river crosses the sky in depth.
+
         vec3 axis = normalize(vec3(0.38, 0.74, 0.55));
         float band = 1.0 - smoothstep(0.04, 0.42, abs(dot(worldDir, axis)));
         band *= band;
 
-        // Slow drift; the domain warp makes edges curl into currents instead
-        // of round clouds. One noise per axis, reused for both colour layers.
+
+
         vec3 drift = vec3(time * 0.0018, time * 0.0007, -time * 0.0012);
         vec3 q = worldDir * 3.1 + drift * 0.5;
         #if YDREAM_QUALITY >= 3
@@ -78,12 +78,12 @@ vec3 endNebulaLayer(vec3 worldDir, float pixelAngle, float time, float domain) {
         float body = ydNoise3(q * 1.85 + 11.4);
         float field = cloud * 0.62 + body * 0.38;
 
-        // Filaments are the bright folds where the field changes sharply.
+
         float fold = 1.0 - abs(body * 2.0 - 1.0);
         float filament = pow(clamp(fold, 0.0, 1.0), 3.5);
         float density = smoothstep(0.40, 0.78, field) * band;
 
-        // Dark lane carved through the brightest part, like dust in front of gas.
+
         float lane = smoothstep(0.42, 0.68, body) * smoothstep(0.50, 0.82, cloud);
         density *= 1.0 - lane * 0.62;
 
@@ -92,15 +92,15 @@ vec3 endNebulaLayer(vec3 worldDir, float pixelAngle, float time, float domain) {
         color = mix(color, END_NEBULA_HIGH, near * 0.72);
         color += END_NEBULA_HIGH * (filament * 0.20 * band);
 
-        // A second, much fainter shroud opposite the river gives depth without
-        // filling the sky. It costs one noise sample and is High+ only.
+
+
         float farHaze = 0.0;
         #if YDREAM_QUALITY >= 3
             float farBand = 1.0 - smoothstep(0.0, 0.62, abs(dot(worldDir, -axis)));
             farHaze = smoothstep(0.48, 0.80, ydNoise3(q * 0.62 - 5.3)) * farBand * farBand;
         #endif
 
-        // Pixel-footprint fade keeps the far filaments from shimmering under TAA.
+
         float aa = clamp(pixelAngle * 140.0, 0.0, 1.0);
         float strength = END_NEBULA_STRENGTH * (0.82 + 0.18 * domain) * (1.0 - aa * 0.35);
         return (color * (density + filament * near * 0.35) * 0.20
@@ -110,10 +110,10 @@ vec3 endNebulaLayer(vec3 worldDir, float pixelAngle, float time, float domain) {
     #endif
 }
 
-// Field of distant stars: two cube-like 3D grids (faint dust and rare bright
-// stars), each cell holding at most one point source. Each star gets its own
-// magnitude and temperature; the river band raises the density. Stars stay
-// tiny, and the pixel-angle floor keeps them stable at any FOV.
+
+
+
+
 vec3 endStarLayer(vec3 worldDir, float pixelAngle, float time) {
     #if END_STARS == 1
         float above = worldDir.y;
@@ -128,7 +128,7 @@ vec3 endStarLayer(vec3 worldDir, float pixelAngle, float time) {
         float density = END_STAR_DENSITY;
         float brightness = END_STAR_BRIGHTNESS;
 
-        // Faint field: many tiny stars.
+
         float fineScale = 122.0 / mix(0.75, 1.35, clamp(density, 0.0, 1.5));
         vec3 fineCoord = worldDir * fineScale;
         vec3 fineCell = floor(fineCoord);
@@ -140,7 +140,7 @@ vec3 endStarLayer(vec3 worldDir, float pixelAngle, float time) {
         float fineMag = pow(ydHash13(fineCell + 19.1), 3.0);
         vec3 fineColor = mix(vec3(0.70, 0.82, 1.0), vec3(0.95, 0.95, 1.0), ydHash13(fineCell + 23.4));
 
-        // Rare bright stars: larger soft core with a faint halo.
+
         float heroScale = 21.0;
         vec3 heroCoord = worldDir * heroScale;
         vec3 heroCell = floor(heroCoord);
@@ -155,7 +155,7 @@ vec3 endStarLayer(vec3 worldDir, float pixelAngle, float time) {
         float heroMag = 0.45 + 0.55 * ydHash13(heroCell + 37.0);
         vec3 heroColor = mix(vec3(0.62, 0.84, 1.0), vec3(1.0, 0.88, 0.72), step(0.72, ydHash13(heroCell + 41.0)));
 
-        // Very slow scintillation, disabled by reduce motion. Never a fast blink.
+
         float twinkle = 1.0;
         #if END_STAR_TWINKLE == 1
             twinkle = 1.0 + (ydSlowNoise(time * 0.11 + fineSeed * 19.0, 5.1) - 0.5) * 0.18 * (1.0 - float(ACCESS_REDUCE_MOTION));
@@ -169,8 +169,8 @@ vec3 endStarLayer(vec3 worldDir, float pixelAngle, float time) {
     #endif
 }
 
-// E3 magnetic veils: vertical curtains, denser near the eye's magnetic poles.
-// Uses the shared directional noise; not the Overworld aurora geometry.
+
+
 vec3 endVeilLayer(vec3 worldDir, float pixelAngle, float time, float domain) {
     #if END_AURORA == 1 && YDREAM_QUALITY >= 2
         float up = worldDir.y;
@@ -205,8 +205,8 @@ vec3 endVeilLayer(vec3 worldDir, float pixelAngle, float time, float domain) {
     #endif
 }
 
-// E4 rifts: sparse thin cellular contours with a subtle chromatic fringe.
-// Slow pulse only; fades near the horizon and never crosses the eye.
+
+
 vec3 endRiftLayer(vec3 worldDir, float pixelAngle, float time, float domain) {
     #if END_RIFTS == 1 && YDREAM_QUALITY >= 3
         float horizonFade = smoothstep(0.06, 0.34, worldDir.y);
@@ -219,7 +219,7 @@ vec3 endRiftLayer(vec3 worldDir, float pixelAngle, float time, float domain) {
         float mask = smoothstep(0.44, 0.72, ydEndFbm(q * 0.43 + 9.0));
         float width = 0.010 + clamp(pixelAngle * 2.2, 0.0, 0.025);
         float lineCore = 1.0 - smoothstep(0.0, width, abs(field - 0.5));
-        // Channel offsets in field space read as a thin chromatic fringe without extra samples.
+
         float fringeR = 1.0 - smoothstep(0.0, width, abs(field - 0.468));
         float fringeB = 1.0 - smoothstep(0.0, width, abs(field - 0.532));
         vec3 fringe = vec3(fringeR, lineCore, fringeB);
@@ -237,7 +237,7 @@ vec3 endRiftLayer(vec3 worldDir, float pixelAngle, float time, float domain) {
     #endif
 }
 
-// E5 memory dust: faint point motes, lit by the Eye and denser inside its domain.
+
 vec3 endDustLayer(vec3 worldDir, float pixelAngle, float time, float domain) {
     #if END_STAR_SILT == 1 && YDREAM_QUALITY >= 3
         float horizonFade = smoothstep(-0.02, 0.16, worldDir.y);

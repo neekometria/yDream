@@ -50,8 +50,8 @@ void main() {
 
     #include "/src/position_vertex.glsl"
 
-    // Vanilla cloud vertices are emitted relative to the camera around Y=192.
-    // Keep the clouds fixed in world space at the per-dimension cloud height.
+
+
     vec4 cloudRelativePosition = gbufferModelViewInverse * viewPosition;
     cloudRelativePosition.y += CLOUD_PLANE_CENTER - 192.0;
     gl_Position = gl_ModelViewProjectionMatrix * cloudRelativePosition;

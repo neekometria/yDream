@@ -1,19 +1,19 @@
-// Water surface motion derived ONLY from the pack's own noise texture.
-//
-// An earlier experiment sampled the vanilla animated strips (water_still /
-// water_flow) as low-frequency height fields. That path is impossible on this
-// Iris build: bindings with arbitrary sampler names are not applied (empirical:
-// cloudNoise never bound while gaux2 works), so those samplers returned
-// whatever texture was left on the unit -- garbage that flickered in several
-// colours and produced blocky patches that swam with the camera. The classic
-// noisetex octaves give the same look with a sampler that is always bound
-// (texture.noise reaches every program, including the DH ones).
+
+
+
+
+
+
+
+
+
+
 #ifndef YDREAM_WATER_MOTION_INCLUDED
 #define YDREAM_WATER_MOTION_INCLUDED
 
-// pos is (x, z, y): .xy is the horizontal plane, .z the height. The classic
-// "- pos.z * 0.2" offsets the pattern with altitude so vertical faces do not
-// smear the surface waves.
+
+
+
 vec3 ydr_water_texture_normal(vec3 pos, vec2 flowDirection, float flowAmount, float visibleSky) {
     float speed = frameTimeCounter * .025;
     vec2 basePos = pos.xy - pos.z * 0.2;

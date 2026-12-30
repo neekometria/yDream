@@ -68,7 +68,7 @@ void main() {
     #include "/src/basiccoords_vertex_dh.glsl"
     #include "/src/position_vertex_dh.glsl"
     
-    // ADICIONE ESTAS LINHAS AQUI: Calcula o vertexRain para a água do DH
+
     float dhWorldY = (gbufferModelViewInverse * gl_ModelViewMatrix * gl_Vertex).y + cameraPosition.y;
     float vertexRain = getTerrainRain(dhWorldY);
 
@@ -77,8 +77,8 @@ void main() {
     #include "/src/light_vertex_dh.glsl"
     #include "/src/fog_vertex_dh.glsl"
 
-    // Mesma posicao pos-shift usada no gl_Position (position.y -= 0.125),
-    // para nao desalinhar surfaceDepth/SSR em 0.125 bloco.
+
+
     fragposition = (gbufferModelView * position).xyz;
 
     binormal = normalize(gbufferModelView[2].xyz);
@@ -87,7 +87,7 @@ void main() {
 
     upVector = normalize(gbufferModelView[1].xyz);
 
-    // Sempre define: no ramo "nao agua" o varying ficava indefinido e o
-    // fragment shader decidia por lixo.
+
+
     blockType = (dhMaterialId == DH_BLOCK_WATER) ? float(DH_BLOCK_WATER) : 0.0;
 }

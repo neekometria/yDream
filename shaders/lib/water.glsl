@@ -1,13 +1,13 @@
 #include "/lib/water_body.glsl"
 
-// Parent water TU already declares gbufferProjection[Inverse], depthtex1,
-// gaux1 and worldTime; repeating them here is a GLSL duplicate declaration.
+
+
 #if YDREAM_WATER_SSR_STEPS > 0
     #include "/lib/water_ssr.glsl"
 #endif
 
-// Declarado ANTES dos includes: water_compose referencia o uniform dentro
-// de funcao, e GLSL exige declaracao anterior ao uso em ordem de texto.
+
+
 uniform mat4 gbufferModelViewInverse;
 
 #include "/lib/water_motion.glsl"
@@ -29,9 +29,9 @@ vec3 bedWorldPosition(vec2 sampleUV, float depthValue) {
 float bed_height_gradient(vec2 uv, float radiusPixels, float surfaceDepth, out vec2 gradient) {
     gradient = vec2(0.0);
     vec2 stepUV = vec2(pixelSizeX, pixelSizeY) * radiusPixels;
-    // depthtex1 (apenas opacos): o leito é sempre geometria sólida. Amostrar
-    // depthtex0 aqui pegava a própria água já desenhada no passe translúcido e
-    // produzia padrões em blocos que se deslocavam com a câmera.
+
+
+
     float depthW = texture2D(depthtex1, uv - vec2(stepUV.x, 0.0)).r;
     float depthE = texture2D(depthtex1, uv + vec2(stepUV.x, 0.0)).r;
     float depthS = texture2D(depthtex1, uv - vec2(0.0, stepUV.y)).r;
@@ -128,8 +128,8 @@ float scene_depth_sky(vec2 uv) {
             float astroFade = smoothstep(-0.02, 0.10, astroElevation);
             float lowAstro = 1.0 - smoothstep(0.05, 0.40, astroElevation);
 
-            // A textura animada não faz anti-aliasing: ela só modula o brilho e
-            // cria cintilação temporal. Use uma lobe mais larga e energia limitada.
+
+
             float core = pow(alignment, 16.0);
             float body = pow(alignment, 4.0);
             float glint = core * 0.035 + body * 0.012;
@@ -183,11 +183,11 @@ vec3 water_shader(
     float dither,
     vec3 lightColor
 ) {
-    // ATENÇÃO: no gbuffers, `texcoord` é a UV do atlas do bloco, NÃO a UV da
-    // tela. Todo sample de depth/scene aqui tem que vir de gl_FragCoord; usar
-    // texcoord fazia cada bloco de água ler uma posição de tela fixa
-    // pseudoaleatória (a do tile no atlas) — xadrez por bloco e validação de
-    // refração no lugar errado.
+
+
+
+
+
     vec2 screenUV = gl_FragCoord.xy * vec2(pixelSizeX, pixelSizeY);
     float surfaceDepth = ydr_water_surface_distance(fragpos);
     float bedDepth = 1e8;
@@ -214,9 +214,9 @@ vec3 water_shader(
     float destinationDepth = baseDepth;
     if (offset.x != 0.0 || offset.y != 0.0) {
         destinationDepth = texture2D(depthtex1, refractUV).r;
-        // Refraction may only sample opaque geometry behind the water. If the
-        // displaced UV crosses an edge or lands on sky/nearer geometry, use the
-        // undisplaced opaque sample instead of importing unrelated scene pixels.
+
+
+
         if (destinationDepth >= 0.999999 || destinationDepth < baseDepth - 0.00005) {
             refractUV = screenUV;
             destinationDepth = baseDepth;
@@ -228,7 +228,7 @@ vec3 water_shader(
         if (destDHDepth <= 0.000001) destDHDepth = texture2D(dhDepthTex0, refractUV).r;
     #endif
     vec3 bedColor = texture2D(gaux1, refractUV).rgb;
-    // Nevoa fisica sobre o fundo visto atraves da agua (inclui o LOD do DH).
+
     bedColor = ydr_bed_underwater_fog(bedColor, surfaceDepth, refractUV,
         destinationDepth, destDHDepth, visibleSky, lightColor);
     vec3 result = ydr_water_compose(fragpos, normal, color, sky_reflect, bedColor,
@@ -267,8 +267,8 @@ vec4 cristal_shader(
             vec3 target = fragpos + normalReflect * 76.0;
         #endif
         vec3 screen = camera_to_screen(target);
-        // Alvo atras da camera (w <= 0) inverte e estoura o UV: o reflexo do
-        // gelo virava um estilhacado radial. Sem alvo valido, usa o ceu.
+
+
         float projected = step(0.0001, (gbufferProjection * vec4(target, 1.0)).w);
         float onScreen = step(0.001, screen.x) * step(screen.x, 0.999) *
             step(0.001, screen.y) * step(screen.y, 0.999);

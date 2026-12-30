@@ -1,5 +1,5 @@
-// Small bounded view-space SSR used only for above-water reflections.
-// Caller supplies opaque scene color/depth, avoiding water feedback.
+
+
 #ifndef YDREAM_WATER_SSR_INCLUDED
 #define YDREAM_WATER_SSR_INCLUDED
 
@@ -17,13 +17,13 @@ vec3 ydr_water_project_view(vec3 viewPos) {
     return vec3(clip.xy / w * 0.5 + 0.5, clip.w);
 }
 
-// z de cena (view space, negativo) no UV: opaco do vanilla ou, quando ali so
-// tem ceu, o LOD do DH. Sem o DH o raymarch da agua do LOD nunca acha alvo,
-// porque depthtex1 e ceu em toda a faixa do LOD. -1e8 = nenhuma geometria.
+
+
+
 float ydr_water_ssr_scene_z(vec2 uv) {
     float d = texture2D(depthtex1, uv).r;
-    // O opaco do vanilla esta sempre a frente do LOD (o LOD so preenche onde
-    // nao existe chunk), entao so consulta o DH quando o pixel e ceu no vanilla.
+
+
     if (d < 0.999999) return ydr_water_reconstruct_view(uv, d).z;
 
     #ifdef DISTANT_HORIZONS
@@ -51,9 +51,9 @@ vec4 ydr_water_ssr(vec2 uv, vec3 viewPos, vec3 viewNormal, vec3 skyFallback) {
     float hitT = 0.0;
     float hitSceneZ = -1e8;
     float prevT = 0.0;
-    // Positive delta = ray stays in front of the scene. Crossing to <= 0 is
-    // the actual surface intersection; the old abs(delta) tolerance accepted
-    // points already well behind geometry, which duplicated edges (ghosting).
+
+
+
     float prevDelta = 1e8;
     bool found = false;
 
@@ -77,7 +77,7 @@ vec4 ydr_water_ssr(vec2 uv, vec3 viewPos, vec3 viewNormal, vec3 skyFallback) {
             hitT = t;
             hitSceneZ = sceneZ;
 
-            // Refino binário entre o passo anterior (na frente) e este (atrás).
+
             float lo = prevT;
             float hi = t;
             for (int j = 0; j < 4; ++j) {

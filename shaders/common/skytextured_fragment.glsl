@@ -16,7 +16,7 @@ varying float sky_luma_correction;
 
 void main() {
     #if defined THE_END || defined NETHER
-        // The prepared sky is the only sky here. Vanilla quads would overwrite it.
+
         discard;
     #endif
     #if defined THE_END

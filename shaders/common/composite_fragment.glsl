@@ -10,7 +10,7 @@ const bool colortex1MipmapEnabled = true;
 #endif
 
 uniform sampler2D colortex1;
-// Ainda usado por lib/volumetric_light.glsl no modo GODRAYS=1.
+
 uniform sampler2D depthtex1;
 uniform float far;
 uniform float near;
@@ -80,20 +80,20 @@ varying vec3 directLightColor;
     varying mat4 modeli_times_projectioni;
 #endif
 
-// Sempre declarado: os macros getAltitudeRain()/getTerrainRain() usam
-// cameraPosition também fora de UNDERWATER_FX (ex.: composite raiz com
-// UNKNOWN_DIM). Sem isto o shader falha com "undefined variable".
+
+
+
 uniform vec3 cameraPosition;
 
 #include "/lib/basic_utils.glsl"
 #include "/lib/depth.glsl"
 
-// ——— Dependências do overhaul subaquático (yDream v0.6)
-// Declarações condicionais: este TU já declara sunPosition/dayNightMix em
-// outros guards (VOL_LIGHT, YDREAM_CLOUD_PASS); aqui só declaramos o que
-// falta, caso a caso, para não duplicar.
+
+
+
+
 #if defined UNDERWATER_FX && VOL_LIGHT != 1
-    // moonPosition nunca é declarado fora do ramo VOL_LIGHT == 1.
+
     uniform vec3 moonPosition;
     #if !defined YDREAM_CLOUD_PASS
         uniform vec3 sunPosition;
@@ -103,8 +103,8 @@ uniform vec3 cameraPosition;
     #endif
 #endif
 #if defined UNDERWATER_FX
-    // Embers (Nether) e VOL_LIGHT são os únicos outros usuários destes
-    // uniforms; UNDERWATER_FX exclui o Nether, sobra só o VOL_LIGHT.
+
+
     uniform sampler2D noisetex;
     uniform float aspectRatioInverse;
     #if VOL_LIGHT != 1 && VOL_LIGHT != 2
@@ -112,7 +112,7 @@ uniform vec3 cameraPosition;
     #endif
 #endif
 #if defined UNDERWATER_FX && YDREAM_VOXEL_LIGHT > 0
-    // Mesmo padrão do final_fragment: TU declara antes do include.
+
     uniform int frameCounter;
     uniform vec3 ydCameraPosition;
     #include "/lib/voxel_field.glsl"
@@ -129,20 +129,20 @@ uniform vec3 cameraPosition;
 
 #if defined DISTANT_HORIZONS && DH_OCCLUDE_SUN_EFFECTS == 1
     float dh_sun_clear_tap(vec2 uv) {
-        // dhDepthTex0: no composite deste Iris dhDepthTex1 pode chegar 0.0 sem binding.
+
         float d = texture2DLod(dhDepthTex0, uv, 0.0).r;
         return (d > 0.000001 && d < 0.999999) ? 0.0 : 1.0;
     }
 
     float dh_sun_clear(vec2 uv) {
-        // Submerso o LOD é véu puro (transmitância nula). Deixá-lo abrir buraco
-        // nos godrays desenhava a silhueta do DH como região sem luz.
+
+
         if (isEyeInWater == 1) return 1.0;
         vec2 c = clamp(uv, vec2(0.001), vec2(0.999));
-        // Geometria vanilla na frente: o LOD atras dela nao oculta nada (ela
-        // mesma oculta, pelo shadow map e pelo depth). Sem isto a silhueta do
-        // DH virava um recorte escuro no godray/brilho sobre a superficie
-        // vanilla - o "plano do DH" aparecendo atras do terreno.
+
+
+
+
         if (texture2DLod(depthtex1, c, 0.0).r < 0.999999) return 1.0;
         float clear = dh_sun_clear_tap(c);
         clear += dh_sun_clear_tap(clamp(c + vec2(0.012, 0.0), 0.0, 1.0));
@@ -180,8 +180,8 @@ uniform vec3 cameraPosition;
 #endif
 
 #if defined YDREAM_CLOUD_PASS
-    // Nuvens compostas aqui, DEPOIS da água (gbuffers_water e dh_water rodam
-    // após o deferred, e apagavam as nuvens compostas no deferred).
+
+
     varying float umbral;
     varying vec3 cloudColor;
     varying vec3 darkCloudColor;
@@ -202,12 +202,12 @@ uniform vec3 cameraPosition;
 #endif
 
 float ydr_water_scene_distance(vec2 uv) {
-    // depthtex0 inclui os translúcidos; depthtex1 não. Entidades jogador são
-    // renderizadas no estágio translúcido (skin usa RenderType translúcido),
-    // então só existem em depthtex0. Medindo com depthtex1 o jogador recebia a
-    // distância do que está ATRÁS dele (ou céu) e virava névoa pura — quanto
-    // mais fundo, mais invisível. Para a superfície d'água as duas dão o mesmo
-    // caminho submerso, então a janela de Snell não muda.
+
+
+
+
+
+
     float depth = texture2DLod(depthtex0, uv, 0.0).r;
     if (depth >= 0.999999) return 1e9;
     return max(gbufferProjection[3][2] /
@@ -216,10 +216,10 @@ float ydr_water_scene_distance(vec2 uv) {
 
 float ydr_water_dh_scene_distance(vec2 uv) {
     #ifdef DISTANT_HORIZONS
-        // Usa dhDepthTex0: neste Iris, dhDepthTex1 no composite pode chegar
-        // sem binding (zero), mas dhDepthTex0 funciona para o terreno DH.
+
+
         float dhDepth = texture2DLod(dhDepthTex0, uv, 0.0).r;
-        // Depth zero sem binding e depth um de céu não representam geometria.
+
         if (dhDepth > 0.000001 && dhDepth < 0.999999) {
             float distance = 2.0 * dhNearPlane * dhFarPlane /
                 (dhFarPlane + dhNearPlane - (2.0 * dhDepth - 1.0) *
@@ -230,17 +230,17 @@ float ydr_water_dh_scene_distance(vec2 uv) {
     return 1e9;
 }
 
-// Retorna a superfície opaca mais próxima entre terreno normal e DH.
+
 float ydr_underwater_opaque_distance(vec2 uv) {
     return min(ydr_water_scene_distance(uv), ydr_water_dh_scene_distance(uv));
 }
 
-// B-01: banda de transição da linha d'água. Enquanto a superfície está
-// visível acima do olho (translúcida: depthtex0 < depthtex1), a distância
-// vertical até ela mede o quão submerso o olho está; o meio usa isso para
-// entrar/sair suave em vez de trocar em um frame.
-// shortcut: 3 taps acima do centro; olhar reto para baixo (superfície fora
-// da tela) mantém o meio cheio — trocar por redução em downsample se incomodar.
+
+
+
+
+
+
 float ydr_waterline_band(vec2 uv) {
     float above = 1e9;
     for (int i = 1; i <= 3; i++) {
@@ -261,8 +261,8 @@ void main() {
     float cloudDistance = 0.0;
     vec2 sceneUV = texcoord;
     #if defined NETHER
-        // N2 Miragem Termica: desloca somente a cena opaca perto de lava,
-        // nunca ceu/UI. Reduce motion desliga; amplitude default e baixa.
+
+
         if (NETHER_HEAT_SHIMMER == 1 && YDREAM_QUALITY >= 2 && ACCESS_REDUCE_MOTION == 0) {
             float shimmerDepth = texture2DLod(depthtex0, texcoord, 0.0).r;
             if (shimmerDepth < 0.9999) {
@@ -301,8 +301,8 @@ void main() {
         vec4 farPlaneClipPos = gbufferModelViewInverse * gbufferProjectionInverse * vec4(sampleNdc, 1.0, 1.0);
         vec3 cloudEyeDirection = normalize(farPlaneClipPos.xyz);
 
-        // Distancia ate a superficie visivel (céu = ilimitada), igual ao
-        // bloqueio que o deferred fazia: terreno DH na frente corta a nuvem.
+
+
         float sceneDist = 1e9;
         float sceneDepthRaw = texture2DLod(depthtex0, texcoord, 0.0).r;
         if (sceneDepthRaw < 0.9999) {
@@ -328,10 +328,10 @@ void main() {
         #endif
 
         #ifndef THE_END
-            // A luz direta troca de sol para lua na transicao do crepusculo.
-            // O signo antigo (step em dayNightMix) invertia a direcao de uma
-            // vez e o normalize passava por zero; agora a direcao roda pelo
-            // zênite no meio da transicao, sem salto nem ruido por pixel.
+
+
+
+
             vec3 cloudSunDir = normalize((gbufferModelViewInverse * vec4(sunPosition, 0.0)).xyz);
             float cloudTwilightPhase = clamp(dayNightMix, 0.0, 1.0);
             vec3 cloudLightRaw = cloudSunDir * (cloudTwilightPhase * 2.0 - 1.0)
@@ -370,9 +370,9 @@ void main() {
     if(isEyeInWater == 1) {
         vec3 uwMediumBase = blockColor.rgb;
         float uwWaterline = ydr_waterline_band(texcoord);
-        // Escurecimento realista: quanto mais fundo (e mais longo o caminho
-        // de vista dentro da agua), menos luz sobra. 0.045~0.05 por bloco e
-        // da ordem do coeficiente de absorcao da luz solar na agua real.
+
+
+
         float uwVertDepth = max(62.0 - cameraPosition.y, 0.0);
 
         #ifdef UNDERWATER_FX
@@ -380,8 +380,8 @@ void main() {
             bool uwTargetValid = measuredDistance < 1e8;
             float uwDistance = uwTargetValid ? measuredDistance : far;
 
-            // A profundidade DH não deve ser limitada ao far do terreno normal:
-            // isso encurtava o raio e fazia a fog desaparecer no LOD distante.
+
+
             vec2 uwNdc0 = texcoord * 2.0 - 1.0;
             vec3 uwFarView0 = (gbufferProjectionInverse * vec4(uwNdc0, 1.0, 1.0)).xyz;
             vec3 uwViewRay = normalize(uwFarView0);
@@ -389,11 +389,11 @@ void main() {
             float uwRayDistance = ydr_water_view_to_ray_distance(uwDistance, uwViewRay);
             vec3 uwWorld = cameraPosition + uwDir * uwRayDistance;
 
-            // Alvo de geometria acima da linha d'agua continua sendo visto
-            // ATRAVES da coluna d'agua: cortar o caminho na superficie deixava
-            // o LOD do DH (e a terra fora d'agua) quase sem fog d'agua, visivel
-            // como silhueta crua. Só o ceu (sem alvo) termina na superficie,
-            // preservando a janela de Snell e os godrays.
+
+
+
+
+
             float uwWaterPath = uwTargetValid ? uwRayDistance :
                 ydr_water_submerged_path(uwRayDistance, uwDir, cameraPosition.y, 62.0);
 
@@ -410,9 +410,9 @@ void main() {
             vec3 uwRadiance = vec3(0.0);
             #if YDREAM_VOXEL_LIGHT > 0 && YDREAM_QUALITY >= 2
             if (uwTargetValid && uwWorld.y <= 62.5) {
-                // Amostra pelo lado do AR da superfície: o filtro trilinear do
-                // campo mistura as células de dentro da parede e fazia a luz
-                // vazar para fora nas quinas/arestas.
+
+
+
                 vec3 uwGlowWorld = uwWorld - uwDir * 0.6;
                 vec3 uwVoxelPos = vlfVoxelPosition(uwGlowWorld - cameraPosition);
                 if (all(greaterThanEqual(uwVoxelPos, vec3(0.0))) &&
@@ -422,9 +422,9 @@ void main() {
             }
             #endif
 
-            // ——— A transição rasa/profunda depende da profundidade da câmera:
-            // abaixo de UNDERWATER_DEEP_THRESHOLD aplica-se o escurecimento extra.
-            // A luz voxel local protege os pontos iluminados desse escurecimento.
+
+
+
             float uwDeepExtra = exp(-max(uwVertDepth - UNDERWATER_DEEP_THRESHOLD, 0.0) * 0.11 * UNDERWATER_DARKNESS);
             float uwLocalLight = 0.0;
             #if YDREAM_VOXEL_LIGHT > 0 && YDREAM_QUALITY >= 2
@@ -434,13 +434,13 @@ void main() {
 
             #if defined YDREAM_UW_CAUSTICS || YDREAM_VOXEL_LIGHT > 0
             if (uwTargetValid) {
-                // Só efeitos sobre alvos de fato submersos: caustics e glow de
-                // luz colorida não existem no trecho aéreo do raio.
+
+
                 if (uwWorld.y <= 62.5) {
 
                 #if defined YDREAM_UW_CAUSTICS
-                // Caustics em alvo vanilla só em geometria opaca (evita projeta-las
-                // na propria superficie da agua vista de baixo). Alvo DH segue valendo.
+
+
                 bool uwCausticOpaque = false;
                 #ifdef DISTANT_HORIZONS
                     uwCausticOpaque = ydr_water_dh_scene_distance(texcoord) < ydr_water_scene_distance(texcoord);
@@ -451,9 +451,9 @@ void main() {
                     uwCausticOpaque = uwCausticD1 < 0.999999 && uwCausticD0 >= uwCausticD1 - 1e-5;
                 }
                 if (uwCausticOpaque) {
-                // Caustics são luz refletida NO alvo: precisam atravessar a
-                // mesma coluna que a fog. Somadas depois do véu (como antes)
-                // revelavam o leito/LOD distante — só aparecia "aonde tem luz".
+
+
+
                 vec2 causticUV = uwWorld.xz * 0.42;
                 float causticT = frameTimeCounter * 0.55;
                 float causticA = texture2D(noisetex, causticUV + vec2(causticT * 0.16, causticT * 0.11)).g;
@@ -464,9 +464,9 @@ void main() {
                     mix(moonPosition, sunPosition, step(0.5, dayNightMix)));
                 float causticSun = smoothstep(-0.05, 0.20, dot(uwAstro, vec3(0.0, 1.0, 0.0)))
                     * (1.0 - rainStrength)
-                    // Cavernas não recebem luz solar: brilho do céu no olho.
+
                     * clamp(eyeBrightSmoothFloat.x * 0.004166666666666667, 0.0, 1.0);
-                // Caustics morrem com a profundidade (a luz não chega lá).
+
                 float causticDepthFade = exp(-uwVertDepth * 0.07);
                 blockColor.rgb += directLightColor * (causticPattern * causticSun *
                     causticDepthFade * WATER_CAUSTICS * 0.55) * uwTransEff;
@@ -474,28 +474,28 @@ void main() {
                 #endif
 
                 #if YDREAM_VOXEL_LIGHT > 0 && YDREAM_QUALITY >= 2
-                // ——— Luz colorida (voxel) perfurando o véu ———
-                // A fog escurece tudo por igual; aqui a radiancia do campo
-                // voxel é re-adicionada com atenuação muito mais suave, para
-                // tochas/lanternas/glowstone continuarem visíveis (e
-                // coloridas) no meio do abismo escuro.
+
+
+
+
+
                 float uwPeak = clamp(vlfPeak(uwRadiance), 0.0, 1.0);
                 if (uwPeak > 0.003) {
-                        // Iluminação local não pode depender só de (1 - trans):
-                        // perto da fonte a fog remove pouca energia e o glow
-                        // desaparecia justamente onde a luz deveria ser mais forte.
-                        // Mantém uma parcela local e aumenta suavemente com a
-                        // distância submersa, sem recolorir o fundo inteiro.
+
+
+
+
+
                         float uwFogLuma = dot(uwTrans, vec3(0.2126, 0.7152, 0.0722));
                         float uwScatter = mix(0.24, 0.58, 1.0 - uwFogLuma);
                         vec3 uwGlow = uwRadiance * COLORED_LIGHT_STRENGTH * uwScatter;
-                        // A luz do emissor chega atenuada pela mesma coluna que a
-                        // fog. Sem isso o glow era somado cru e o vazamento do
-                        // campo voxel (que sobra nas silhuetas) aparecia como
-                        // fios de luz nas paredes vistas de longe.
+
+
+
+
                         uwGlow *= uwTransEff;
-                        // Teto escalar (preserva o matiz): a contribuição local
-                        // clareia o material sem estourar os três canais em branco.
+
+
                         float uwGlowPeak = max(max(uwGlow.r, uwGlow.g), uwGlow.b);
                         blockColor.rgb += uwGlow * min(1.0, 0.42 / max(uwGlowPeak, 0.0001));
                     }
@@ -505,9 +505,9 @@ void main() {
             #endif
 
             #if defined YDREAM_UW_SNOW
-            // ——— "Neve marinha": partículas suspensas à deriva ———
-            // Dão volume à coluna d'água e vendem a distância mesmo sem
-            // geometria por perto (a fog sozinha fica chapada).
+
+
+
             {
                 vec2 snowUV = vec2(texcoord.x * aspectRatioInverse, texcoord.y);
                 float snowT = frameTimeCounter;
@@ -516,7 +516,7 @@ void main() {
                 float snowA = texture2D(noisetex, snowDriftA).r;
                 float snowB = texture2D(noisetex, snowDriftB).g;
                 float snowDots = smoothstep(0.955, 0.985, snowA) + smoothstep(0.968, 0.992, snowB);
-                // Partículas longe somem no véu; perto brilham mais.
+
                 float snowFade = exp(-uwDistance * 0.012) * (0.30 + 0.70 * (1.0 - uwDeepExtra * 0.45));
                 vec3 snowTint = mix(underwaterFogColor(directLightColor,
                     eyeBrightSmoothFloat.y * 0.004166666666666667), vec3(0.72, 0.86, 1.0), 0.45);
@@ -533,23 +533,23 @@ void main() {
             blockColor.rgb = mix(blockColor.rgb, underwaterFog, waterAbsorption);
         #endif
 
-        // B-01: perto da superfície o meio entra/sai gradualmente em vez de
-        // trocar em um frame.
+
+
         blockColor.rgb = mix(uwMediumBase, blockColor.rgb, uwWaterline);
 
         #if YDREAM_UW_DEBUG > 0
             if (YDREAM_UW_DEBUG == 1) {
-                // 1: verde = o jogo reporta "olhos na agua" (barco/freecam mascaram)
+
                 blockColor.rgb = vec3(0.0, 1.0, 0.0);
             } else if (YDREAM_UW_DEBUG == 2) {
-                // 2: profundidade vertical abaixo da superficie (fator de escurecimento)
+
                 blockColor.rgb = vec3(0.0, 1.0, 0.0) * exp(-uwVertDepth * 0.05);
             } else if (YDREAM_UW_DEBUG == 3) {
-                // 3: distancia da fog (composite) — o caminho ate o fundo/LOD
+
                 blockColor.rgb = vec3(0.0, 1.0, 0.0) * exp(-linearDepth * far * 0.05);
             } else if (YDREAM_UW_DEBUG == 4) {
-                // 4: validade do depth do DH no composite (dhDepthTex0) —
-                // 0.0 significa sampler sem binding (Iris ignora) = INVALIDO
+
+
                 #ifdef DISTANT_HORIZONS
                     float dhDepth = texture2DLod(dhDepthTex0, texcoord, 0.0).r;
                     blockColor.rgb = dhDepth > 0.000001 && dhDepth < 0.999999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
@@ -557,21 +557,21 @@ void main() {
                     blockColor.rgb = vec3(1.0, 1.0, 0.0);
                 #endif
             } else if (YDREAM_UW_DEBUG == 5) {
-                // 5: fogAmount aplicado (extincao)
+
                 float uwExtinction = (0.035 + 0.014 * UNDERWATER_FOG_DENSITY) * max(UNDERWATER_DARKNESS, 0.5);
                 blockColor.rgb = vec3(0.0, 1.0, 0.0) * (1.0 - exp(-linearDepth * far * uwExtinction));
             } else if (YDREAM_UW_DEBUG == 6) {
-                // 6: profundidade vertical x distancia da fog (composite)
+
                 blockColor.rgb = vec3(0.0, 1.0, 0.0) * exp(-uwVertDepth * 0.05) * exp(-linearDepth * far * 0.05);
             } else if (YDREAM_UW_DEBUG == 7) {
-                // 7: profundidade vertical x fogAmount (composite)
+
                 float uwExtinction = (0.035 + 0.014 * UNDERWATER_FOG_DENSITY) * max(UNDERWATER_DARKNESS, 0.5);
                 blockColor.rgb = vec3(0.0, 1.0, 0.0) * exp(-uwVertDepth * 0.05) * (1.0 - exp(-linearDepth * far * uwExtinction));
             } else if (YDREAM_UW_DEBUG == 8) {
-                // 8: verde PURO apos o fog — se o LOD aparece POR CIMA deste
-                // verde, ele esta sendo composto DEPOIS do composite; se o
-                // verde cobre tudo, a ordem esta correta e o problema era/
-                // era a distancia medida.
+
+
+
+
                 blockColor.rgb = vec3(0.0, 1.0, 0.0);
             }
         #endif
@@ -590,9 +590,9 @@ if(isEyeInWater != 2 && d < 0.9999) {
     float netherSurfaceDistance = linearDepth * far;
 
     #ifdef NETHER_EMBERS_ACTIVE
-    // N3 proxima: faiscas grandes e rapidas. O piso de raio por pixel angle
-    // impede cintilacao sob TAA/FXAA; o gate de profundidade mata o popping
-    // quando um bloco chega a um palmo da camera.
+
+
+
     vec3 netherNear = ydNetherParticleLayer(netherWorldDir, netherWind, frameTimeCounter, 14.0, 0.42, 0.055, netherPixelAngle);
     float nearSpark = step(0.955, netherNear.g) * netherNear.r;
     float nearOcclusion = smoothstep(1.0, 4.0, netherSurfaceDistance);
@@ -601,8 +601,8 @@ if(isEyeInWater != 2 && d < 0.9999) {
     #endif
 
     #ifdef NETHER_ASH_ACTIVE
-    // N3 media: cinzas escuras, lentas, que puxam o contraste para baixo sem
-    // virar tela cinza. Ficam atras de qualquer superficie a menos de ~4 blocos.
+
+
     vec3 netherMid = ydNetherParticleLayer(netherWorldDir, netherWind, frameTimeCounter, 26.0, 0.055, 0.16, netherPixelAngle);
     float ash = smoothstep(0.90, 0.98, netherMid.g) * netherMid.r;
     float midOcclusion = smoothstep(3.0, 8.0, netherSurfaceDistance);
@@ -611,8 +611,8 @@ if(isEyeInWater != 2 && d < 0.9999) {
     #endif
 
     #ifdef NETHER_SOUL_WISPS_ACTIVE
-    // N5: a mascara azul vem so do emissivo ja renderizado (mip 5), sem
-    // deteccao de bioma. A luz colorida local tambem ja esta no composite.
+
+
     vec3 soulNeighborhood = texture2DLod(colortex1, texcoord, 5.0).rgb;
     float soulBlue = clamp((soulNeighborhood.b - max(soulNeighborhood.r, soulNeighborhood.g)) * 2.5, 0.0, 1.0);
     float soulBright = smoothstep(0.18, 0.70, dot(soulNeighborhood.rgb, vec3(0.2126, 0.7152, 0.0722)));
@@ -812,9 +812,9 @@ if(isEyeInWater != 2 && d < 0.9999) {
         bloomOut /= 1.0 + max(max(bloomOut.r, bloomOut.g), bloomOut.b) * 0.16;
         gl_FragData[0] = vec4(bloomOut * (bloomWeight * 0.62), 1.0);
         gl_FragData[1] = blockColor;
-        // g,b = hit distance normalized by CLOUD_REPROJECT_RANGE split in two
-        // 8-bit channels (hi/lo), read by the TAA reprojection so cloud pixels
-        // move with the real cloud depth even when the buffer quantizes to 8 bits.
+
+
+
         cloudDistance = clamp(cloudDistance / CLOUD_REPROJECT_RANGE, 0.0, 1.0) * 255.0;
         float cloudDistHi = floor(cloudDistance) / 255.0;
         float cloudDistLo = cloudDistance - floor(cloudDistance);

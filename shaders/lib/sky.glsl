@@ -1,18 +1,18 @@
-// ============================================================================
-// Dados astronômicos reais (gerados por preprocess_sky_data.py)
-// ============================================================================
 
-// worldTime não é injetado automaticamente em prepare.fsh (EffectProgram).
-// Declaramos aqui para que sky.glsl funcione em qualquer programa.
-// Se em algum shader aparecer "duplicate declaration of worldTime",
-// remova esta linha e declare worldTime antes do #moj_import que inclui sky.glsl.
-//
 
-// Iris fornece worldTime como INT; declarar float faz o uniform ser
-// descartado com "Wrong uniform type ... expects FLOAT".
+
+
+
+
+
+
+
+
+
+
 uniform int worldTime;
 
-// Auto-gerado por preprocess_sky_data.py -- NAO EDITAR
+
 
 const int NUM_CONSTELLATIONS = 20;
 const int NUM_CONSTELLATION_SEGMENTS = 219;
@@ -462,7 +462,7 @@ const vec3 CONSTELLATION_SEG_B[NUM_CONSTELLATION_SEGMENTS] = vec3[](
 );
 
 
-// Auto-gerado por preprocess_sky_data.py -- NAO EDITAR
+
 
 const int NUM_HERO_STARS = 500;
 
@@ -1180,10 +1180,10 @@ float skyCellHash(vec2 cell, float faceId, float salt) {
     return hash13(vec3(cell, faceId * 7.7 + salt));
 }
 
-// ---------------------------------------------------------------------------
-// Estrelas procedurais (mantidas para compatibilidade com outros shaders que
-// possam chamar heroStars/constellations). O céu agora usa dados reais abaixo.
-// ---------------------------------------------------------------------------
+
+
+
+
 vec3 heroStars(vec3 worldDir, float pixelAngle, float time, float amount, float sizeScale, float sparkle) {
     const float grid = 0.06;
     float faceId;
@@ -1283,7 +1283,7 @@ vec3 constellations(vec3 worldDir, float pixelAngle, float time) {
     return lineColor * (lineAmount * 0.55 * shimmer) + nodeColor * (node * shimmer);
 }
 
-// Hash rápido sem sin() nem bitwise. Baseado no hash de Dave Hoskins.
+
 float cheapHash3(vec3 p) {
     p = fract(p * 0.1031);
     p += dot(p, p.yzx + 33.33);
@@ -1324,7 +1324,7 @@ vec3 realHeroStars(vec3 worldDir, float pixelAngle, float time) {
         float core = exp(-dist2 / (size * size) * 2.0);
         float halo = exp(-dist / (size * 4.5)) * 0.30;
 
-        // Twinkle simplificado: 1 sin em vez de 3
+
         float twinkleSeed = fract(sin(dot(starDir + nightSeed, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
         float scintillation = sin(time * (3.1 + twinkleSeed * 5.7) + twinkleSeed * 6.283) * 0.5 + 0.5;
         float magFactor = smoothstep(-1.0, 4.0, mag);
@@ -1351,7 +1351,7 @@ vec3 realConstellations(vec3 worldDir, float pixelAngle, float time) {
     float nodeWidth = lineWidth * 2.5;
     float cosNode = cos(nodeWidth);
 
-    // 20 constelações no arquivo → dividir por NUM_CONSTELLATIONS
+
     float visibilityThreshold = clamp(max(REAL_CONSTELLATION_COUNT, 2.0) / float(NUM_CONSTELLATIONS), 0.05, 1.0);
 
     float lineAmount = 0.0;
@@ -1362,14 +1362,14 @@ vec3 realConstellations(vec3 worldDir, float pixelAngle, float time) {
         vec3 b = CONSTELLATION_SEG_B[i];
         vec3 sumAB = a + b;
 
-        // Cull 1 (barato): elimina ~50% sem normalizar
+
         if (dot(worldDir, sumAB) < -0.3) continue;
 
-        // Filtro por noite: hash antes do normalize, elimina 80%+
+
         float h = cheapHash3(floor(sumAB * 3.0) + nightSeed * 17.3);
         if (h > visibilityThreshold) continue;
 
-        // Caminho caro só para o ~20% restante
+
         float sumSq = dot(sumAB, sumAB);
         vec3 mid = sumAB * inversesqrt(max(sumSq, 0.0001));
 
@@ -1409,9 +1409,9 @@ vec3 realConstellations(vec3 worldDir, float pixelAngle, float time) {
 
 
 
-// ===========================================================================
-// Camadas que consomem estrelas/constelações
-// ===========================================================================
+
+
+
 float starCluster(vec3 dir) {
     float broad = valueNoise3(dir * 2.4 + vec3(3.7, 1.3, 8.1));
     float fine = valueNoise3(dir * 6.3 + vec3(11.1, 5.9, 2.3));
@@ -1593,10 +1593,10 @@ vec3 moonDiskLayer(sampler2D moonTex, vec3 nfragpos, vec3 moonDir, vec3 upVector
             float moonLit = smoothstep(-0.03, 0.26, ndl);
             float moonShade = mix(0.50, 1.0, pow(clamp(ndl, 0.0, 1.0), 0.45));
 
-            // Superficie real: mosaico LROC (Lunar Reconnaissance Orbiter, NASA)
-            // em projecao equirretangular — mares, crateras e raios de ejecta
-            // reais em vez do ruido procedural. A normal local do disco (x,y,z
-            // para o observador) vira lon/lat na esfera lunar.
+
+
+
+
             vec2 moonMapUV = vec2(
                 0.5 + atan(moonNormal.x, moonNormal.z) * 0.15915494,
                 0.5 - asin(clamp(moonNormal.y, -1.0, 1.0)) * 0.31830989);
@@ -1607,8 +1607,8 @@ vec3 moonDiskLayer(sampler2D moonTex, vec3 nfragpos, vec3 moonDir, vec3 upVector
             float moonDiskVisibility = smoothstep(-0.05, 0.03, moonAltitude) * smoothstep(-0.02, 0.02, skyElevation) *
                 mix(0.25, 1.0, skyNightAmount()) * (1.0 - rainAmount * 0.9);
 
-            // MOON_DISK_BRIGHTNESS evita que o disco sature em branco puro;
-            // o fator base 2.5 com brilho 1.0 deixava a lua como uma bola de luz.
+
+
             result += MOON_DISK_COLOR * ((moonSurface * moonShade * moonLit * (2.5 * MOON_DISK_BRIGHTNESS) + 0.030) * moonLimb * moonDiskVisibility);
             result += vec3(0.30, 0.44, 0.92) * (moonSurface * (1.0 - moonLit) * 0.050 * moonLimb * moonDiskVisibility);
         }
@@ -1668,8 +1668,8 @@ vec4 rainbowArc(vec3 viewDir, vec3 antiSolar) {
     return vec4(color, clamp(weight, 0.0, 1.0));
 }
 
-// Shared procedural star system used by the Overworld night sky and custom
-// dimension skies, so cluster density, hero stars and constellations match.
+
+
 vec3 customStarsLayer(vec3 worldDir, float pixelAngle, float time, float densityScale) {
     vec3 layer = vec3(0.0);
 

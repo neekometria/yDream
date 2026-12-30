@@ -14,8 +14,8 @@ if (isEyeInWater == 1) {
 #endif
 
 float blockLightLevel = clamp(illumination.x, 0.0, 1.0);
-// Contraste: 1 / (1 + contrast*(1-x)); perto da fonte fica intacto e os níveis
-// baixos escurecem, encurtando o alcance visual da luz.
+
+
 candleColor = ydreamBlockLightTint(blockLightLevel, CANDLE_BASELIGHT) * ydreamBlockLightCurve(blockLightLevel);
 
 #ifdef DYN_HAND_LIGHT
@@ -28,7 +28,7 @@ candleColor = ydreamBlockLightTint(blockLightLevel, CANDLE_BASELIGHT) * ydreamBl
 #endif
 
 #ifdef NETHER
-    // Lava domina o Nether: luz de bloco mais fraca e amarelada.
+
     candleColor *= NETHER_LAVA_LIGHT * vec3(1.0, 1.55, 0.75);
 #endif
 
@@ -114,7 +114,7 @@ float omniStrength = ((directLightStrength + 1.0) * 0.25) + 0.75;
         omniLight += netherLightHue(fogColor) * (NETHER_FILL * (1.0 - netherHemisphere));
     #endif
 #else
-    // USANDO O VERTEX RAIN DO BLOCO VANILLA
+
     directLightColor = mix(directLightColor, ZENITH_SKY_RAIN_COLOR * luma(directLightColor) * 0.4, vertexRain * 0.72);
 
     vec3 omniColor = mix(ZenithSkyColorRGB, directLightColor * 0.45, OMNI_TINT);

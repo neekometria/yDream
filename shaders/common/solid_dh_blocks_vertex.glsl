@@ -58,7 +58,7 @@ void main() {
     float visibleSky;
     vec3 zenithSkyColor;
 
-    // Calcula a altura do vértice no mundo e a chuva para este bloco
+
     float dhWorldY = (gbufferModelViewInverse * gl_ModelViewMatrix * gl_Vertex).y + cameraPosition.y;
     float vertexRain = getTerrainRain(dhWorldY);
     terrainWorldY = dhWorldY;

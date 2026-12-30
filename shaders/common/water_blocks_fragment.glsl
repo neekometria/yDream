@@ -53,7 +53,7 @@ uniform vec3 cameraPosition;
 #endif
 
 
-// gbufferModelViewInverse is declared in lib/water.glsl (included below), so it is not redeclared here.
+
 
 uniform float blindness;
 
@@ -116,7 +116,7 @@ varying vec3 horizonSkyColor;
 
 #if defined CLOUD_REFLECTION && (V_CLOUDS != 0 && !defined UNKNOWN_DIM) && !defined NETHER
     #include "/lib/volumetric_clouds.glsl"
-    // Janela de Snell usa as mesmas nuvens do ceu (water_compose -> get_cloud).
+
     #define YDR_WATER_WINDOW_CLOUDS
 #endif
 
@@ -149,9 +149,9 @@ void main() {
         float dither = 1.0;
     #endif
 
-    // Above water only the top face is meaningful; rendering the coplanar
-    // underside too causes z-fighting squares (backFace.translucent is on for
-    // the underwater Snell window).
+
+
+
     if (blockType > 2.5 && isEyeInWater == 0 && !gl_FrontFacing) {
         discard;
         return;
@@ -163,7 +163,7 @@ void main() {
 
     vec2 riverFlowDirection = vec2(1.0, 0.0);
     float riverFlowAmount = 0.0;
-    // Flow detection is only meaningful for water, not glass/ice.
+
     if (blockType > 2.5) {
         detect_river_flow(worldposition.xyz, riverFlowDirection, riverFlowAmount);
     }
@@ -254,7 +254,7 @@ void main() {
 
             blockColor.rgb *= mix(realLight, vec3(1.0), nightVision * .125) * tintColor.rgb;
 
-            // Refração e corpo já resolvidos inline; alpha 1 para o blend opaco.
+
             blockColor.rgb = water_shader(fragposition, surfaceNormal, blockColor.rgb, skyColorReflect, normalizedReflectWaterVector, fresnel, visibleSky, dither, directLightColor);
 
             blockColor.a = 1.0;
@@ -299,8 +299,8 @@ void main() {
 
             blockColor.rgb = water_shader(fragposition, surfaceNormal, blockColor.rgb, skyColorReflect, normalizedReflectWaterVector, fresnel, visibleSky, dither, directLightColor);
 
-            // Sem isto o alpha da textura (ou indefinido) deixa a água invisível
-            // no blend. O corpo/refração já resolve a cor final.
+
+
             blockColor.a = 1.0;
         #endif
 
@@ -333,8 +333,8 @@ void main() {
         blockColor.rgb *= mix(realLight, vec3(1.0), nightVision * .125);
 
         if(blockType > 1.5) {
-            // Gelo (blockType > 2.5): o fresnel^2 inteiro virava uma placa
-            // lavanda espelhada. Vidro (2) mantem o reflexo cheio.
+
+
             float crystalFresnel = fresnel * fresnel * (blockType > 2.5 ? 0.45 : 1.0);
             blockColor = cristal_shader(fragposition, waterNormal, blockColor, skyColorReflect, crystalFresnel, visibleSky, dither, directLightColor);
         }
@@ -345,11 +345,11 @@ void main() {
     #endif
 
     #ifdef DISTANT_HORIZONS
-        // Mesmo guard do terreno solido: sem span valido nao descartamos a agua
-        // vanilla, senao o LOD do DH aparece atraves dela em altitudes altas.
+
+
         float dhSpan = far - dhNearPlane;
-        // Sem DH realmente renderizando (dhRenderDistance == 0), não descarta a
-        // água vanilla: senão o crossfade abre buracos/água preta.
+
+
         if (dhRenderDistance > 0 && dhNearPlane > 0.0 && dhSpan > 1.0) {
             float sup = dhSpan * TRANSITION_DH_SUP;
             float inf = dhSpan * TRANSITION_DH_INF;

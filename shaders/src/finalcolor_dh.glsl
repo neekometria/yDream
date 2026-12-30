@@ -26,8 +26,8 @@
             vec3 fog_texture = texture2D(colortex7, gl_FragCoord.xy * vec2(pixelSizeX, pixelSizeY)).rgb;
         #endif
 
-        // Identical colour grade to the vanilla terrain pass, so the DH distance
-        // does not show a different fog colour than the near render distance.
+
+
         float fogGoldenHour = 1.0 - abs(dayNightMix * 2.0 - 1.0);
         fog_texture = mix(fog_texture, fog_texture * vec3(1.18, 0.90, 0.74) + vec3(0.025, 0.012, 0.0), clamp(fogGoldenHour * (0.55 * FOG_GOLDEN_TINT), 0.0, 1.0));
         fog_texture = ydreamFogColor(fog_texture, fogSunScatter, fogGoldenHour, rainStrength, abs(dayNightMix * 2.0 - 1.0));
@@ -36,8 +36,8 @@
         if(isEyeInWater == 0) {
             blockColor.rgb = mix(blockColor.rgb, fog_texture, frogAdjust);
         }
-        // Fog subaquatica e aplicada uma unica vez no composite_fragment.glsl
-        // para vanilla e DH juntos (evita dupla extincao e preserva a janela de Snell no dh_water).
+
+
 
         #ifdef AERIAL_PERSPECTIVE_ON
             if (isEyeInWater == 0) {

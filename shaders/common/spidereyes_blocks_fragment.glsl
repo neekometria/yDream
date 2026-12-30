@@ -9,8 +9,8 @@ varying vec2 texcoord;
 varying vec4 tintColor;
 varying vec3 eyeViewPos;
 
-// Olhos/brilho do rosto do jogador (Punchy Moves): o brilho continua emissivo,
-// mas escurece no lado sem sol, acompanhando o corpo. 1.0 = sem sombra.
+
+
 #define PLAYER_EYE_SHADE_FLOOR 0.45
 
 void main() {

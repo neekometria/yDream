@@ -2,8 +2,8 @@
     #define gaux4 colortex7
 #endif
 
-// Parent DH water TU already declares gbufferProjection[Inverse], depthtex1,
-// gaux1 (aliased to colortex4) and worldTime.
+
+
 #if YDREAM_WATER_SSR_STEPS > 0
     #include "/lib/water_ssr.glsl"
 #endif
@@ -24,8 +24,8 @@
             float astroElevation = dot(astroDir, upVector);
             float astroFade = smoothstep(-0.02, 0.10, astroElevation);
 
-            // Mesma lobe limitada da água vanilla. Ruído temporal só criava
-            // cintilação e não corrigia o aliasing especular.
+
+
             float core = pow(alignment, 16.0);
             float body = pow(alignment, 4.0);
             float glint = core * 0.035 + body * 0.012;
@@ -35,7 +35,7 @@
 #endif
 
 vec3 normal_waves_dh(vec3 pos) {
-    // Mesmo campo de ondas da água vanilla; sem fluxo detectado no LOD.
+
     return ydr_water_texture_normal(pos, vec2(1.0, 0.0), 0.0, visibleSky);
 }
 
@@ -72,8 +72,8 @@ vec3 water_shader_dh(
     float dither,
     vec3 lightColor
 ) {
-    // `texcoord` no DH é a UV do atlas/vertex-data, não a UV da tela (mesma
-    // regra do water.glsl). Screen UV vem de gl_FragCoord.
+
+
     vec2 screenUV = gl_FragCoord.xy * vec2(pixelSizeX, pixelSizeY);
     float surfaceDepth = ydr_water_surface_distance(fragpos);
     float baseDepth = texture2D(depthtex1, screenUV).r;
@@ -125,9 +125,9 @@ vec3 water_shader_dh(
         #endif
     }
     vec3 bedColor = texture2D(gaux1, refractUV).rgb;
-    // Nevoa fisica sobre o fundo visto atraves da agua: o sample do gaux1
-    // no LOD sai com a fog "de ar" do DH, entao a agua precisa absorver
-    // pelo caminho real dentro dela ate o fundo refratado.
+
+
+
     bedColor = ydr_bed_underwater_fog(bedColor, surfaceDepth, refractUV,
         destinationDepth, destDHDepth, visibleSky, lightColor);
     vec3 result = ydr_water_compose(fragpos, normal, color, sky_reflect, bedColor,

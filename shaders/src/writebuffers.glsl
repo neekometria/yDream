@@ -55,7 +55,7 @@
             #endif
             gl_FragData[2] = vec4(ydreamAlbedo, 1.0);
         #else
-            // Terrain shadows come from the real shadow map; no auxiliary output is needed.
+
             /* DRAWBUFFERS:1 */
             blockColor = clamp(blockColor, vec4(0.0), vec4(vec3(50.0), 1.0));
             gl_FragData[0] = blockColor;

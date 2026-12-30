@@ -1,5 +1,5 @@
-// Unique tag for persistent voxel radiance across dimension changes.
-// ID 0 is reserved for cleared/uninitialized image data.
+
+
 #ifndef YD_WORLD_ID
     #if defined NETHER
         #define YD_WORLD_ID 2.0

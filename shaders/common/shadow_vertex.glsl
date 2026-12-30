@@ -7,14 +7,14 @@ uniform mat4 shadowModelView;
 uniform mat4 shadowModelViewInverse;
 
 #if YDREAM_VOXEL_LIGHT > 0
-    // Voxelização no SHADOW PASS (método do Colorful Vanilla Lights):
-    // o shadow frustum cobre o volume inteiro (shadowDistance 75 > raio 48)
-    // INDEPENDENTE de para onde a câmera olha. É isto que mata o "pisca ao
-    // andar": a solidez/emissores deixam de existir só onde a tela olhou.
-    // A uniform padrão cameraPosition é confiável nos passes shadow/vertex
-    // (o problema de garbage era dos passes deferred). TEM que vir ANTES do
-    // include: o corpo de ydreamVoxelize usa cameraPosition, e GLSL exige a
-    // declaração antes da definição da função (senão C1503).
+
+
+
+
+
+
+
+
     uniform vec3 cameraPosition;
     #include "/common/voxel_voxelize.glsl"
     uniform int renderStage;
@@ -49,9 +49,9 @@ void main() {
     #endif
 
     #if YDREAM_VOXEL_LIGHT > 0
-        // Ocupância vem de um único passe independente da câmera: shadow pass.
-        // Inclui sólidos, cutout, cutout-mipped e translúcidos; entidades e mão
-        // ficam de fora porque at_midBlock não representa sua ocupância.
+
+
+
         if (renderStage == MC_RENDER_STAGE_TERRAIN_SOLID ||
             renderStage == MC_RENDER_STAGE_TERRAIN_TRANSLUCENT ||
             renderStage == MC_RENDER_STAGE_TERRAIN_CUTOUT ||
@@ -79,12 +79,12 @@ void main() {
                        mc_Entity.x == ENTITY_SMALLGRASS || mc_Entity.x == ENTITY_LOWERGRASS ||
                        mc_Entity.x == ENTITY_UPPERGRASS || mc_Entity.x == ENTITY_SMALLENTS ||
                        mc_Entity.x == ENTITY_SMALLENTS_NW) {
-                // Cutout vegetation transmits light instead of filling an
-                // entire voxel as an opaque wall.
+
+
                 ydCode = 1u;
             } else {
-                // Iris 1.7+ supplies the block's own emission (0..15) in w;
-                // preserve it instead of assigning every unknown emitter level 14.
+
+
                 #ifdef IRIS_FEATURE_BLOCK_EMISSION_ATTRIBUTE
                     float sourceLevel = floor(at_midBlock.w + 0.5);
                     if (sourceLevel >= 1.0) {
@@ -93,8 +93,8 @@ void main() {
                 #endif
             }
 
-            // The four vertices of a quad share one block center and code.
-            // Emit one imageStore per quad instead of racing four identical writes.
+
+
             if ((gl_VertexID & 3) == 0) {
                 ydreamVoxelize(gl_Vertex, at_midBlock, ydCode);
             }
@@ -104,9 +104,9 @@ void main() {
     gl_Position = get_shadow_clip(gl_Position);
 
     is_noshadow = 0.0;
-    // O tapete de neve (camadas de 1/16) projeta sombra na propria superficie
-    // logo abaixo e vira manchas/bandas em neve; a sombra real dele e
-    // desprezivel. A neve continua RECEBENDO sombra normalmente.
+
+
+
     if (mc_Entity.x == ENTITY_NO_SHADOW_FIRE || mc_Entity.x == ENTITY_F_EMMISIVE || mc_Entity.x == ENTITY_SNOW_LAYER || mc_Entity.x == ENTITY_NO_SHADOW_SMALL) {
         is_noshadow = 1.0;
     }

@@ -1,8 +1,8 @@
 #include "/lib/config.glsl"
 
-// SMAA blending-weight calculation, ported to a single fullscreen pass.
-// Edges come from the previous pass (composite4, colortex6); the area/search
-// lookup textures are the standard SMAA 2.8 textures.
+
+
+
 #define SMAA_AREATEX_MAX_DISTANCE 16.0
 #define SMAA_AREATEX_MAX_DISTANCE_DIAG 20.0
 #define SMAA_AREATEX_PIXEL_SIZE vec2(1.0 / 160.0, 1.0 / 560.0)
@@ -13,9 +13,9 @@
 #define SMAA_MAX_SEARCH_STEPS 16
 #define SMAA_MAX_SEARCH_STEPS_DIAG 8
 
-// colortex0 is free at this point in the pipeline (the scene lives in
-// colortex1), so the packed weights go there and colortex7 is left alone for
-// the fog texture.
+
+
+
 const bool colortex0Clear = false;
 
 uniform sampler2D colortex6;
@@ -29,9 +29,9 @@ uniform int frameCounter;
 
 varying vec2 texcoord;
 
-// SMAA T2x alternates the area-LUT subpixel offsets every frame so that the
-// two jitter phases resolve into one image after exactly two frames. The
-// values must stay in sync with the taaOffset phases in shaders.properties.
+
+
+
 vec4 smaaSubsampleIndices() {
     #if AA_MODE == 5
         return (mod(float(frameCounter), 2.0) < 0.5) ? vec4(1.0, 1.0, 1.0, 0.0) : vec4(2.0, 2.0, 2.0, 0.0);
@@ -308,8 +308,8 @@ void main() {
 
     weights = clamp(weights, 0.0, 1.0);
 
-    // The whole weight set is packed in one RGBA texture so the blend pass can
-    // gather left/top/bottom/right from the canonical SMAA offsets.
+
+
     /* DRAWBUFFERS:0 */
     gl_FragData[0] = weights;
 }

@@ -55,7 +55,7 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
     #if defined THE_END || defined NETHER
         vec3 omniLight = LIGHT_DAY_COLOR * omniStrength;
         #ifdef NETHER
-            // Mesmo omni/hemisfério do terreno vanilla/DH no Nether.
+
             float netherHemisphere = dot(normal, normalize(mat3(vxModelView)[1].xyz)) * 0.5 + 0.5;
             omniLight = (LIGHT_DAY_COLOR * omniStrength + ZENITH_DAY_COLOR * 0.6) * mix(1.15, 0.85, netherHemisphere);
             omniLight += netherLightHue(fogColor) * (NETHER_FILL * (1.0 - netherHemisphere));
@@ -109,7 +109,7 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
             mix(fogDensityCoeff * 0.15, 0.5, rainStrength)
         );
     #elif defined NETHER
-        // NETHER_FOG_DISTANCE == 1 nao vale aqui: o Voxy nao declara `far`.
+
         float frogAdjust = ydNetherFogFactor(fogFragCoord, float(vxRenderDistance * 16), worldPos.y + cameraPosition.y, frameTimeCounter);
     #elif defined THE_END
         vec3 endVoxyWorld = worldPos.xyz + cameraPosition;

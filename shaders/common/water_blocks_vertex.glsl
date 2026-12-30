@@ -108,9 +108,9 @@ attribute vec4 mc_Entity;
 void main() {
     vec2 eyeBrightSmoothFloat = vec2(eyeBrightnessSmooth);
 
-    // ==============================================================
-    // CALCULA O vertexRain NO TOPO DO MAIN(), ANTES DE QUALQUER INCLUDE
-    // ==============================================================
+
+
+
     vec4 worldPos = gbufferModelViewInverse * gl_ModelViewMatrix * gl_Vertex;
     float worldY = worldPos.y + cameraPosition.y;
     float vertexRain = getTerrainRain(worldY);
@@ -125,9 +125,9 @@ void main() {
 
     waterNormal = normal;
 
-    // Bases do plano horizontal em view space (mesmo esquema do DH water).
-    // Não usar at_tangent: o formato de vértice da água pode não fornecê-lo,
-    // o que gera GL_INVALID_OPERATION e normal inválida (reflexo esticado).
+
+
+
     tangent = normalize(gbufferModelView[0].xyz);
     binormal = normalize(gbufferModelView[2].xyz);
 
