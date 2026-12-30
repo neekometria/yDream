@@ -116,7 +116,8 @@ void main() {
     if (isSky > 0.5) sceneDist = fogRange;
 
     float fogIntensity = clamp(eyeBrightnessSmooth.y * 0.004166666666666667, 0.0, 1.0);
-    float fogStart = min(float(FOG_START_DISTANCE), fogRange * 0.5);
+    float rainAmount = clamp(rainStrength, 0.0, 1.0);
+    float fogStart = ydFogStartDistance(fogRange, rainAmount);
     float fogSpan = max(fogRange - fogStart, 1.0);
     float marchDist = min(sceneDist, fogRange);
 
@@ -159,7 +160,7 @@ void main() {
         float jitter = ditherMakeup(gl_FragCoord.xy);
     #endif
 
-    float rainMult = mix(1.0, 1.5, rainStrength);
+    float rainMult = ydFogRainDensity(rainAmount);
     float stepDu = 1.0 / float(FOG_VOLUMETRIC_STEPS);
     float transmittance = 1.0;
     vec3 scatter = vec3(0.0);
@@ -172,7 +173,7 @@ void main() {
         vec3 worldPos = cameraPosition + worldRel;
 
         float span = clamp((t - fogStart) / fogSpan, 0.0, 1.0);
-        float density = 24.0 / max(fogDensityCoeff, 0.1) * span / fogSpan * fogIntensity * rainMult;
+        float density = 12.0 / max(fogDensityCoeff, 0.1) * ydFogDensityGradient(span, rainAmount) / fogSpan * fogIntensity * rainMult;
         #ifdef GROUND_FOG_ON
             float groundFogTwilight = 1.0 + 1.1 * (1.0 - smoothstep(0.0, 0.45, abs(sunElevation)));
             float groundFogDensity = ydGroundFogDensity(rainStrength, groundFogTwilight);
