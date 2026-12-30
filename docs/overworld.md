@@ -18,6 +18,10 @@ Rain wetness, waving vegetation strength and speed are separate controls. The wa
 
 The shared water optics and procedural cloud systems are documented in [water.md](water.md) and [clouds.md](clouds.md). Overworld-only additions include rain ripples, underwater caustics/snow, SSR cloud reflections and lens flare occlusion by clouds.
 
+## Fog and aerial perspective
+
+<code>fog_atmosphere.glsl</code> provides analytic distance and height fog shared by vanilla, Distant Horizons and Voxy. Distance fog builds a Beer–Lambert factor from a normalized range, <code>FOG_ADJUST</code>, sky visibility and rain, starting after <code>FOG_START_DISTANCE</code>. When ground fog is enabled, its density is integrated analytically from the camera height to the surface height instead of using a per-vertex height sample. Fog color comes from the horizon-aware sky buffer, and <code>AERIAL_PERSPECTIVE</code> blends distant terrain toward it using <code>AERIAL_PERSPECTIVE_DISTANCE</code> and <code>AERIAL_PERSPECTIVE_STRENGTH</code>. <code>YDREAM_HAZE</code> controls the horizon-to-zenith sky blend that feeds the fog color.
+
 ## Distance and other dimensions
 
 Distant Horizons uses <code>dh_terrain</code> and <code>dh_water</code> with color matching, normals, shadows and cloud shadows. Voxy uses the <code>solid_voxy</code> and <code>water_voxy</code> paths. The Northstar dimensions reuse the sky/atmosphere framework with their own palettes and sun scales, defined under <code>shaders/northstar_*/</code> and <code>planet_atmosphere.glsl</code>.

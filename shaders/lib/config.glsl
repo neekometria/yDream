@@ -784,6 +784,7 @@ const bool shadowcolor1Clear = true;
 #define WETNESS_EFFECTS 0 // [0 1 2]
 #define WETNESS_STRENGTH 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
 #define FOG_ADJUST 2.0 // [10.0 8.0 4.0 2.0 1.0]
+#define FOG_START_DISTANCE 0.0 // [0.0 16.0 32.0 64.0 96.0 128.0 192.0 256.0 384.0 512.0]
 
 #define BLOCKLIGHT_TEMP 0 // [0 1 2 3 4]
 

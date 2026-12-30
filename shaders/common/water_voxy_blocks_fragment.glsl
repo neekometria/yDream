@@ -10,6 +10,7 @@
 #else
     #include "/lib/color_utils.glsl"
 #endif
+#include "/lib/fog_atmosphere.glsl"
 
 uniform float frameTimeCounter;
 
@@ -98,10 +99,13 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
 
     #if !defined THE_END && !defined NETHER
         float fogIntensityCoeff = max(eyeBrightSmoothFloat.y * 0.004166666666666667, visibleSky);
-        float frogAdjust = pow(
-            clamp(fogFragCoord / float(vxRenderDistance * 16), 0.0, 1.0) * fogIntensityCoeff,
-            mix(fogDensityCoeff * 0.15, 0.5, rainStrength)
-        );
+        float fogTau = ydFogDistanceTau(fogFragCoord, float(vxRenderDistance * 16), fogDensityCoeff, fogIntensityCoeff, rainStrength);
+        #ifdef GROUND_FOG_ON
+            float groundFogTwilight = 1.0 + 1.1 * (1.0 - smoothstep(0.0, 0.45, abs(sunElevationV)));
+            float groundFogDensity = ydGroundFogDensity(rainStrength, groundFogTwilight);
+            fogTau += ydFogHeightTau(fogFragCoord, cameraPosition.y, worldPos.y + cameraPosition.y, groundFogDensity * fogIntensityCoeff * 0.62, 0.055);
+        #endif
+        float frogAdjust = ydFogFactor(fogTau);
     #elif defined NETHER
         float frogAdjust = ydNetherFogFactor(fogFragCoord, float(vxRenderDistance * 16), worldposition.y, frameTimeCounter);
     #elif defined THE_END

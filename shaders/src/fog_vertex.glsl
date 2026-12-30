@@ -13,28 +13,13 @@
     float fogIntensityCoeff = max(eyeBrightSmoothFloat.y * 0.004166666666666667, visibleSky);
 
     #ifdef DISTANT_HORIZONS
-        if (dhRenderDistance > 0) {
-            frogAdjust = pow(
-                clamp(gl_FogFragCoord / float(dhRenderDistance), 0.0, 1.0) * fogIntensityCoeff,
-                mix(fogDensityCoeff * 0.15, 0.5, vertexRain)
-            );
-        } else {
-            frogAdjust = pow(
-                clamp(gl_FogFragCoord / max(far, 1.0), 0.0, 1.0) * fogIntensityCoeff,
-                mix(fogDensityCoeff, 1.0, vertexRain)
-            );
-        }
+        float fogRange = (dhRenderDistance > 0) ? float(dhRenderDistance) : max(far, 1.0);
     #elif defined VOXY
-        frogAdjust = pow(
-            clamp(gl_FogFragCoord / (vxRenderDistance * 16), 0.0, 1.0) * fogIntensityCoeff,
-            mix(fogDensityCoeff * 0.15, 0.5, vertexRain)
-        );
+        float fogRange = vxRenderDistance * 16.0;
     #else
-        frogAdjust = pow(
-            clamp(gl_FogFragCoord / far, 0.0, 1.0) * fogIntensityCoeff,
-            mix(fogDensityCoeff, 1.0, vertexRain)
-        );
+        float fogRange = max(far, 1.0);
     #endif
+    float fogTau = ydFogDistanceTau(gl_FogFragCoord, fogRange, fogDensityCoeff, fogIntensityCoeff, vertexRain);
 
     vec3 fogViewVec = normalize((gl_ModelViewMatrix * gl_Vertex).xyz);
     vec3 fogLightVec = normalize(sunPosition) * mix(1.0, -1.0, step(0.5, nightSelect));
@@ -42,14 +27,12 @@
     fogSunScatter = fogLightCos * fogLightCos * (0.35 + 0.65 * fogLightCos * fogLightCos);
 
     #ifdef GROUND_FOG_ON
-        vec4 groundFogView = gl_ModelViewMatrix * gl_Vertex;
-        float groundFogY = (gbufferModelViewInverse * groundFogView).y + cameraPosition.y;
-        float groundFogHeight = exp(-max(groundFogY - float(GROUND_FOG_HEIGHT), 0.0) * 0.055);
         float groundFogTwilight = 1.0 + 1.1 * (1.0 - smoothstep(0.0, 0.45, abs(sunElevation)));
-        float groundFogDensity = GROUND_FOG_DENSITY * STYLE_FOG_MULT * groundFogTwilight * (1.0 + getTerrainRain(groundFogY) * 1.4) * 0.0032;
-        float groundFogAmount = (1.0 - exp(-gl_FogFragCoord * groundFogDensity * groundFogHeight)) * 0.62;
-        frogAdjust = 1.0 - (1.0 - frogAdjust) * (1.0 - groundFogAmount * fogIntensityCoeff);
+        float groundFogDensity = ydGroundFogDensity(vertexRain, groundFogTwilight);
+        fogTau += ydFogHeightTau(gl_FogFragCoord, cameraPosition.y, worldY, groundFogDensity * fogIntensityCoeff * 0.62, 0.055);
     #endif
+
+    frogAdjust = ydFogFactor(fogTau);
 
 #else
     fogSunScatter = 0.0;

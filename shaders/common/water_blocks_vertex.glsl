@@ -7,6 +7,7 @@
 #else
     #include "/lib/color_utils.glsl"
 #endif
+#include "/lib/fog_atmosphere.glsl"
 
 uniform vec3 sunPosition;
 uniform int isEyeInWater;
