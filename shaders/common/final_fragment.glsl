@@ -231,7 +231,7 @@ float grainHash(vec2 p) {
         result += fogVolTap(uv11, centerDist, f.x * f.y, w11);
         float weightSum = w00 + w10 + w01 + w11;
         if (weightSum < 0.0001) {
-            return texture2D(colortex12, clamp(uv, lo, hi));
+            return vec4(0.0, 0.0, 0.0, 1.0);
         }
         return result / weightSum;
     }

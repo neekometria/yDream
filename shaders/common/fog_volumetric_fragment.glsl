@@ -5,6 +5,9 @@
 #include "/lib/fog_volumetric.glsl"
 #include "/lib/dither.glsl"
 
+/* RENDERTARGETS: 12 */
+#ifdef FOG_VOLUMETRIC
+
 uniform sampler2D depthtex0;
 uniform sampler2D colortex7;
 uniform sampler2D colortex12;
@@ -86,7 +89,6 @@ vec2 fogVolPreviousUV(vec3 rayDirWorld, float sceneDist, float isSky, float scen
 }
 #endif
 
-/* RENDERTARGETS: 12 */
 void main() {
     if (isEyeInWater != 0) {
         gl_FragData[0] = vec4(0.0, 0.0, 0.0, 1.0);
@@ -209,8 +211,14 @@ void main() {
                 vec2 historyTexel = (floor(previousUV * lowRes) + 0.5) / lowRes;
                 vec4 history = texture2DLod(colortex12, historyTexel, 0.0);
                 if (history.a > 0.005 && history.a <= 1.0 && all(greaterThanEqual(history.rgb, vec3(0.0)))) {
-                    scatter = mix(scatter, min(history.rgb, vec3(50.0)), 0.82);
-                    transmittance = mix(transmittance, history.a, 0.82);
+                    vec3 historyScatter = min(history.rgb, vec3(50.0));
+                    // Reject history that disagrees with the current estimate (disocclusion, weather or lighting changes).
+                    float mismatch = max(
+                        length(historyScatter - scatter) / max(max(length(scatter), length(historyScatter)), 0.05),
+                        abs(history.a - transmittance) * 3.0);
+                    float historyWeight = 0.75 * exp(-mismatch * mismatch * 2.0);
+                    scatter = mix(scatter, historyScatter, historyWeight);
+                    transmittance = mix(transmittance, history.a, historyWeight);
                 }
             }
         }
@@ -220,3 +228,11 @@ void main() {
     transmittance = clamp(transmittance, 0.0, 1.0);
     gl_FragData[0] = vec4(scatter, transmittance);
 }
+
+#else
+
+void main() {
+    gl_FragData[0] = vec4(0.0, 0.0, 0.0, 1.0);
+}
+
+#endif
