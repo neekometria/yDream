@@ -66,6 +66,11 @@ directLightStrength = clamp(directLightStrength, 0.0, 1.0);
 #if defined THE_END || defined NETHER
     omniLight = LIGHT_DAY_COLOR * omniStrength;
 
+    #ifdef THE_END
+        float endHemisphere = dot(normal, normalize(gbufferModelView[1].xyz)) * 0.5 + 0.5;
+        omniLight += LIGHT_DAY_COLOR * END_AMBIENT_FILL * mix(0.65, 1.15, endHemisphere);
+    #endif
+
     #ifdef NETHER
 
 

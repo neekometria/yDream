@@ -20,7 +20,8 @@ float ydEndDomainAt(vec3 worldPos) {
 float ydEndAbyssFactor(float worldY) {
     float start = END_ABYSS_START;
     float depth = max(END_ABYSS_DEPTH * mix(1.0, END_MOOD_ABYSS_MULT, END_MOOD_STRENGTH), 1.0);
-    return smoothstep(start - depth, start, worldY);
+    float abyss = smoothstep(start - depth, start, worldY);
+    return abyss * abyss;
 }
 
 
@@ -46,6 +47,10 @@ vec3 ydSkyFogColor(vec3 worldDir) {
     return ydSkyFogColorAt(worldDir, 64.0);
 }
 
+vec3 ydEndFogColor(vec3 skyFog, float abyss) {
+    return mix(END_ABYSS_COLOR, skyFog, clamp(abyss, 0.0, 1.0));
+}
+
 vec3 ydMediumExtinction(vec3 worldDir) {
     return vec3(0.0015 * END_MIST_DENSITY * mix(1.0, END_MOOD_MIST_MULT, END_MOOD_STRENGTH));
 }
@@ -59,8 +64,8 @@ float ydMediumDistanceLimit() {
 
 float ydEndFogFactor(float distance, float sight, float worldY, float domain) {
     float d = clamp(distance / max(sight, 1.0), 0.0, 1.0);
-    float base = pow(d, 1.6);
-    float density = ydEndMistDensity(worldY);
+    float base = pow(d, 1.45);
+    float density = ydEndMistDensity(worldY) * 1.25;
     density *= mix(1.0, clamp(domain, 1.0, 2.0), 0.20);
     float mist = 1.0 - pow(clamp(1.0 - base, 0.0, 1.0), max(density, 0.0));
     float abyss = ydEndAbyssFactor(worldY);

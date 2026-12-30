@@ -1,5 +1,11 @@
 #include "/lib/shadow_math.glsl"
 
+#if defined THE_END
+    #define YD_SHADOW_BLUR_SCALE 0.55
+#else
+    #define YD_SHADOW_BLUR_SCALE 1.0
+#endif
+
 float get_shadow(vec3 the_shadow_pos, float dither) {
     float shadow_sample = 1.0;
 
@@ -21,8 +27,8 @@ float get_shadow(vec3 the_shadow_pos, float dither) {
 
         shadow_sample = 0.0;
 
-        vec2 offset = (vec2(cos(dither), sin(dither)) * current_radius * SHADOW_BLUR_EFF) / shadowMapResolution;
-        vec2 offset2 = (vec2(cos(dither_2), sin(dither_2)) * (1.0 - current_radius) * SHADOW_BLUR_EFF) / shadowMapResolution;
+        vec2 offset = (vec2(cos(dither), sin(dither)) * current_radius * SHADOW_BLUR_EFF * YD_SHADOW_BLUR_SCALE) / shadowMapResolution;
+        vec2 offset2 = (vec2(cos(dither_2), sin(dither_2)) * (1.0 - current_radius) * SHADOW_BLUR_EFF * YD_SHADOW_BLUR_SCALE) / shadowMapResolution;
 
         float z_bias = SHADOW_Z_BIAS + dither * 0.00002;
 
@@ -134,8 +140,8 @@ float shadowBlocklightCoupling(float shadowVis, vec3 blockLight) { return shadow
             dither *= 6.283185307179586;
             float dither_2 = dither + 1.5707963267948966;
 
-            vec2 offset = (vec2(cos(dither), sin(dither)) * current_radius * SHADOW_BLUR_EFF) / shadowMapResolution;
-            vec2 offset2 = (vec2(cos(dither_2), sin(dither_2)) * (1.0 - current_radius) * SHADOW_BLUR_EFF) / shadowMapResolution;
+            vec2 offset = (vec2(cos(dither), sin(dither)) * current_radius * SHADOW_BLUR_EFF * YD_SHADOW_BLUR_SCALE) / shadowMapResolution;
+            vec2 offset2 = (vec2(cos(dither_2), sin(dither_2)) * (1.0 - current_radius) * SHADOW_BLUR_EFF * YD_SHADOW_BLUR_SCALE) / shadowMapResolution;
 
             float z_bias = SHADOW_Z_BIAS + dither * 0.00002;
 

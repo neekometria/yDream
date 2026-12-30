@@ -4,7 +4,7 @@
             vec3 ydEndWorldPos = worldPos.xyz + cameraPosition;
             vec3 ydEndDir = normalize(worldPos.xyz + vec3(0.0, 0.0001, 0.0));
             float ydEndAbyss = min(ydEndAbyssFactor(ydEndWorldPos.y), ydEndAbyssFactor(cameraPosition.y));
-            vec3 ydEndFog = ydSkyFogColorAt(ydEndDir, cameraPosition.y) * ydEndAbyss;
+            vec3 ydEndFog = ydEndFogColor(ydSkyFogColorAt(ydEndDir, cameraPosition.y), ydEndAbyss);
             blockColor.rgb = mix(blockColor.rgb, ydEndFog, frogAdjust);
         }
     #elif defined VOXY_WATER

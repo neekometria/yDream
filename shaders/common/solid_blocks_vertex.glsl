@@ -329,26 +329,27 @@ void main() {
         #ifdef THE_END
         if (END_MATERIAL_SHEEN == 1) {
             if (mc_Entity.x == ENTITY_END_STONE) {
-                lumaPower = 1.5;
-                glossPower = 12.0;
-                glossFactor = 1.15;
+                lumaPower = 1.25;
+                glossPower = 6.0;
+                glossFactor = 0.45;
             } else if (mc_Entity.x == ENTITY_END_PURPUR) {
-                lumaPower = 1.6;
-                glossPower = 48.0;
-                glossFactor = 1.45;
+                lumaPower = 1.5;
+                glossPower = 36.0;
+                glossFactor = 1.25;
             } else if (mc_Entity.x == ENTITY_OBSIDIAN) {
-                lumaFactor = 1.20;
+                lumaFactor = 1.28;
                 lumaPower = -1.0;
-                glossPower = 110.0;
-                glossFactor = 1.30;
+                glossPower = 86.0;
+                glossFactor = 1.75;
             } else if (mc_Entity.x == ENTITY_END_CHORUS) {
                 lumaPower = 1.15;
                 glossPower = 18.0;
                 glossFactor = 1.10;
             } else if (mc_Entity.x == ENTITY_END_FRAME) {
-                lumaPower = 1.8;
-                glossPower = 32.0;
-                glossFactor = 1.20;
+                lumaFactor = 1.12;
+                lumaPower = 1.45;
+                glossPower = 72.0;
+                glossFactor = 1.85;
             }
         }
         #endif

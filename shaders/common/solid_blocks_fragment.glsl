@@ -630,17 +630,36 @@ void main() {
     blockColor.rgb *= mix(realLight, vec3(1.0), nightVision * 0.125);
     blockColor.rgb *= mix(vec3(1.0, 1.0, 1.0), vec3(NV_COLOR_R, NV_COLOR_G, NV_COLOR_B), nightVision);
 
+    #if defined THE_END && defined GBUFFER_ENTITIES
+    float endEntityPulse = mix(0.82 + 0.18 * ydSlowNoise(frameTimeCounter * 0.06, 5.7), 1.0, float(ACCESS_REDUCE_MOTION));
+    float endEntityPeak = max(max(originalEntityColor.r, originalEntityColor.g), originalEntityColor.b);
+    if (entityId == ENTITY_END_PEARL) {
+        blockColor.rgb += vec3(0.28, 0.55, 0.95) * (smoothstep(0.15, 0.60, endEntityPeak) * endEntityPulse * 0.45);
+    } else if (entityId == ENTITY_END_EYE) {
+        blockColor.rgb += vec3(0.28, 0.92, 0.70) * (smoothstep(0.25, 0.75, endEntityPeak) * endEntityPulse * 0.55);
+    } else if (entityId == ENTITY_ENDERMAN) {
+        blockColor.rgb += vec3(0.62, 0.34, 1.0) * (smoothstep(0.50, 0.90, endEntityPeak) * endEntityPulse * 0.70);
+    } else if (entityId == ENTITY_END_CRYSTAL) {
+        blockColor.rgb += vec3(0.70, 0.58, 1.0) * (smoothstep(0.20, 0.80, endEntityPeak) * endEntityPulse * 0.45);
+    }
+    #endif
+
     #if defined THE_END && defined GBUFFER_TERRAIN && defined MATERIAL_GLOSS && !defined NETHER
     if (END_MATERIAL_SHEEN == 1) {
         float endFresnel = pow(1.0 - clamp(dot(normalize(-viewPositionNormalized), normalize(flatNormal)), 0.0, 1.0), 4.0);
         if (terrainMaterial == ENTITY_OBSIDIAN) {
-            blockColor.rgb += vec3(0.55, 0.38, 0.95) * (endFresnel * 0.14);
+            blockColor.rgb = mix(blockColor.rgb, blockColor.rgb * vec3(0.78, 0.84, 1.12), endFresnel * 0.45);
+            blockColor.rgb += vec3(0.62, 0.54, 1.0) * (endFresnel * 0.36);
+        } else if (terrainMaterial == ENTITY_END_FRAME) {
+            blockColor.rgb = mix(blockColor.rgb, blockColor.rgb * vec3(0.82, 0.86, 1.12), endFresnel * 0.40);
+            blockColor.rgb += vec3(0.68, 0.58, 1.0) * (endFresnel * 0.30);
         } else if (terrainMaterial == ENTITY_END_PURPUR) {
-            blockColor.rgb += vec3(0.62, 0.32, 0.95) * (endFresnel * 0.06);
+            blockColor.rgb += vec3(0.56, 0.34, 0.95) * (endFresnel * 0.08);
         } else if (terrainMaterial == ENTITY_END_CHORUS) {
-            blockColor.rgb += vec3(0.42, 0.84, 1.00) * (endFresnel * 0.16);
+            blockColor.rgb += vec3(0.42, 0.84, 1.00) * (endFresnel * 0.18);
         } else if (terrainMaterial == ENTITY_END_STONE) {
-            blockColor.rgb *= vec3(0.98, 1.02, 1.00);
+            float endStoneLuma = luma(blockColor.rgb);
+            blockColor.rgb = mix(blockColor.rgb, vec3(endStoneLuma) * vec3(1.02, 0.99, 1.06), 0.35);
         }
     }
     #endif
@@ -725,6 +744,18 @@ void main() {
     float emitCore = smoothstep(0.70, 1.0, emitPeak);
     emitColor += mix(emitHue, vec3(1.0), 0.6) * (emitCore * 0.22 * EMISSIVE_HOTCORE);
     blockColor.rgb += emitColor * (emitMask * EMISSIVE_STRENGTH * 0.62 * (1.0 + 0.35 * EMISSIVE_NIGHT_BOOST * emitNight) * (1.0 - nightVision * 0.3));
+    #endif
+
+    #if defined THE_END && defined GBUFFER_TERRAIN
+    float endTerrainPulse = mix(0.84 + 0.16 * ydSlowNoise(frameTimeCounter * 0.055, 4.1), 1.0, float(ACCESS_REDUCE_MOTION));
+    float endGlowLuma = 0.35 + 0.65 * block_luma;
+    if (terrainMaterial == ENTITY_END_CHORUS) {
+        blockColor.rgb += vec3(0.30, 0.48, 0.86) * (endTerrainPulse * endGlowLuma * 0.16);
+    } else if (terrainMaterial == ENTITY_END_PURPUR) {
+        blockColor.rgb += vec3(0.48, 0.26, 0.82) * (endTerrainPulse * endGlowLuma * 0.11);
+    } else if (terrainMaterial == ENTITY_S_EMMISIVE) {
+        blockColor.rgb += vec3(0.42, 0.62, 0.92) * (endTerrainPulse * endGlowLuma * 0.14);
+    }
     #endif
 
     #if defined THE_END && defined GBUFFER_TERRAIN

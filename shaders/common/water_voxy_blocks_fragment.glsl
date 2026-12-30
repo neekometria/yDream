@@ -30,6 +30,10 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
 
     #if defined THE_END || defined NETHER
         vec3 omniLight = LIGHT_DAY_COLOR * omniStrength;
+        #ifdef THE_END
+            float endHemisphere = dot(normal, normalize(mat3(vxModelView)[1].xyz)) * 0.5 + 0.5;
+            omniLight += LIGHT_DAY_COLOR * END_AMBIENT_FILL * mix(0.65, 1.15, endHemisphere);
+        #endif
         #ifdef NETHER
 
             float netherHemisphere = dot(normal, normalize(mat3(vxModelView)[1].xyz)) * 0.5 + 0.5;

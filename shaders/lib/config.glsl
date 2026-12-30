@@ -34,6 +34,10 @@
 #define ENTITY_OBSIDIAN       10452.0
 #define ENTITY_END_CHORUS     10453.0
 #define ENTITY_END_FRAME      10454.0
+#define ENTITY_END_PEARL      10470
+#define ENTITY_END_EYE        10471
+#define ENTITY_ENDERMAN       10472
+#define ENTITY_END_CRYSTAL    10473
 #define ENTITY_NETHER_BASALT  10460.0
 #define ENTITY_SOUL_SOIL      10461.0
 #define ENTITY_NETHERRACK     10462.0
@@ -487,9 +491,11 @@ const bool shadowcolor1Clear = true;
 #define END_NEBULA 1 // [0 1]
 #define END_NEBULA_STRENGTH 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
 #define END_STARS 1 // [0 1]
-#define END_STAR_DENSITY 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
+#define END_STAR_DENSITY 1.25 // [0.0 0.5 0.75 1.0 1.25 1.5]
 #define END_STAR_BRIGHTNESS 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
 #define END_STAR_TWINKLE 1 // [0 1]
+#define END_GALAXY_RING 1 // [0 1]
+#define END_GALAXY_RING_STRENGTH 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5 2.0]
 
 
 #define END_MIST_DENSITY 1.0 // [0.0 0.5 0.75 1.0 1.25 1.5]
@@ -537,22 +543,22 @@ const bool shadowcolor1Clear = true;
     #define END_BASE_SKY_GLOW vec3(0.92, 0.46, 0.18)
     #define END_BASE_SKY_VOID vec3(0.004, 0.004, 0.006)
 #else
-    #define END_BASE_SKY_ZENITH vec3(0.010, 0.014, 0.040)
-    #define END_BASE_SKY_MID vec3(0.024, 0.046, 0.105)
-    #define END_BASE_SKY_HORIZON vec3(0.095, 0.165, 0.265)
-    #define END_BASE_SKY_GLOW vec3(0.30, 0.68, 0.84)
-    #define END_BASE_SKY_VOID vec3(0.003, 0.005, 0.012)
+    #define END_BASE_SKY_ZENITH vec3(0.008, 0.006, 0.030)
+    #define END_BASE_SKY_MID vec3(0.030, 0.022, 0.095)
+    #define END_BASE_SKY_HORIZON vec3(0.145, 0.085, 0.275)
+    #define END_BASE_SKY_GLOW vec3(0.50, 0.32, 0.88)
+    #define END_BASE_SKY_VOID vec3(0.002, 0.001, 0.010)
 #endif
 
 
 
-#define END_BASE_NEBULA_LOW vec3(0.055, 0.190, 0.310)
-#define END_BASE_NEBULA_MID vec3(0.155, 0.245, 0.520)
-#define END_BASE_NEBULA_HIGH vec3(0.500, 0.285, 0.640)
-#define END_BASE_VEIL_LOW vec3(0.16, 0.58, 0.72)
-#define END_BASE_VEIL_HIGH vec3(0.42, 0.28, 0.80)
-#define END_BASE_RIFT_COLOR vec3(0.48, 0.88, 1.00)
-#define END_BASE_MIST_HIGH_TINT vec3(0.78, 0.88, 1.06)
+#define END_BASE_NEBULA_LOW vec3(0.050, 0.030, 0.175)
+#define END_BASE_NEBULA_MID vec3(0.185, 0.090, 0.440)
+#define END_BASE_NEBULA_HIGH vec3(0.620, 0.280, 0.780)
+#define END_BASE_VEIL_LOW vec3(0.20, 0.28, 0.88)
+#define END_BASE_VEIL_HIGH vec3(0.68, 0.30, 0.88)
+#define END_BASE_RIFT_COLOR vec3(0.72, 0.58, 1.00)
+#define END_BASE_MIST_HIGH_TINT vec3(0.86, 0.82, 1.10)
 #define END_BASE_MIST_MULT 0.95
 #define END_BASE_ABYSS_MULT 1.00
 #define END_BASE_VEIL_STRENGTH 0.85
@@ -639,10 +645,12 @@ const bool shadowcolor1Clear = true;
 #define END_RIFT_STRENGTH mix(END_BASE_RIFT_STRENGTH, END_MOOD_RIFT_STRENGTH, END_MOOD_STRENGTH)
 #define END_SILT_STRENGTH mix(END_BASE_SILT_STRENGTH, END_MOOD_SILT_STRENGTH, END_MOOD_STRENGTH)
 #define END_SCENE_LIGHT 1.0 // [0.5 0.75 1.0 1.25 1.5 2.0]
+#define END_AMBIENT_FILL 0.55
+#define END_ABYSS_COLOR (END_SKY_VOID * 0.60 + END_NEBULA_MID * 0.24)
 
 
 #define END_LIGHT_DIR vec3(0.0, 1.0, 0.0)
-#define END_LIGHT_COLOR vec3(0.100, 0.130, 0.180)
+#define END_LIGHT_COLOR vec3(0.160, 0.140, 0.225)
 
 #define NETHER_EMBER_COLOR_MODE 0 // [0 1 2 3 4]
 #define NETHER_HAZE_GLOW 1.0 // [0.0 0.5 1.0 1.5 2.0]

@@ -78,7 +78,7 @@ void main() {
         float endDomain = ydEndDomainAt(cameraPosition);
 
 
-        vec3 endSky = ydSkyFogColorAt(worldDir, cameraPosition.y) * ydEndAbyssFactor(cameraPosition.y);
+        vec3 endSky = ydEndFogColor(ydSkyFogColorAt(worldDir, cameraPosition.y), ydEndAbyssFactor(cameraPosition.y));
 
 
 
@@ -90,6 +90,9 @@ void main() {
         endFull += endVeilLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
         endFull += endRiftLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
         endFull += endDustLayer(worldDir, endPixelAngle, frameTimeCounter, endDomain);
+        float endHole = 0.0;
+        vec3 endSingularity = endGalaxyRingLayer(worldDir, endPixelAngle, frameTimeCounter, endHole);
+        endFull = endFull * (1.0 - endHole) + endSingularity;
 
         float domainAura = clamp((endDomain - 1.0) * 0.22, 0.0, 0.18);
         endFull *= 1.0 + domainAura;

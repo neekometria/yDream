@@ -129,16 +129,16 @@ vec3 endStarLayer(vec3 worldDir, float pixelAngle, float time) {
         float brightness = END_STAR_BRIGHTNESS;
 
 
-        float fineScale = 122.0 / mix(0.75, 1.35, clamp(density, 0.0, 1.5));
+        float fineScale = 112.0 * (0.86 + 0.22 * clamp(density, 0.0, 1.5));
         vec3 fineCoord = worldDir * fineScale;
         vec3 fineCell = floor(fineCoord);
         vec3 fineLocal = fract(fineCoord) - 0.5;
         float fineSeed = ydHash13(fineCell * 1.31 + 0.7);
         vec3 fineOffset = vec3(ydHash13(fineCell + 2.3), ydHash13(fineCell + 7.1), ydHash13(fineCell + 13.7)) - 0.5;
-        float finePresence = 0.972 - band * 0.022 - (density - 1.0) * 0.018;
+        float finePresence = 0.958 - band * 0.020 - (density - 1.0) * 0.026;
         float fineStar = step(finePresence, fineSeed) * (1.0 - smoothstep(0.0, max(0.055, pixelAngle * fineScale * 1.35), length(fineLocal - fineOffset * 0.64)));
         float fineMag = pow(ydHash13(fineCell + 19.1), 3.0);
-        vec3 fineColor = mix(vec3(0.70, 0.82, 1.0), vec3(0.95, 0.95, 1.0), ydHash13(fineCell + 23.4));
+        vec3 fineColor = mix(vec3(0.72, 0.80, 1.0), vec3(0.94, 0.90, 1.0), ydHash13(fineCell + 23.4));
 
 
         float heroScale = 21.0;
@@ -147,13 +147,13 @@ vec3 endStarLayer(vec3 worldDir, float pixelAngle, float time) {
         vec3 heroLocal = fract(heroCoord) - 0.5;
         float heroSeed = ydHash13(heroCell * 1.17 + 31.0);
         vec3 heroOffset = vec3(ydHash13(heroCell + 3.3), ydHash13(heroCell + 9.4), ydHash13(heroCell + 15.8)) - 0.5;
-        float heroPresence = 0.86 - band * 0.07 - (density - 1.0) * 0.04;
+        float heroPresence = 0.84 - band * 0.06 - (density - 1.0) * 0.045;
         float heroDist = length(heroLocal - heroOffset * 0.60);
         float heroCore = 1.0 - smoothstep(0.0, max(0.040, pixelAngle * heroScale * 1.7), heroDist);
         float heroHalo = 1.0 - smoothstep(0.0, max(0.13, pixelAngle * heroScale * 4.5), heroDist);
         float heroStar = step(heroPresence, heroSeed) * (heroCore + heroHalo * heroHalo * 0.24);
         float heroMag = 0.45 + 0.55 * ydHash13(heroCell + 37.0);
-        vec3 heroColor = mix(vec3(0.62, 0.84, 1.0), vec3(1.0, 0.88, 0.72), step(0.72, ydHash13(heroCell + 41.0)));
+        vec3 heroColor = mix(vec3(0.66, 0.80, 1.0), vec3(1.0, 0.86, 0.98), step(0.72, ydHash13(heroCell + 41.0)));
 
 
         float twinkle = 1.0;
@@ -164,6 +164,60 @@ vec3 endStarLayer(vec3 worldDir, float pixelAngle, float time) {
         vec3 stars = fineColor * (fineStar * (0.16 + fineMag * 0.85))
             + heroColor * (heroStar * heroMag * 1.15);
         return stars * (shore * (0.55 + 0.45 * band) * brightness * twinkle * 0.95);
+    #else
+        return vec3(0.0);
+    #endif
+}
+
+
+
+vec3 endGalaxyRingLayer(vec3 worldDir, float pixelAngle, float time, out float holeMask) {
+    holeMask = 0.0;
+    #if END_GALAXY_RING == 1 && YDREAM_QUALITY >= 2
+        vec3 holeDir = normalize(vec3(-0.42, 0.62, -0.66));
+        float facing = dot(worldDir, holeDir);
+        float gate = smoothstep(0.0, 0.20, facing);
+        if (gate <= 0.001) {
+            return vec3(0.0);
+        }
+
+        vec3 baseX = normalize(cross(holeDir, vec3(0.0, 1.0, 0.0)));
+        vec3 baseY = cross(holeDir, baseX);
+        vec2 plane = vec2(dot(worldDir, baseX), dot(worldDir, baseY));
+        float radius = length(plane);
+        float aa = max(pixelAngle * 2.4, 0.0022);
+
+        float coreRadius = 0.105;
+        float core = 1.0 - smoothstep(coreRadius - aa, coreRadius + aa, radius);
+        holeMask = core * gate;
+
+        float photonWidth = max(0.007, pixelAngle * 1.8);
+        float photon = 1.0 - smoothstep(0.0, photonWidth, abs(radius - coreRadius * 1.07));
+        float rim = (1.0 - smoothstep(coreRadius, coreRadius + 0.075, radius))
+            * smoothstep(coreRadius * 0.94, coreRadius * 1.04, radius);
+        vec3 photonColor = mix(vec3(0.72, 0.80, 1.0), END_SKY_GLOW, 0.45);
+
+        float spin = time * (1.0 - float(ACCESS_REDUCE_MOTION));
+        float tilt = 0.58;
+        float ct = cos(tilt);
+        float st = sin(tilt);
+        vec2 ringPlane = vec2(ct * plane.x + st * plane.y, -st * plane.x + ct * plane.y);
+        float ringRadius = length(vec2(ringPlane.x, ringPlane.y * 2.15));
+        float ringBand = 1.0 - smoothstep(0.055, 0.16, abs(ringRadius - 0.235));
+        float ringAngle = atan(ringPlane.y, ringPlane.x);
+        vec3 swirlCoord = vec3(cos(ringAngle) * 2.2, sin(ringAngle) * 2.2, ringRadius * 9.0 + spin * 0.018);
+        float swirl = ydNoise3(swirlCoord) * 0.65 + ydNoise3(swirlCoord * 2.1 + 4.7) * 0.35;
+        float lanes = smoothstep(0.28, 0.78, swirl);
+        float ringCore = 1.0 - smoothstep(0.0, 0.035 + aa, abs(ringRadius - 0.235));
+        float ringFade = smoothstep(0.0, 0.16, facing);
+
+        vec3 galaxyColor = mix(END_NEBULA_LOW, END_NEBULA_HIGH, smoothstep(0.25, 0.85, swirl));
+        galaxyColor = mix(galaxyColor, vec3(0.84, 0.86, 1.0), ringCore * 0.45);
+        vec3 galaxy = galaxyColor * ringBand * ringFade * (0.22 + lanes * 0.55);
+        float pulse = mix(0.86 + 0.14 * ydSlowNoise(spin * 0.035, 4.2), 1.0, float(ACCESS_REDUCE_MOTION));
+        float strength = END_GALAXY_RING_STRENGTH * pulse;
+        vec3 singularity = photonColor * (photon * 0.72 + rim * 0.22) + galaxy * 0.78;
+        return singularity * gate * strength;
     #else
         return vec3(0.0);
     #endif

@@ -108,6 +108,11 @@ float omniStrength = ((directLightStrength + 1.0) * 0.25) + 0.75;
 #if defined THE_END || defined NETHER
     omniLight = LIGHT_DAY_COLOR * omniStrength;
 
+    #ifdef THE_END
+        float endHemisphere = dot(normal, normalize(gbufferModelView[1].xyz)) * 0.5 + 0.5;
+        omniLight += LIGHT_DAY_COLOR * END_AMBIENT_FILL * mix(0.65, 1.15, endHemisphere);
+    #endif
+
     #ifdef NETHER
         float netherHemisphere = dot(normal, normalize(gbufferModelView[1].xyz)) * 0.5 + 0.5;
         omniLight = (LIGHT_DAY_COLOR * omniStrength + ZENITH_DAY_COLOR * 0.6) * mix(1.15, 0.85, netherHemisphere);
