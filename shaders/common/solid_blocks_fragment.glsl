@@ -280,6 +280,16 @@ void main() {
         blockColor.rgb *= NETHER_LAVA_BRIGHTNESS * lavaPulse;
     } else if (terrainMaterial == ENTITY_NETHER_MAGMA) {
         blockColor.rgb *= lavaPulse;
+    } else if (terrainMaterial == ENTITY_NETHER_LAMP || terrainMaterial == ENTITY_ANCIENT_DEBRIS) {
+        float lampSeed = ydHash13(floor(terrainWorldPos * 0.5));
+        float lampPulse = mix(0.76, 1.24, ydSlowNoise(frameTimeCounter * 0.05 + lampSeed * 11.0, 6.4));
+        lampPulse = mix(1.0, lampPulse, 1.0 - float(ACCESS_REDUCE_MOTION));
+        if (terrainMaterial == ENTITY_ANCIENT_DEBRIS) {
+            float debrisLuma = luma(blockColor.rgb);
+            blockColor.rgb = mix(blockColor.rgb, vec3(debrisLuma) * vec3(1.35, 0.72, 0.42), 0.45);
+            blockColor.rgb += vec3(0.30, 0.12, 0.05) * (lampPulse - 0.78);
+        }
+        blockColor.rgb *= lampPulse;
     }
     #endif
 
@@ -641,9 +651,12 @@ void main() {
         vec3 nethV = normalize(-netherViewDir);
         float nethFres = pow(1.0 - clamp(dot(nethN, nethV), 0.0, 1.0), 4.0);
         if (terrainMaterial == ENTITY_NETHER_BASALT) {
-            blockColor.rgb += vec3(0.42, 0.55, 0.78) * (nethFres * 0.08);
+            blockColor.rgb *= vec3(0.90, 0.94, 1.02);
+            blockColor.rgb += vec3(0.38, 0.52, 0.74) * (nethFres * 0.15);
+        } else if (terrainMaterial == ENTITY_NETHER_QUARTZ) {
+            blockColor.rgb += vec3(0.78, 0.86, 1.00) * (nethFres * 0.11);
         } else if (terrainMaterial == ENTITY_OBSIDIAN) {
-            blockColor.rgb += vec3(0.46, 0.36, 0.86) * (nethFres * 0.11);
+            blockColor.rgb += vec3(0.46, 0.36, 0.86) * (nethFres * 0.13);
         } else if (terrainMaterial == ENTITY_SOUL_SOIL) {
             blockColor.rgb *= vec3(0.92, 0.98, 1.06);
             blockColor.rgb += vec3(0.14, 0.32, 0.52) * (nethFres * 0.05);

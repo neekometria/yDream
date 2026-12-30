@@ -56,7 +56,7 @@ float ydNetherBreathAmount(float time) {
 
 float ydNetherFogFactor(float distance, float sight, float worldY, float time) {
     float d = clamp(distance / max(sight, 1.0), 0.0, 1.0);
-    float density = ydNetherDensity(worldY) * ydNetherBreath(time) * NETHER_DENSITY_MULT;
+    float density = ydNetherDensity(worldY) * ydNetherBreath(time) * NETHER_DENSITY_MULT * netherBiomeDensity();
     float mist = density * smoothstep(16.0, 96.0, distance) * float(NETHER_HEIGHT_FOG);
     return 1.0 - (1.0 - pow(d, 1.6)) * (1.0 - mist * 0.5);
 }
@@ -162,7 +162,8 @@ vec3 ydNetherSoulWisps(vec3 worldDir, float time, float soulSignal, float pixelA
         float wisp = smoothstep(0.78, 0.95, layer.g) * layer.r;
         float breath = 0.70 + 0.30 * ydSlowNoise(time * 0.18 + layer.g * 17.0, 2.4);
         vec3 color = mix(vec3(0.16, 0.58, 0.95), vec3(0.42, 0.92, 1.0), layer.g);
-        return color * wisp * breath * soulSignal * 0.55;
+        float biomeBoost = 1.0 + 0.55 * clamp(ydBiomeSoulSandValley, 0.0, 1.0) * NETHER_BIOME_GRADING;
+        return color * wisp * breath * soulSignal * 0.55 * biomeBoost;
     #else
         return vec3(0.0);
     #endif

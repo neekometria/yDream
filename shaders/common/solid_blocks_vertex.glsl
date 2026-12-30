@@ -242,7 +242,7 @@ void main() {
 
     #if defined GBUFFER_TERRAIN || defined GBUFFER_HAND || defined GBUFFER_ENTITIES
         isEmissiveEntity = 0.0;
-        if(mc_Entity.x == ENTITY_NO_SHADOW_FIRE || mc_Entity.x == ENTITY_EMMISIVE || mc_Entity.x == ENTITY_S_EMMISIVE || mc_Entity.x == ENTITY_LAVA || mc_Entity.x == ENTITY_PORTAL || mc_Entity.x == ENTITY_NETHER_MAGMA || (mc_Entity.x >= ENTITY_E_SOUL && mc_Entity.x <= ENTITY_E_VOID)) {
+        if(mc_Entity.x == ENTITY_NO_SHADOW_FIRE || mc_Entity.x == ENTITY_EMMISIVE || mc_Entity.x == ENTITY_S_EMMISIVE || mc_Entity.x == ENTITY_LAVA || mc_Entity.x == ENTITY_PORTAL || mc_Entity.x == ENTITY_NETHER_MAGMA || mc_Entity.x == ENTITY_NETHER_LAMP || mc_Entity.x == ENTITY_ANCIENT_DEBRIS || (mc_Entity.x >= ENTITY_E_SOUL && mc_Entity.x <= ENTITY_E_VOID)) {
             isEmissiveEntity = 1.0;
         }
         #if defined GBUFFER_TERRAIN
@@ -252,11 +252,9 @@ void main() {
 
     #if defined GBUFFER_TERRAIN && YDREAM_VOXEL_LIGHT > 0
         emitterTint = vec3(0.0);
-        if (mc_Entity.x == ENTITY_EMMISIVE || mc_Entity.x == ENTITY_S_EMMISIVE || mc_Entity.x == ENTITY_LAVA || mc_Entity.x == ENTITY_NO_SHADOW_FIRE) {
+        if (mc_Entity.x == ENTITY_EMMISIVE || mc_Entity.x == ENTITY_S_EMMISIVE || mc_Entity.x == ENTITY_LAVA || mc_Entity.x == ENTITY_NO_SHADOW_FIRE || mc_Entity.x == ENTITY_NETHER_LAMP || mc_Entity.x == ENTITY_ANCIENT_DEBRIS) {
             #ifdef NETHER
-
-
-            emitterTint = vec3(1.0, 0.80, 0.30) * NETHER_LIGHT_TINT;
+            emitterTint = mc_Entity.x == ENTITY_ANCIENT_DEBRIS ? vec3(0.95, 0.52, 0.30) * NETHER_LIGHT_TINT : vec3(1.0, 0.80, 0.30) * NETHER_LIGHT_TINT;
             #else
             emitterTint = vec3(1.0, 0.60, 0.26);
             #endif

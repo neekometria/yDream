@@ -607,7 +607,8 @@ if(isEyeInWater != 2 && d < 0.9999) {
     float ash = smoothstep(0.90, 0.98, netherMid.g) * netherMid.r;
     float midOcclusion = smoothstep(3.0, 8.0, netherSurfaceDistance);
     vec3 ashVeil = vec3(0.055, 0.045, 0.048) + NETHER_GLOW_COLOR * 0.006;
-    blockColor.rgb = mix(blockColor.rgb, ashVeil, ash * midOcclusion * NETHER_ASH_DENSITY * 0.22 * netherBreath);
+    float ashBiome = 1.0 + 0.55 * clamp(ydBiomeBasaltDeltas, 0.0, 1.0) * NETHER_BIOME_GRADING;
+    blockColor.rgb = mix(blockColor.rgb, ashVeil, clamp(ash * midOcclusion * NETHER_ASH_DENSITY * 0.22 * netherBreath * ashBiome, 0.0, 1.0));
     #endif
 
     #ifdef NETHER_SOUL_WISPS_ACTIVE

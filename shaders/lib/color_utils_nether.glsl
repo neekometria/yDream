@@ -12,28 +12,28 @@ uniform vec3 fogColor;
 #include "/lib/nether_atmosphere.glsl"
 
 vec3 netherLightHue(vec3 rawFog) {
-    return mix(vec3(1.0), netherHue(rawFog), 0.46) * NETHER_LIGHT_TINT;
+    return mix(vec3(1.0), netherBiomeHue(netherHue(rawFog)), 0.46) * NETHER_LIGHT_TINT;
 }
 
 vec3 netherAmbientHue(vec3 rawFog) {
-    return mix(vec3(1.0), netherHue(rawFog), 0.62) * NETHER_LIGHT_TINT;
+    return mix(vec3(1.0), netherBiomeHue(netherHue(rawFog)), 0.62) * NETHER_LIGHT_TINT;
 }
 
 #if YDREAM_COLOR_STYLE == 0
-    #define OMNI_TINT 0.45
-    #define NETHER_LIGHT_LUMA 0.092
-    #define NETHER_AMBIENT_LUMA 0.072
-#elif YDREAM_COLOR_STYLE == 2 || YDREAM_COLOR_STYLE == 3
     #define OMNI_TINT 0.42
-    #define NETHER_LIGHT_LUMA 0.105
-    #define NETHER_AMBIENT_LUMA 0.085
+    #define NETHER_LIGHT_LUMA 0.098
+    #define NETHER_AMBIENT_LUMA 0.064
+#elif YDREAM_COLOR_STYLE == 2 || YDREAM_COLOR_STYLE == 3
+    #define OMNI_TINT 0.38
+    #define NETHER_LIGHT_LUMA 0.112
+    #define NETHER_AMBIENT_LUMA 0.072
 #else
-    #define OMNI_TINT 0.52
-    #define NETHER_LIGHT_LUMA 0.145
-    #define NETHER_AMBIENT_LUMA 0.124
+    #define OMNI_TINT 0.48
+    #define NETHER_LIGHT_LUMA 0.150
+    #define NETHER_AMBIENT_LUMA 0.112
 #endif
 
-#define NETHER_FILL 0.055
+#define NETHER_FILL 0.042
 
 #define LIGHT_SUNSET_COLOR (netherLightHue(fogColor) * NETHER_LIGHT_LUMA)
 #define LIGHT_DAY_COLOR (netherLightHue(fogColor) * NETHER_LIGHT_LUMA)
