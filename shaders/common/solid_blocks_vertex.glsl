@@ -8,6 +8,7 @@
     #include "/lib/color_utils.glsl"
 #endif
 #include "/lib/fog_atmosphere.glsl"
+#include "/lib/fog_volumetric.glsl"
 
 uniform float viewWidth;
 uniform float viewHeight;

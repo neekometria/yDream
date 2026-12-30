@@ -62,6 +62,14 @@ const bool colortex8Nearest = true;
 const bool colortex8Clear = true;
 #endif
 
+#ifdef FOG_VOLUMETRIC
+/*
+const int colortex12Format = RGBA16F;
+*/
+const bool colortex12Clear = false;
+const bool colortex12Nearest = true;
+#endif
+
 /*
 const int colortex3Format = RGBA16F;
 const int gaux1Format = R11F_G11F_B10F;
@@ -96,6 +104,14 @@ uniform float viewWidth;
 uniform float viewHeight;
 uniform int frameCounter;
 uniform int isEyeInWater;
+#ifdef FOG_VOLUMETRIC
+    uniform sampler2D colortex12;
+    #ifdef DISTANT_HORIZONS
+        uniform sampler2D dhDepthTex0;
+        uniform float dhNearPlane;
+        uniform float dhFarPlane;
+    #endif
+#endif
 #if defined THE_END
 uniform float frameTimeCounter;
 #endif
@@ -104,13 +120,13 @@ uniform float frameTimeCounter;
     uniform float letterboxAmount;
 #endif
 
-#if YDREAM_OUTLINES == 1 || YDREAM_CEL == 1
+#if YDREAM_OUTLINES == 1 || YDREAM_CEL == 1 || defined FOG_VOLUMETRIC
     uniform sampler2D depthtex0;
     uniform float near;
     uniform float far;
 #endif
 
-#if AA_TYPE == 3 || defined IMAGE_SHARPENING || AA_SMAA || YDREAM_OUTLINES == 1 || YDREAM_CEL == 1
+#if AA_TYPE == 3 || defined IMAGE_SHARPENING || AA_SMAA || YDREAM_OUTLINES == 1 || YDREAM_CEL == 1 || defined FOG_VOLUMETRIC
     uniform float pixelSizeX;
     uniform float pixelSizeY;
 #endif
@@ -165,6 +181,61 @@ float grainHash(vec2 p) {
     q += dot(q, q.yzx + 33.33);
     return fract((q.x + q.y) * q.z);
 }
+
+#ifdef FOG_VOLUMETRIC
+    float fogVolLinearDistance(float depth, float nearPlane, float farPlane) {
+        return farPlane * nearPlane / max(farPlane - depth * (farPlane - nearPlane), 0.0001);
+    }
+
+    float fogVolSceneDistance(vec2 uv, out float isSky) {
+        float depth = texture2D(depthtex0, uv).r;
+        if (depth < 0.9999) {
+            isSky = 0.0;
+            return fogVolLinearDistance(depth, near, far);
+        }
+        #ifdef DISTANT_HORIZONS
+            float dhDepth = texture2D(dhDepthTex0, uv).r;
+            if (dhDepth > 0.000001 && dhDepth < 0.999999) {
+                isSky = 0.0;
+                return fogVolLinearDistance(dhDepth, dhNearPlane, dhFarPlane);
+            }
+        #endif
+        isSky = 1.0;
+        return far;
+    }
+
+    vec4 fogVolTap(vec2 tapUV, float centerDist, float spatialWeight, out float weight) {
+        float tapSky;
+        float tapDist = fogVolSceneDistance(tapUV, tapSky);
+        weight = tapSky > 0.5 ? 0.0 : spatialWeight *
+            exp(-abs(tapDist - centerDist) / max(centerDist, 0.01) * 6.0);
+        return texture2D(colortex12, tapUV) * weight;
+    }
+
+    vec4 fogVolSample(vec2 uv, float centerDist) {
+        vec2 lowRes = max(floor(vec2(viewWidth, viewHeight) * 0.5), vec2(1.0));
+        vec2 sampleUV = uv * lowRes - 0.5;
+        vec2 base = floor(sampleUV);
+        vec2 f = sampleUV - base;
+        vec2 lo = 0.5 / lowRes;
+        vec2 hi = 1.0 - lo;
+        vec2 uv00 = clamp((base + vec2(0.5, 0.5)) / lowRes, lo, hi);
+        vec2 uv10 = clamp((base + vec2(1.5, 0.5)) / lowRes, lo, hi);
+        vec2 uv01 = clamp((base + vec2(0.5, 1.5)) / lowRes, lo, hi);
+        vec2 uv11 = clamp((base + vec2(1.5, 1.5)) / lowRes, lo, hi);
+
+        float w00, w10, w01, w11;
+        vec4 result = fogVolTap(uv00, centerDist, (1.0 - f.x) * (1.0 - f.y), w00);
+        result += fogVolTap(uv10, centerDist, f.x * (1.0 - f.y), w10);
+        result += fogVolTap(uv01, centerDist, (1.0 - f.x) * f.y, w01);
+        result += fogVolTap(uv11, centerDist, f.x * f.y, w11);
+        float weightSum = w00 + w10 + w01 + w11;
+        if (weightSum < 0.0001) {
+            return texture2D(colortex12, clamp(uv, lo, hi));
+        }
+        return result / weightSum;
+    }
+#endif
 
 #if YDREAM_OUTLINES == 1
     float outlineInverseDepth(vec2 uv) {
@@ -227,6 +298,18 @@ void main() {
         #if AA_TYPE == 3 && !defined DOF
             blockColor = fxaa311(blockColor, 5);
         #endif
+    #endif
+
+    #ifdef FOG_VOLUMETRIC
+        if (isEyeInWater == 0) {
+            vec2 fogUV = gl_FragCoord.xy * vec2(pixelSizeX, pixelSizeY);
+            float fogSky;
+            float fogDist = fogVolSceneDistance(fogUV, fogSky);
+            if (fogSky < 0.5) {
+                vec4 fog = fogVolSample(fogUV, fogDist);
+                blockColor = blockColor * fog.a + fog.rgb;
+            }
+        }
     #endif
 
     blockColor *= vec3(YDREAM_EXPOSURE * YDREAM_STYLE_EXPOSURE_MULT);

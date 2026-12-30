@@ -1,4 +1,5 @@
 #ifdef FOG_ACTIVE
+#ifndef FOG_VOLUMETRIC
     #if defined THE_END
         if(isEyeInWater == 0) {
             vec3 ydEndWorldPos = worldPos.xyz + cameraPosition;
@@ -19,4 +20,5 @@
         vec3 fog_texture = textureLod(gaux4, gl_FragCoord.xy * vec2(pixelSizeX, pixelSizeY), 0.0).rgb;
         blockColor.rgb = mix(blockColor.rgb, fog_texture, frogAdjust);
     #endif
+#endif
 #endif

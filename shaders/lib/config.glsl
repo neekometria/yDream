@@ -1434,7 +1434,33 @@ const bool shadowcolor1Clear = true;
     #define AERIAL_STATE 1
 #endif
 
-#if AERIAL_STATE == 1 && !defined THE_END && !defined NETHER && !defined UNKNOWN_DIM
+#if YDREAM_QUALITY <= 1
+    #define FOG_TIER 0
+#elif YDREAM_QUALITY == 2
+    #define FOG_TIER 1
+#elif YDREAM_QUALITY == 3
+    #define FOG_TIER 2
+#else
+    #define FOG_TIER 3
+#endif
+
+#if defined FOG_ACTIVE && !defined THE_END && !defined NETHER && !defined UNKNOWN_DIM && !defined NORTHSTAR_DIM && !defined NORTHSTAR_MOON && !defined NORTHSTAR_MARS && !defined NORTHSTAR_MERCURY && !defined NORTHSTAR_VENUS && !defined NORTHSTAR_ORBIT
+    #if YDREAM_QUALITY >= 2
+        #define FOG_NOISE_ON
+    #endif
+    #if YDREAM_QUALITY >= 3
+        #define FOG_VOLUMETRIC
+        #if YDREAM_QUALITY >= 4
+            #define FOG_VOLUMETRIC_TEMPORAL
+            #define FOG_MULTIPLE_SCATTER
+            #ifdef SHADOW_CASTING
+                #define FOG_VOLUMETRIC_SHADOWS
+            #endif
+        #endif
+    #endif
+#endif
+
+#if AERIAL_STATE == 1 && !defined THE_END && !defined NETHER && !defined UNKNOWN_DIM && !defined FOG_VOLUMETRIC
     #define AERIAL_PERSPECTIVE_ON
 #endif
 
@@ -1769,6 +1795,14 @@ const bool shadowcolor1Clear = true;
 #endif
 
 #define PERF_STEPS(n, slider) int(max(1.0, floor((float(n) * float(PERF_PCT) * float(slider) + 5000.0) / 10000.0)))
+
+#ifdef FOG_VOLUMETRIC
+    #if YDREAM_QUALITY >= 4
+        #define FOG_VOLUMETRIC_STEPS PERF_STEPS(14, 100)
+    #else
+        #define FOG_VOLUMETRIC_STEPS PERF_STEPS(8, 100)
+    #endif
+#endif
 
 #if PERFORMANCE_MODE >= 2 && YDREAM_QUALITY != 5
     #define BLOOM_SAMPLES min(YDREAM_BLOOM_SAMPLES, 2.0)
