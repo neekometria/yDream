@@ -356,7 +356,9 @@ void main() {
     #ifdef GBUFFER_WEATHER
 
     if (blockColor.b > blockColor.r * 1.35) {
-        blockColor = texture2D(ydRainTex, pomUV);
+        // ydRainTex stores near-black RGB, so only its alpha carries the streak shape.
+        vec4 rainTex = texture2D(ydRainTex, pomUV);
+        blockColor = vec4(vec3(0.60, 0.72, 0.95), rainTex.a);
     }
 
 
